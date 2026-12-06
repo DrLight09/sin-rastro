@@ -1,0 +1,85 @@
+/* =====================================================================
+   NÚCLEO — tipos de archivo, espacio de trabajo y registro de acciones.
+   Todo cuelga de window.Visor. Las funciones nuevas solo usan esta API
+   (ver LEEME.md): Visor.actions.register({...}).
+   ===================================================================== */
+window.Visor = (() => {
+  'use strict';
+  const ext = n => (String(n).split('.').pop() || '').toLowerCase();
+
+  /* ---- eventos mínimos ---- */
+  const subs = {};
+  const on = (ev, fn) => { (subs[ev] = subs[ev] || []).push(fn); return () => { subs[ev] = subs[ev].filter(f => f !== fn); }; };
+  const emit = (ev, data) => (subs[ev] || []).slice().forEach(fn => { try { fn(data); } catch (e) { console.error('[Visor]', ev, e); } });
+
+  /* ---- tipos de archivo (se pueden añadir con Visor.kinds.register) ---- */
+  const kindList = [];
+  const kinds = {
+    register(k) { kindList.push(Object.assign({ order: 50 }, k)); kindList.sort((a, b) => a.order - b.order); },
+    of(file) { for (const k of kindList) if (k.test(file)) return k.id; return 'other'; },
+    label(id) { const k = kindList.find(x => x.id === id); return k ? k.label : 'Otro'; },
+  };
+  kinds.register({ id: 'pdf', label: 'PDF', order: 10, test: f => f.type === 'application/pdf' || ext(f.name) === 'pdf' });
+  kinds.register({ id: 'office', label: 'Documento', order: 20, test: f => /^(docx|xlsx|pptx|odt|ods|odp|dotx|xltx|potx)$/.test(ext(f.name)) });
+  kinds.register({ id: 'image', label: 'Imagen', order: 30, test: f => /^image\//.test(f.type) || /^(jpe?g|png|webp|gif|avif|bmp|heic)$/.test(ext(f.name)) });
+  kinds.register({ id: 'video', label: 'Video', order: 40, test: f => /^video\//.test(f.type) || /^(mp4|m4v|mov|mkv|webm|avi)$/.test(ext(f.name)) });
+  kinds.register({ id: 'audio', label: 'Audio', order: 45, test: f => /^audio\//.test(f.type) || /^(mp3|m4a|wav|flac|ogg|opus|aac)$/.test(ext(f.name)) });
+
+  /* ---- espacio de trabajo: los archivos se guardan una vez y se comparten ---- */
+  let seq = 0;
+  const entries = [], selected = new Set();
+  const workspace = {
+    get entries() { return entries.slice(); },
+    /* Añade archivos. Devuelve sus entradas (las ya existentes se reconocen por nombre+tamaño+fecha).
+       Con { quiet: true } no cambia la selección (lo usan los motores cuando reciben archivos por su cuenta). */
+    add(files, opts = {}) {
+      const out = []; let added = false;
+      for (const f of [...files]) {
+        if (!f) continue;
+        const key = f.name + '|' + f.size + '|' + f.lastModified;
+        let e = entries.find(x => x.key === key);
+        if (!e) { e = { id: ++seq, file: f, kind: kinds.of(f), name: f.name, size: f.size, key }; entries.push(e); added = true; }
+        out.push(e);
+      }
+      if (!opts.quiet && out.length) { selected.clear(); out.forEach(e => selected.add(e.id)); emit('change'); }
+      else if (added) emit('change');
+      return out;
+    },
+    remove(id) { const i = entries.findIndex(e => e.id === id); if (i < 0) return; entries.splice(i, 1); selected.delete(id); emit('change'); },
+    clear() { entries.length = 0; selected.clear(); emit('change'); },
+    selected() { return entries.filter(e => selected.has(e.id)); },
+    isSelected: id => selected.has(id),
+    select(ids) { selected.clear(); ids.forEach(i => selected.add(i)); emit('change'); },
+    toggle(id) { selected.has(id) ? selected.delete(id) : selected.add(id); emit('change'); },
+    selectAll() { entries.forEach(e => selected.add(e.id)); emit('change'); },
+  };
+
+  /* ---- registro de acciones ----
+     {
+       id, label, desc, order,            identidad y texto de la tarjeta
+       accepts(entries) → boolean,        ¿aplica a esta selección? (entries = [{file, kind, name, size}])
+       run(files, ctx)                    abre una pantalla propia (motores existentes), o bien
+       render(host, files, ctx)           dibuja dentro de la pantalla genérica #host-body (funciones nuevas)
+       title, lede                        encabezado de la pantalla (opcional)
+       auto: false                        no se abre sola al subir un único archivo
+       isActive()                         (opcional) para resaltar la tarjeta
+     } */
+  const list = [];
+  const actions = {
+    register(a) {
+      if (!a || !a.id || !a.label || typeof a.accepts !== 'function' || (typeof a.run !== 'function' && typeof a.render !== 'function'))
+        throw new Error('Visor.actions.register: hace falta id, label, accepts() y run() o render().');
+      const i = list.findIndex(x => x.id === a.id); if (i >= 0) list.splice(i, 1);
+      list.push(Object.assign({ order: 100 }, a)); list.sort((x, y) => x.order - y.order); emit('actions');
+    },
+    list: () => list.slice(),
+    get: id => list.find(a => a.id === id),
+    forSelection(es) { return list.filter(a => { try { return !!a.accepts(es); } catch (e) { console.error('[Visor] accepts', a.id, e); return false; } }); },
+  };
+
+  /* ---- ayudas para escribir accepts() ---- */
+  const is = (e, ...k) => k.includes(e.kind);
+  const all = (es, ...k) => es.length > 0 && es.every(e => k.includes(e.kind));
+
+  return { ext, on, emit, kinds, workspace, actions, is, all, shell: { ingest() { throw new Error('Visor.shell aún no está listo'); } } };
+})();

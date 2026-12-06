@@ -1,0 +1,186 @@
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="logo" aria-hidden="true">{{LOGO}}</span><span class="brand-tag">Archivos privados, sin conexión</span><button type="button" class="btn" id="pwa-install" hidden>Instalar app</button></div>
+    <h1>Sin rastro</h1>
+    <p class="lede">Suelta tus archivos una sola vez. La página detecta qué son y te ofrece solo lo que sirve para ellos: ver y borrar metadatos, herramientas PDF, calidad y comparación, limpieza en lote.</p>
+    <p class="privacy">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      <span>Todo ocurre en este navegador. La página tiene bloqueada cualquier conexión a internet, así que tus archivos no salen de tu equipo. Nada se guarda: al cerrar o recargar la pestaña, todo desaparece.</span>
+    </p>
+  </header>
+
+  <!-- Enrutador interno: los motores se activan con estos botones. El usuario no los ve; elige acciones en #shell. -->
+  <nav class="modes" aria-label="Modo de la página" hidden>
+    <button type="button" class="tabbtn" id="m-meta" aria-pressed="true">Metadatos</button>
+    <button type="button" class="tabbtn" id="m-tools" aria-pressed="false">Herramientas PDF</button>
+    <button type="button" class="tabbtn" id="m-qual" aria-pressed="false">Calidad y comparar</button>
+    <button type="button" class="tabbtn" id="m-batch" aria-pressed="false">Limpiar varios</button>
+  </nav>
+
+  <div id="alert" role="alert"></div>
+
+  <!-- Espacio de trabajo: los archivos se suben una vez y todas las acciones los comparten -->
+  <section id="shell" hidden aria-label="Tus archivos y lo que puedes hacer con ellos">
+    <div class="sh-head">
+      <h2 id="sh-title">Tus archivos</h2>
+      <div class="btns">
+        <button type="button" class="btn" id="sh-add">Añadir archivos</button>
+        <button type="button" class="btn" id="sh-all">Marcar todos</button>
+        <button type="button" class="btn" id="sh-clear">Vaciar</button>
+      </div>
+    </div>
+    <ul class="sh-files" id="sh-files"></ul>
+    <p class="sh-hint" id="sh-hint" role="status" aria-live="polite"></p>
+    <div class="sh-actions" id="sh-actions" role="group" aria-label="Acciones disponibles"></div>
+  </section>
+
+  <!-- Pantalla genérica para funciones nuevas (ver LEEME.md) -->
+  <section id="host" aria-live="polite"><div id="host-body"></div></section>
+
+  <section id="intro">
+    <button type="button" class="drop" id="drop">
+      <span class="drop-ico" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span>
+      <span class="drop-title"><span class="d-desk">Suelta tus archivos aquí</span><span class="d-touch">Elige tus archivos</span></span>
+      <span class="drop-sub"><span class="d-desk">o <u>búscalos en tu equipo</u></span><span class="d-touch">Toca para abrir tu galería o carpetas</span></span>
+      <span class="drop-types">No hace falta elegir pestaña: después te muestro solo lo que aplica a lo que subiste. · PDF (también con contraseña) · Word · Excel · PowerPoint · OpenDocument · JPG · PNG · WebP · GIF · Video (MP4, MOV)</span>
+    </button>
+    <ul class="caps" id="caps" aria-label="Qué puedes hacer"></ul>
+    <details class="more-info" id="install-help">
+      <summary>Instalar como app (funciona sin internet)</summary>
+      <p>En Chrome o Edge, usa el botón «Instalar app» de arriba o el icono de instalar en la barra de direcciones. En Android: menú ⋮ → «Instalar app». En iPhone o iPad (Safari): Compartir → «Añadir a pantalla de inicio». Instalarla solo guarda la propia página en tu dispositivo para abrirla sin conexión; tus archivos nunca se guardan.</p>
+    </details>
+    <details class="more-info">
+      <summary>¿Qué suelen guardar tus archivos sin que lo notes?</summary>
+      <p>Tu nombre y el de tu organización, quién fue la última persona que lo guardó, cuándo se creó y cuánto tiempo estuvo abierto, el programa y hasta el sistema operativo que lo generó. En fotos, además, el modelo de la cámara y la ubicación GPS. En Word, Excel y PowerPoint, los nombres de quienes comentaron o corrigieron. También las pistas de que lo hizo un programa o una IA: firmas de librerías, fechas imposibles, caracteres invisibles, enlaces con marcas de chatbots. Aquí puedes revisarlo y decidir qué queda.</p>
+    </details>
+  </section>
+
+  <section id="pw" hidden>
+    <form id="pwform" class="pwbox" autocomplete="off">
+      <span class="kind">PDF protegido</span>
+      <span class="fname" id="pwname"></span>
+      <p>Este PDF está protegido con contraseña. Escríbela para ver y editar sus metadatos. La contraseña solo se usa aquí, en tu navegador, y no se guarda.</p>
+      <div class="field">
+        <label for="pwinput">Contraseña del PDF</label>
+        <input id="pwinput" type="password" autocomplete="new-password" required>
+      </div>
+      <p class="pwerr" id="pwerr" role="alert"></p>
+      <div class="btns">
+        <button type="submit" class="btn primary">Abrir PDF</button>
+        <button type="button" class="btn" id="pwcancel">Cancelar</button>
+      </div>
+    </form>
+
+    <details class="crack">
+      <summary>¿No recuerdas la contraseña? Intentar recuperarla</summary>
+      <div class="inner">
+        <p>Esto prueba muchas contraseñas seguidas, aquí en tu navegador, sin conexión a internet. Úsalo solo con tus propios archivos. En PDF con cifrado fuerte (AES-256) puede ser lento; con una lista de palabras suele ser rápido.</p>
+        <div class="tabs" role="tablist">
+          <button type="button" class="tabbtn" id="tab-dict" aria-pressed="true">Lista de palabras</button>
+          <button type="button" class="tabbtn" id="tab-brute" aria-pressed="false">Fuerza bruta</button>
+        </div>
+
+        <div class="crackmode" id="mode-dict">
+          <div class="field">
+            <label for="wordfile">Archivo de contraseñas (.txt, una por línea)</label>
+            <input type="file" id="wordfile" accept=".txt,text/plain">
+          </div>
+          <label class="check" style="margin-top:10px">
+            <input type="checkbox" id="commonpw" checked>
+            <span><strong>Incluir una lista de contraseñas comunes</strong><small>Unas 200 contraseñas muy usadas (123456, password, qwerty…).</small></span>
+          </label>
+          <p class="combos" id="dictcount">Selecciona un archivo o deja marcada la lista común para empezar.</p>
+        </div>
+
+        <div class="crackmode" id="mode-brute" hidden>
+          <p class="help" style="margin:0 0 8px">Caracteres a probar:</p>
+          <div class="charsets">
+            <label><input type="checkbox" id="cs-lower" checked> minúsculas (a-z)</label>
+            <label><input type="checkbox" id="cs-upper"> MAYÚSCULAS (A-Z)</label>
+            <label><input type="checkbox" id="cs-digit" checked> dígitos (0-9)</label>
+            <label><input type="checkbox" id="cs-sym"> símbolos (!@#$%&*-_.)</label>
+          </div>
+          <div class="lenrow">
+            <div class="field"><label for="len-min">Longitud mínima</label><input type="number" id="len-min" value="1" min="1" max="10"></div>
+            <div class="field"><label for="len-max">Longitud máxima</label><input type="number" id="len-max" value="4" min="1" max="10"></div>
+          </div>
+          <p class="combos" id="brutecount"></p>
+        </div>
+
+        <div class="btns">
+          <button type="button" class="btn primary" id="crackstart">Empezar a probar</button>
+          <button type="button" class="btn" id="crackstop" hidden>Detener</button>
+        </div>
+        <div class="crackprog" id="crackprog" hidden>
+          <p id="crackstatus"></p>
+          <div class="bar"><i id="crackbar"></i></div>
+        </div>
+        <p class="found" id="crackfound" hidden></p>
+      </div>
+    </details>
+  </section>
+
+  <section id="work" hidden>
+    <div class="filebar">
+      <div class="fileinfo">
+        <span class="kind" id="kind"></span>
+        <span class="fname" id="fname"></span>
+        <span class="fsize" id="fsize"></span>
+      </div>
+      <button type="button" class="btn" id="another">Elegir otro archivo</button>
+    </div>
+    <div id="alsoact" class="alsoact" hidden></div>
+    <div id="notes"></div>
+    <div id="view"></div>
+    <form id="form" autocomplete="off" onsubmit="return false" hidden></form>
+<div id="traces"></div>
+    <div id="extra"></div>
+    <footer class="foot" id="foot" hidden>«Aplicar cambios» guarda lo que editaste dentro de la página (sin descargar nada) y vuelve a revisar el archivo, para que veas qué rastros quedan. «Descargar copia» baja el archivo; el original no se modifica. Tu sistema mostrará como fecha de la copia el momento de la descarga: el navegador no puede cambiarla, pero las fechas internas sí las controlas desde aquí.</footer>
+  </section>
+
+  <section id="batch">
+    <button type="button" class="drop tdrop bdrop" id="bdrop"><span class="drop-title">Arrastra varios archivos aquí</span><span class="drop-sub">o <u>elígelos desde tu equipo</u></span><span class="drop-types">PDF · Word · Excel · PowerPoint · OpenDocument · JPG · PNG · WebP · GIF · MP4 / MOV</span></button>
+    <ul class="flist" id="blist"></ul>
+    <div class="btns"><button type="button" class="btn primary" id="bgo" hidden>Limpiar</button><button type="button" class="btn" id="bclear" hidden>Vaciar lista</button></div>
+    <div id="bmsg" role="status" aria-live="polite" style="margin-top:14px"></div>
+    <details class="more-info"><summary>Qué hace y qué no hace</summary>
+      <p>Aplica a cada archivo lo mismo que «Vaciar todo» en la pestaña Metadatos: vacía los campos y quita todos los bloques ocultos que pueda. Después comprueba que se haya quitado. Si en un archivo quedan rastros que no se pueden borrar (por ejemplo, el estilo de redacción o píxeles), te lo marca en su fila. Los PDF con contraseña se omiten: ábrelos antes en Metadatos. Los originales no se modifican. Con videos grandes, el ZIP se arma en memoria: mejor no mezclar muchos GB.</p>
+    </details>
+  </section>
+  <section id="quality">
+    <div class="qslots" id="qslots"></div>
+    <div id="qmsg" role="alert"></div>
+    <div id="qres" aria-live="polite"></div>
+    <details class="more-info"><summary>Cómo leer estas medidas y sus límites</summary>
+      <p>La nitidez depende mucho de lo que aparece en la imagen, y el ruido o grano también la sube: compárala solo entre versiones de la misma toma. Más tamaño, resolución o frecuencia de muestreo no garantizan más calidad, porque un archivo se puede agrandar sin ganar detalle. La calidad JPEG y la frecuencia máxima del audio son estimaciones. La imagen de un video se mide en 5 cuadros, no en todos, y se asume que ambos empiezan en el mismo instante. El volumen está en RMS, no en LUFS.</p>
+    </details>
+  </section>
+  <section id="tools">
+    <div id="tws"></div>
+    <div class="tools-nav" id="tnav" role="group" aria-label="Herramienta"></div>
+    <div id="tmsg" role="status" aria-live="polite"></div>
+    <div id="tbody"></div>
+    <footer class="foot">Todo se procesa en tu navegador y la página no puede conectarse a internet. Los archivos originales no se modifican: siempre se descarga una copia.</footer>
+  </section>
+</div>
+
+<div class="actionbar" id="bar" hidden>
+  <div class="in">
+    <p id="status" role="status" aria-live="polite">Sin cambios todavía</p>
+    <div class="btns" id="btns-view">
+      <button type="button" class="btn primary" id="edit">Editar</button>
+    </div>
+    <div class="btns" id="btns-edit" hidden>
+      <button type="button" class="btn" id="cancel">Cancelar</button>
+      <button type="button" class="btn" id="aionly">Solo rastros de IA</button>
+      <button type="button" class="btn" id="wipe">Vaciar todo</button>
+      <button type="button" class="btn" id="apply" disabled>Aplicar cambios</button>
+      <button type="button" class="btn primary" id="dl" disabled>Descargar copia</button>
+    </div>
+  </div>
+</div>
+<input type="file" id="file" multiple hidden>
+

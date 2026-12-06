@@ -1,0 +1,38 @@
+[
+ {
+  "file": "vendor/jszip.js",
+  "attrs": ""
+ },
+ {
+  "file": "vendor/pdf-lib.js",
+  "attrs": "id=\"lib-pdflib\""
+ },
+ {
+  "file": "vendor/exif-libs.js",
+  "attrs": ""
+ },
+ {
+  "file": "engines/metadatos.js",
+  "attrs": ""
+ },
+ {
+  "file": "engines/herramientas-pdf.js",
+  "attrs": ""
+ },
+ {
+  "file": "engines/calidad.js",
+  "attrs": ""
+ },
+ {
+  "file": "engines/lote.js",
+  "attrs": ""
+ },
+ {
+  "file": "vendor/pdfjs.js",
+  "attrs": "type=\"module\" id=\"pdfjs-lib\""
+ },
+ {
+  "file": "vendor/pdfjs-worker.js",
+  "attrs": "type=\"module\" id=\"pdfjs-worker\""
+ }
+]
