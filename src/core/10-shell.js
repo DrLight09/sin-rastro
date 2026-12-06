@@ -19,10 +19,20 @@
   };
   const size = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(2) + ' GB';
   const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+  const IC = { metadata: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6', tools: 'M12 3 3 8l9 5 9-5zM3 13l9 5 9-5', quality: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6', batch: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4', hash: 'M4 9h16M4 15h16M10 3 8 21M16 3l-2 18' };
+  const icon = id => { const i = h('i', { class: 'ico', 'aria-hidden': 'true' }); i.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + (IC[id] || 'M5 12h14M12 5l7 7-7 7') + '"/></svg>'; return i; };
+  /* «trabajando» = ya se eligió una acción: la lista de archivos se pliega y las acciones pasan a ser navegación */
+  const setCollapsed = c => { $('#shell').classList.toggle('collapsed', c); $('#sh-toggle').setAttribute('aria-expanded', String(!c)); };
+  function syncWorking() {
+    const w = !!document.querySelector('#sh-actions .sh-act[aria-pressed="true"]');
+    body.classList.toggle('is-working', w);
+    if (w && !wasWorking) setCollapsed(true); else if (!w) setCollapsed(false);
+    wasWorking = w;
+  }
 
   const H1 = $('header h1'), LEDE = $('header .lede'), HOME = { h1: H1.textContent, lede: LEDE.textContent, title: document.title };
   const navIds = ['#m-meta', '#m-tools', '#m-qual', '#m-batch'];
-  let hostId = null, entering = false;
+  let hostId = null, entering = false, wasWorking = false;
 
   function setHeading(a) {
     H1.textContent = a.title || a.label;
@@ -83,23 +93,26 @@
       return h('li', { class: 'sh-file' + (on ? ' on' : '') },
         h('input', { type: 'checkbox', checked: on, 'aria-label': 'Seleccionar ' + e.name, onchange: () => V.workspace.toggle(e.id) }),
         h('button', { type: 'button', class: 'nm', title: 'Usar solo este archivo', text: e.name, onclick: () => V.workspace.select([e.id]) }),
-        h('span', { class: 'kd', text: V.kinds.label(e.kind) }), h('span', { class: 'sz', text: size(e.size) }),
+        h('span', { class: 'meta' }, h('span', { class: 'kd', text: V.kinds.label(e.kind) }), h('span', { class: 'sz', text: size(e.size) })),
         h('button', { type: 'button', class: 'x', 'aria-label': 'Quitar ' + e.name + ' de la lista', title: 'Quitar de la lista', onclick: () => V.workspace.remove(e.id) }, '✕'));
     }));
     const apps = sel.length ? V.actions.forSelection(sel) : [];
     $('#sh-hint').textContent = !es.length ? '' : !sel.length ? 'Marca al menos un archivo para ver qué puedes hacer con él.'
-      : apps.length ? 'Con ' + plural(sel.length, 'archivo seleccionado', 'archivos seleccionados') + ' puedes:'
+      : apps.length ? '¿Qué quieres hacer con ' + (sel.length === 1 ? 'este archivo' : 'estos ' + sel.length + ' archivos') + '?'
       : 'Ninguna función aplica a esta mezcla de archivos. Marca menos archivos o de un solo tipo.';
     $('#sh-actions').replaceChildren(...apps.map(a => h('button', { type: 'button', class: 'sh-act', 'data-id': a.id, 'aria-pressed': String(isActive(a)), onclick: () => run(a, V.workspace.selected()) },
-      h('b', { text: a.label }), a.desc ? h('span', { text: a.desc }) : null)));
+      icon(a.id), h('div', { class: 'tx' }, h('b', { text: a.label }), a.desc ? h('small', { text: a.desc }) : null), h('i', { class: 'go', 'aria-hidden': 'true' }))));
+    const ss = $('#sh-sum'); if (ss) ss.textContent = sel.length ? sel[0].name + (sel.length > 1 ? ' y ' + (sel.length - 1) + ' más' : '') : '';
   }
   function refreshActive() {
     document.querySelectorAll('#sh-actions .sh-act').forEach(b => { const a = V.actions.get(b.dataset.id); b.setAttribute('aria-pressed', String(!!a && isActive(a))); });
+    syncWorking();
   }
   function renderCaps() {
     $('#caps').replaceChildren(...V.actions.list().map(a => h('li', null, h('b', { text: a.label }), a.desc ? h('span', { text: a.desc }) : null)));
   }
-  V.on('change', render); V.on('actions', () => { renderCaps(); render(); });
+  V.on('change', () => { render(); syncWorking(); }); V.on('actions', () => { renderCaps(); render(); syncWorking(); });
+  $('#sh-toggle').addEventListener('click', () => setCollapsed(!$('#shell').classList.contains('collapsed')));
   new MutationObserver(refreshActive).observe(body, { attributes: true, attributeFilter: ['class'] });
   const work = $('#work'); if (work) new MutationObserver(refreshActive).observe(work, { attributes: true, attributeFilter: ['hidden'] });
 

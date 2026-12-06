@@ -369,13 +369,15 @@ details[open]>summary::after{transform:rotate(90deg)}
 body:not(.has-files) .actionbar{bottom:0;left:0;right:0;border-radius:0;padding-bottom:calc(10px + var(--sab))}
 #toast{top:calc(var(--sat) + 10px);border-radius:14px}
 .sh-head .btns{width:auto;flex-wrap:nowrap;gap:6px}.sh-head .btns .btn{flex:none;min-height:38px;padding:0 12px;font-size:.875rem}
-@media(max-width:999px){.sh-files{max-height:132px}.sh-hint{display:none}}
+
 
 /* escritorio: barra lateral fija + contenido */
 @media(min-width:1000px){
-  .wrap{max-width:1240px;padding:24px 32px 120px;display:grid;grid-template-columns:320px minmax(0,1fr);column-gap:32px;align-items:start}
-  .wrap>*{grid-column:2}
-  header{grid-column:1/-1;margin:0 0 12px;padding:12px 0}
+  .wrap{max-width:960px;padding:24px 32px 120px}
+  body.has-files .wrap{max-width:1240px;display:grid;grid-template-columns:320px minmax(0,1fr);column-gap:32px;align-items:start}
+  body.has-files .wrap>*{grid-column:2}
+  header{margin:0 0 12px;padding:12px 0}
+  body.has-files header{grid-column:1/-1}
   body.has-files .wrap>#shell{grid-column:1;grid-row:2/span 30;position:sticky;top:96px;max-height:calc(100dvh - 120px);overflow:auto}
   body.has-files .sh-actions{position:static;display:grid;grid-template-columns:1fr;gap:6px;padding:0;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible}
   .sh-act{align-items:flex-start;text-align:left;flex-direction:column;padding:10px 12px;border:1px solid var(--line);min-height:0}
@@ -388,6 +390,68 @@ body:not(.has-files) .actionbar{bottom:0;left:0;right:0;border-radius:0;padding-
 @media(display-mode:standalone),(display-mode:window-controls-overlay){body{padding-top:0}body{-webkit-touch-callout:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(forced-colors:active){.btn,.sh-act,.drop{border:1px solid ButtonText}}
+@media(min-width:1000px){.sh-head .btns{flex-wrap:wrap}}
+
+/* ===== v2: cabecera mínima, archivos completos, acciones claras ===== */
+/* barra superior: logo + título de pantalla + «Instalar». Sin párrafos. */
+header{display:flex;align-items:center;gap:10px;padding:calc(var(--sat) + 8px) 20px 8px;margin-bottom:12px}
+.brand{display:contents}.brand-tag,.lede,.privacy,body.has-files .lede{display:none!important}
+.logo{width:34px;height:34px}
+header h1,body.has-files header h1{flex:1;min-width:0;margin:0;font-size:1.25rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pwa-install{margin-left:auto;min-height:36px;padding:0 14px;font-size:.875rem}
+.intro-priv{display:flex;gap:8px;align-items:center;justify-content:center;margin:14px 0 4px;color:var(--muted);font-size:.875rem;text-align:center}
+.intro-priv svg{flex:none;color:var(--accent)}
+.caps{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+.caps li{padding:7px 14px;border-radius:999px;box-shadow:none;border:1px solid var(--line);font-size:.875rem}.caps li span{display:none}
+
+/* lista de archivos: nombre completo (nunca se corta), tipo y tamaño debajo */
+.sh-toggle{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:6px;cursor:pointer;font:700 1.125rem/1.3 var(--font-ui);min-height:40px}
+.sh-toggle:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:8px}
+.sh-head h2{margin:0;font-size:inherit}.chev{transition:transform .25s;display:none}
+.sh-file{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"c n x" "c m x";gap:0 12px;align-items:center;padding:8px 10px}
+.sh-file input{grid-area:c}.sh-file .nm{grid-area:n;white-space:normal;overflow-wrap:anywhere;word-break:break-word;font-weight:600;line-height:1.3}
+.sh-file .meta{grid-area:m;display:flex;gap:8px;align-items:center}.sh-file .x{grid-area:x}
+.sh-file .kd{border:0;padding:0;font-weight:600;color:var(--accent)}
+.sh-files{max-height:min(46vh,420px);transition:max-height .3s ease,opacity .25s,margin .3s}
+.sh-sum{display:none;margin:0;color:var(--muted);font-size:.875rem;overflow-wrap:anywhere}
+.sh-hint{font:700 1.125rem/1.3 var(--font-ui);color:var(--ink);margin:6px 0 12px}
+
+/* acciones (aún sin elegir): tarjetas grandes, con icono y flecha, en la página */
+.sh-act .ico{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;background:var(--tint);color:var(--accent)}
+.sh-act .tx{display:flex;flex-direction:column;min-width:0;text-align:left}.sh-act small{font-size:.8125rem;color:var(--muted);line-height:1.35}
+.sh-act .go{display:none;flex:none;width:9px;height:9px;margin-left:auto;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+body.has-files:not(.is-working) .sh-actions{position:static;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;padding:0;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible}
+body.has-files:not(.is-working) .sh-act{flex:none;flex-direction:row;align-items:center;gap:14px;text-align:left;min-height:72px;padding:12px 14px;background:var(--surface);border:1px solid var(--line-strong);border-radius:14px}
+body.has-files:not(.is-working) .sh-act:hover{border-color:var(--accent);background:var(--tint)}
+body.has-files:not(.is-working) .sh-act .go{display:block}
+body.has-files:not(.is-working) .sh-act b{font-size:1rem}
+body.has-files:not(.is-working) .wrap{display:block;max-width:760px}
+body.has-files:not(.is-working) .wrap>#shell{position:static;max-height:none;overflow:visible}
+body:not(.is-working) .wrap{padding-bottom:48px}
+body:not(.has-files) .sh-actions{display:none}
+
+/* ya trabajando: móvil = barra de pestañas con icono; escritorio = barra lateral compacta */
+body.is-working .sh-act .tx small{display:none}
+body.is-working .sh-act b{font-size:.75rem;font-weight:600}
+@media(max-width:999px){
+  body.is-working .sh-act{flex-direction:column;justify-content:center;gap:2px}
+  body.is-working .sh-act .ico{width:auto;height:auto;background:none;color:inherit}
+  body.is-working .sh-act[aria-pressed="true"] .ico{color:var(--accent)}
+  .chev{display:block}
+  #shell.collapsed .chev{transform:rotate(-90deg)}
+  #shell.collapsed .sh-files{max-height:0;opacity:0;margin:0;overflow:hidden}
+  #shell.collapsed .sh-hint,#shell.collapsed .sh-head .btns{display:none}
+  #shell.collapsed .sh-sum{display:block}
+  body.is-working #shell{padding:8px 14px}
+  body.is-working .wrap{padding-bottom:calc(var(--tab-h) + var(--sab) + 120px)}
+}
+@media(min-width:1000px){
+  body.is-working .sh-act{flex-direction:row;align-items:center;gap:10px;padding:8px 10px;min-height:48px}
+  body.is-working .sh-act .ico{width:34px;height:34px}
+  body.is-working .sh-act b{font-size:.9375rem}
+  body.is-working .sh-hint{display:none}
+  body.is-working .sh-files{max-height:min(34vh,300px)}
+}
 </style>
 </head>
 <body>
@@ -437,13 +501,14 @@ body:not(.has-files) .actionbar{bottom:0;left:0;right:0;border-radius:0;padding-
   <!-- Espacio de trabajo: los archivos se suben una vez y todas las acciones los comparten -->
   <section id="shell" hidden aria-label="Tus archivos y lo que puedes hacer con ellos">
     <div class="sh-head">
-      <h2 id="sh-title">Tus archivos</h2>
+      <h2><button type="button" class="sh-toggle" id="sh-toggle" aria-expanded="true" aria-controls="sh-files"><span id="sh-title">Tus archivos</span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h2>
       <div class="btns">
         <button type="button" class="btn" id="sh-add">Añadir archivos</button>
         <button type="button" class="btn" id="sh-all">Marcar todos</button>
         <button type="button" class="btn" id="sh-clear">Vaciar</button>
       </div>
     </div>
+    <p class="sh-sum" id="sh-sum"></p>
     <ul class="sh-files" id="sh-files"></ul>
     <p class="sh-hint" id="sh-hint" role="status" aria-live="polite"></p>
     <div class="sh-actions" id="sh-actions" role="group" aria-label="Acciones disponibles"></div>
@@ -459,6 +524,7 @@ body:not(.has-files) .actionbar{bottom:0;left:0;right:0;border-radius:0;padding-
       <span class="drop-sub"><span class="d-desk">o <u>búscalos en tu equipo</u></span><span class="d-touch">Toca para abrir tu galería o carpetas</span></span>
       <span class="drop-types">No hace falta elegir pestaña: después te muestro solo lo que aplica a lo que subiste. · PDF (también con contraseña) · Word · Excel · PowerPoint · OpenDocument · JPG · PNG · WebP · GIF · Video (MP4, MOV)</span>
     </button>
+    <p class="intro-priv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Todo ocurre en tu dispositivo. Tus archivos no se suben a ningún sitio y nada se guarda.</p>
     <ul class="caps" id="caps" aria-label="Qué puedes hacer"></ul>
     <details class="more-info" id="install-help">
       <summary>Instalar como app (funciona sin internet)</summary>
@@ -6972,10 +7038,20 @@ window.Visor = (() => {
   };
   const size = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(2) + ' GB';
   const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+  const IC = { metadata: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6', tools: 'M12 3 3 8l9 5 9-5zM3 13l9 5 9-5', quality: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6', batch: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4', hash: 'M4 9h16M4 15h16M10 3 8 21M16 3l-2 18' };
+  const icon = id => { const i = h('i', { class: 'ico', 'aria-hidden': 'true' }); i.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + (IC[id] || 'M5 12h14M12 5l7 7-7 7') + '"/></svg>'; return i; };
+  /* «trabajando» = ya se eligió una acción: la lista de archivos se pliega y las acciones pasan a ser navegación */
+  const setCollapsed = c => { $('#shell').classList.toggle('collapsed', c); $('#sh-toggle').setAttribute('aria-expanded', String(!c)); };
+  function syncWorking() {
+    const w = !!document.querySelector('#sh-actions .sh-act[aria-pressed="true"]');
+    body.classList.toggle('is-working', w);
+    if (w && !wasWorking) setCollapsed(true); else if (!w) setCollapsed(false);
+    wasWorking = w;
+  }
 
   const H1 = $('header h1'), LEDE = $('header .lede'), HOME = { h1: H1.textContent, lede: LEDE.textContent, title: document.title };
   const navIds = ['#m-meta', '#m-tools', '#m-qual', '#m-batch'];
-  let hostId = null, entering = false;
+  let hostId = null, entering = false, wasWorking = false;
 
   function setHeading(a) {
     H1.textContent = a.title || a.label;
@@ -7036,23 +7112,26 @@ window.Visor = (() => {
       return h('li', { class: 'sh-file' + (on ? ' on' : '') },
         h('input', { type: 'checkbox', checked: on, 'aria-label': 'Seleccionar ' + e.name, onchange: () => V.workspace.toggle(e.id) }),
         h('button', { type: 'button', class: 'nm', title: 'Usar solo este archivo', text: e.name, onclick: () => V.workspace.select([e.id]) }),
-        h('span', { class: 'kd', text: V.kinds.label(e.kind) }), h('span', { class: 'sz', text: size(e.size) }),
+        h('span', { class: 'meta' }, h('span', { class: 'kd', text: V.kinds.label(e.kind) }), h('span', { class: 'sz', text: size(e.size) })),
         h('button', { type: 'button', class: 'x', 'aria-label': 'Quitar ' + e.name + ' de la lista', title: 'Quitar de la lista', onclick: () => V.workspace.remove(e.id) }, '✕'));
     }));
     const apps = sel.length ? V.actions.forSelection(sel) : [];
     $('#sh-hint').textContent = !es.length ? '' : !sel.length ? 'Marca al menos un archivo para ver qué puedes hacer con él.'
-      : apps.length ? 'Con ' + plural(sel.length, 'archivo seleccionado', 'archivos seleccionados') + ' puedes:'
+      : apps.length ? '¿Qué quieres hacer con ' + (sel.length === 1 ? 'este archivo' : 'estos ' + sel.length + ' archivos') + '?'
       : 'Ninguna función aplica a esta mezcla de archivos. Marca menos archivos o de un solo tipo.';
     $('#sh-actions').replaceChildren(...apps.map(a => h('button', { type: 'button', class: 'sh-act', 'data-id': a.id, 'aria-pressed': String(isActive(a)), onclick: () => run(a, V.workspace.selected()) },
-      h('b', { text: a.label }), a.desc ? h('span', { text: a.desc }) : null)));
+      icon(a.id), h('div', { class: 'tx' }, h('b', { text: a.label }), a.desc ? h('small', { text: a.desc }) : null), h('i', { class: 'go', 'aria-hidden': 'true' }))));
+    const ss = $('#sh-sum'); if (ss) ss.textContent = sel.length ? sel[0].name + (sel.length > 1 ? ' y ' + (sel.length - 1) + ' más' : '') : '';
   }
   function refreshActive() {
     document.querySelectorAll('#sh-actions .sh-act').forEach(b => { const a = V.actions.get(b.dataset.id); b.setAttribute('aria-pressed', String(!!a && isActive(a))); });
+    syncWorking();
   }
   function renderCaps() {
     $('#caps').replaceChildren(...V.actions.list().map(a => h('li', null, h('b', { text: a.label }), a.desc ? h('span', { text: a.desc }) : null)));
   }
-  V.on('change', render); V.on('actions', () => { renderCaps(); render(); });
+  V.on('change', () => { render(); syncWorking(); }); V.on('actions', () => { renderCaps(); render(); syncWorking(); });
+  $('#sh-toggle').addEventListener('click', () => setCollapsed(!$('#shell').classList.contains('collapsed')));
   new MutationObserver(refreshActive).observe(body, { attributes: true, attributeFilter: ['class'] });
   const work = $('#work'); if (work) new MutationObserver(refreshActive).observe(work, { attributes: true, attributeFilter: ['hidden'] });
 
