@@ -165,3 +165,18 @@ body.has-files:not(.is-working) .sh-act small{font-size:.8125rem;line-height:1.3
 .drop.tdrop .drop-sub{margin:2px 0 0;font-size:.8125rem}
 .drop.tdrop .drop-types{display:block;margin:2px 0 0;font-size:.8125rem}
 .qslot .drop.tdrop{display:flex;flex-direction:column;justify-content:center;min-height:0}
+
+/* ===== Editar texto: vista continua, zoom, pantalla completa, texto nuevo movible ===== */
+.tedit-wrap{display:flex;flex-direction:column;min-width:0}
+.tbar2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;position:sticky;top:calc(var(--sat) + 56px);z-index:5;background:var(--bg)}
+.tbar2 .help{margin:0 4px}.tbar2 .zb{min-width:44px;font-size:1.25rem;padding:0}.tbar2 .zl{min-width:48px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.tview{max-height:78vh;max-height:78dvh;overflow:auto;overscroll-behavior:contain;background:color-mix(in srgb,var(--ink) 8%,var(--bg));border-radius:var(--r-sm);padding:8px 12px;-webkit-overflow-scrolling:touch}
+.tview .tstage{margin:12px auto;max-width:none;flex:none}
+.tlayer{overflow:visible}
+.tview.adding .tlayer{cursor:crosshair}.tview.adding .ptxt{pointer-events:none}
+.ptxt.ed{overflow:visible}.ptxt .ptool{position:absolute;top:-14px;width:28px;height:28px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;font:600 14px/1 var(--font-ui);color:#fff;background:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer;z-index:2}
+.ptxt .px{right:-14px;background:#b3261e}.ptxt .pm{left:-14px;cursor:grab;touch-action:none}.ptxt .pm:active{cursor:grabbing}
+@media(pointer:coarse){.ptxt .ptool{width:34px;height:34px;top:-17px}.ptxt .px{right:-17px}.ptxt .pm{left:-17px}}
+.tedit-wrap.full{position:fixed;inset:0;z-index:100;background:var(--bg);padding:var(--sat) 12px var(--sab);animation:none}
+.tedit-wrap.full .tbar2{top:0}
+.tedit-wrap.full .tview{flex:1;min-height:0;max-height:none;border-radius:var(--r-sm)}
