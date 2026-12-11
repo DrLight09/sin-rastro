@@ -513,6 +513,20 @@ function toolEdit(box) {
   }
   let tick = 0; view.addEventListener('scroll', () => { if (!tick) tick = requestAnimationFrame(() => { tick = 0; refresh(); }); }, { passive: true });
   view.addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); } }, { passive: false });
+  /* clic derecho (o botón central) mantenido + arrastrar = mover el documento hacia donde quieras */
+  let pan = null;
+  view.addEventListener('pointerdown', e => {
+    if ((e.button !== 2 && e.button !== 1) || e.pointerType !== 'mouse' || e.target.closest('textarea')) return;
+    e.preventDefault(); pan = { x: e.clientX, y: e.clientY, l: view.scrollLeft, t: view.scrollTop, moved: false }; view.setPointerCapture(e.pointerId); view.classList.add('panning');
+  });
+  view.addEventListener('pointermove', e => {
+    if (!pan) return; const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) pan.moved = true;
+    view.scrollLeft = pan.l - dx; view.scrollTop = pan.t - dy;
+  });
+  const endPan = () => { if (!pan) return; view.classList.remove('panning'); const m = pan.moved; pan = null; if (m) view._noMenu = Date.now(); };
+  view.addEventListener('pointerup', endPan); view.addEventListener('pointercancel', endPan);
+  view.addEventListener('contextmenu', e => { if (pan || (view._noMenu && Date.now() - view._noMenu < 400)) e.preventDefault(); });
   if (globalThis.ResizeObserver) new ResizeObserver(() => { if (pages.length && Math.abs(view.clientWidth - lastW) > 4) layoutAll(); }).observe(view);
 
   dlBtn.onclick = guard(dlBtn, async () => {

@@ -180,3 +180,4 @@ body.has-files:not(.is-working) .sh-act small{font-size:.8125rem;line-height:1.3
 .tedit-wrap.full{position:fixed;inset:0;z-index:100;background:var(--bg);padding:var(--sat) 12px var(--sab);animation:none}
 .tedit-wrap.full .tbar2{top:0}
 .tedit-wrap.full .tview{flex:1;min-height:0;max-height:none;border-radius:var(--r-sm)}
+.tview.panning,.tview.panning *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}

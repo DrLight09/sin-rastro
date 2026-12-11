@@ -1,7 +1,7 @@
 /* Service worker de «Sin rastro». Solo guarda la propia app (HTML, manifest e iconos) para que abra sin conexión.
    NUNCA ve, guarda ni envía archivos de la persona: esos no pasan por la red.
-   2ac96d5e57 se reemplaza al compilar; al cambiar, se descarta la copia anterior. */
-const CACHE = 'sin-rastro-2ac96d5e57';
+   e3771f79bc se reemplaza al compilar; al cambiar, se descarta la copia anterior. */
+const CACHE = 'sin-rastro-e3771f79bc';
 const APP = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(APP)).then(() => self.skipWaiting())));

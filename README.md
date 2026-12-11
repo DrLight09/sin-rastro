@@ -7,6 +7,7 @@ Archivos privados, sin conexión. Mira y borra los metadatos ocultos de tus arch
 ## Qué puedes hacer
 
 - **Ver y editar metadatos** de PDF, Word, Excel, PowerPoint, OpenDocument, imágenes (JPG, PNG, WebP, GIF) y video (MP4, MOV): quién lo creó, cuándo, con qué programa, dónde se tomó.
+- **Leer Markdown (.md):** muestra el archivo con formato (títulos, listas, tablas, código) y su encabezado de datos, si lo tiene.
 - **Herramientas PDF:** unir, ordenar, rotar, dividir, sellar, numerar y firmar.
 - **Calidad y comparar:** mide un archivo o compara dos lado a lado.
 - **Limpiar en lote:** quita los metadatos de muchos archivos y descárgalos en un ZIP.
