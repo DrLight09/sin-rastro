@@ -182,70 +182,162 @@
     const lines = text.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n');
     return blocks(lines);
   }
-  window.__md = { render, readText };   // por si otra función lo quiere usar
+  window.__md = { render, readText };
+  let live = null;   // la vista abierta: sabe si hay cambios y cómo quitar archivos   // por si otra función lo quiere usar
 
   /* ---------- acción ---------- */
   Visor.actions.register({
     id: 'markdown', order: 15,
-    label: 'Leer Markdown', desc: 'Muestra el archivo .md con su formato: títulos, listas, tablas, código.',
-    title: 'Leer Markdown',
-    lede: 'Lee tus archivos .md con formato, sin conexión. Si el archivo trae un encabezado con datos (autor, fecha…), también lo verás.',
+    label: 'Leer y editar Markdown', desc: 'Muestra el .md con formato y edítalo con vista previa al lado.',
+    title: 'Markdown',
+    lede: 'Lee y edita tus archivos .md con formato, sin conexión. Si el archivo trae un encabezado con datos (autor, fecha…), también lo verás.',
     accepts: es => Visor.all(es, 'markdown'),
+    confirmLeave: files => !live || !live.dirty(files) || confirm(files ? 'Ese archivo tiene cambios sin guardar. ¿Quitarlo y descartarlos?' : 'Tienes cambios sin guardar en el Markdown. ¿Descartarlos?'),
+    update: files => live && live.update(files),
     async render(host, files) {
       const t = (tag, props, ...kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); e.append(...kids); return e; };
+      let docs = files.map(f => ({ f, text: null, orig: null, enc: '', handle: null }));   // cada archivo guarda sus cambios
       let mode = 'view', cur = null;
+      const dirty = files => document.body.contains(bar) && docs.some(d => d.text != null && d.text !== d.orig && (!files || files.includes(d.f)));
+      if (!window.__mdUnload) { window.__mdUnload = true; addEventListener('beforeunload', e => { if (window.__mdDirty && window.__mdDirty()) { e.preventDefault(); e.returnValue = ''; } }); }
+      window.__mdDirty = dirty;
+
+      /* barra: archivo, modo y guardar */
       const bar = t('div', { className: 'md-bar' });
       const pick = files.length > 1 ? t('select') : null;
-      if (pick) pick.setAttribute('aria-label', 'Archivo');
-      if (pick) { files.forEach((f, i) => pick.append(new Option(f.name, i))); pick.onchange = () => show(files[+pick.value]); }
-      const bView = t('button', { type: 'button', className: 'btn', textContent: 'Con formato' });
-      const bSrc = t('button', { type: 'button', className: 'btn', textContent: 'Texto original' });
-      const tog = t('div', { className: 'btns md-tog' }, bView, bSrc);
-      if (pick) bar.append(pick); bar.append(tog);
+      if (pick) { pick.setAttribute('aria-label', 'Archivo'); files.forEach((f, i) => pick.append(new Option(f.name, i))); pick.onchange = () => show(docs[+pick.value]); bar.append(pick); }
+      const mb = (txt, m) => { const b = t('button', { type: 'button', className: 'btn', textContent: txt }); b.onclick = () => setMode(m); b.dataset.m = m; return b; };
+      const tog = t('div', { className: 'btns md-tog' }, mb('Con formato', 'view'), mb('Editar', 'edit'), mb('Texto original', 'src'));
+      const bSave = t('button', { type: 'button', className: 'btn primary', textContent: 'Descargar .md' });
+      const bReset = t('button', { type: 'button', className: 'btn', textContent: 'Deshacer cambios' });
+      const acts = t('div', { className: 'btns md-acts' }, bSave, bReset);
+      bar.append(tog, acts);
       const info = t('p', { className: 'md-info' }), front = t('div'), page = t('div', { className: 'tpanel md-page' });
       host.append(bar, info, front, page);
-      const setMode = m => { mode = m; bView.setAttribute('aria-pressed', String(m === 'view')); bSrc.setAttribute('aria-pressed', String(m === 'src')); draw(); };
-      bView.onclick = () => setMode('view'); bSrc.onclick = () => setMode('src');
 
+      /* editor: barra de formato + texto + vista previa al lado */
+      const ta = t('textarea', { className: 'md-ta', spellcheck: true });
+      ta.setAttribute('aria-label', 'Texto Markdown');
+      const prev = t('article', { className: 'md-body md-prev' });
+      const fmt = [['B', 'Negrita', () => wrap('**', '**', 'texto')], ['I', 'Cursiva', () => wrap('*', '*', 'texto')], ['H', 'Título', () => prefix('## ')],
+        ['•', 'Lista', () => prefix('- ')], ['1.', 'Lista numerada', () => prefix('1. ')], ['☐', 'Tarea', () => prefix('- [ ] ')], ['❝', 'Cita', () => prefix('> ')],
+        ['</>', 'Código', () => ta.value.slice(ta.selectionStart, ta.selectionEnd).includes('\n') ? wrap('```\n', '\n```', 'código') : wrap('`', '`', 'código')],
+        ['🔗', 'Enlace', () => wrap('[', '](https://)', 'texto')], ['▦', 'Tabla', () => insert('\n| Columna | Columna |\n|---|---|\n| dato | dato |\n')]];
+      const tools = t('div', { className: 'md-tools' }, ...fmt.map(([l, ti, fn]) => { const b = t('button', { type: 'button', textContent: l, title: ti }); b.setAttribute('aria-label', ti); b.onclick = () => { fn(); ta.focus(); }; return b; }));
+      const editor = t('div', { className: 'md-edit' }, t('div', { className: 'md-edcol' }, tools, ta), t('div', { className: 'md-prevcol' }, t('div', { className: 'md-prevlbl', textContent: 'Vista previa' }), prev));
+
+      function edit(start, end, txt, selFrom, selTo) {
+        ta.focus(); ta.setSelectionRange(start, end);
+        if (!document.execCommand || !document.execCommand('insertText', false, txt)) ta.setRangeText(txt, start, end, 'end');   // execCommand conserva Ctrl+Z
+        ta.setSelectionRange(selFrom, selTo); changed();
+      }
+      function wrap(a, b, ph) {
+        const s = ta.selectionStart, e = ta.selectionEnd, sel = ta.value.slice(s, e) || ph;
+        edit(s, e, a + sel + b, s + a.length, s + a.length + sel.length);
+      }
+      function prefix(p) {
+        const v = ta.value, s = v.lastIndexOf('\n', ta.selectionStart - 1) + 1, e0 = v.indexOf('\n', ta.selectionEnd), e = e0 < 0 ? v.length : e0;
+        const block = v.slice(s, e).split('\n').map((l, i) => p === '1. ' ? (i + 1) + '. ' + l : l.startsWith(p) ? l.slice(p.length) : p + l).join('\n');
+        edit(s, e, block, s, s + block.length);
+      }
+      function insert(txt) { const s = ta.selectionStart; edit(s, ta.selectionEnd, txt, s + txt.length, s + txt.length); }
+      ta.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+          const k = e.key.toLowerCase();
+          if (k === 'b') { e.preventDefault(); wrap('**', '**', 'texto'); } else if (k === 'i') { e.preventDefault(); wrap('*', '*', 'texto'); }
+          else if (k === 'k') { e.preventDefault(); wrap('[', '](https://)', 'texto'); }
+        } else if (e.key === 'Tab' && !e.shiftKey && !e.altKey) { e.preventDefault(); insert('    '); }
+        else if (e.key === 'Enter' && !e.shiftKey) {                       // continúa la lista al pulsar Intro
+          const v = ta.value, s = v.lastIndexOf('\n', ta.selectionStart - 1) + 1, line = v.slice(s, ta.selectionStart);
+          const m = line.match(/^(\s*)([-*+] \[[ xX]\] |[-*+] |(\d+)([.)]) |> )(.*)$/);
+          if (!m || ta.selectionStart !== ta.selectionEnd) return;
+          e.preventDefault();
+          if (!m[5].trim()) { edit(s, ta.selectionStart, '', s, s); return; }   // ítem vacío: termina la lista
+          const next = m[3] ? (+m[3] + 1) + m[4] + ' ' : m[2].replace(/\[[xX]\]/, '[ ]');
+          insert('\n' + m[1] + next);
+        }
+      });
+      let timer = 0;
+      function changed() {
+        cur.text = ta.value; status();
+        clearTimeout(timer); timer = setTimeout(() => { prev.innerHTML = render(splitFront(cur.text.replace(/\r\n?/g, '\n')).body) || '<p class="md-empty">Escribe a la izquierda para ver el resultado.</p>'; }, 150);
+      }
+      ta.addEventListener('input', changed);
+      window.__mdSave = () => host.contains(bar) && save();
+      if (!window.__mdKeys) { window.__mdKeys = true; addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.classList.contains('mode-host') && document.querySelector('#host-body .md-bar')) { e.preventDefault(); window.__mdSave(); } }); }
+
+      /* guardar: en Chrome/Edge con selector de archivo (puede sobrescribir el original); si no, descarga */
+      async function save() {
+        if (!cur) return;
+        const blob = new Blob([cur.text], { type: 'text/markdown;charset=utf-8' });
+        if (window.showSaveFilePicker) {
+          try {
+            cur.handle = cur.handle || await showSaveFilePicker({ suggestedName: cur.f.name, types: [{ description: 'Markdown', accept: { 'text/markdown': ['.md', '.markdown'] } }] });
+            const w = await cur.handle.createWritable(); await w.write(blob); await w.close();
+            cur.orig = cur.text; status('Guardado en «' + cur.handle.name + '».'); return;
+          } catch (e) { if (e && e.name === 'AbortError') return; cur.handle = null; }
+        }
+        const url = URL.createObjectURL(blob), a = t('a', { href: url, download: cur.f.name });
+        document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+        cur.orig = cur.text; status('Descargado como «' + cur.f.name + '» (UTF-8).');
+      }
+      bSave.onclick = save;
+      bReset.onclick = () => { if (!cur || cur.text === cur.orig || !confirm('¿Volver al texto como estaba al abrirlo o guardarlo por última vez?')) return; cur.text = cur.orig; if (mode === 'edit') { ta.value = cur.text; changed(); } draw(); };
+
+      function status(msg) {
+        if (!cur) return;
+        const ch = cur.text !== cur.orig, words = (splitFront(cur.text).body.match(/[\p{L}\p{N}]+/gu) || []).length;
+        bReset.disabled = !ch;
+        info.textContent = msg || (cur.f.name + ' · ' + words.toLocaleString('es') + ' palabras · ' + (ch ? 'cambios sin guardar' : 'codificación ' + cur.enc + (cur.enc === 'Windows-1252' ? ' (se guardará en UTF-8)' : '')));
+        info.classList.toggle('md-dirty', ch && !msg);
+      }
+
+      function setMode(m) { mode = m; tog.querySelectorAll('.btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m))); draw(); }
+
+      function drawFront(parts) {
+        front.replaceChildren();
+        const fm = parts.front; if (!fm || mode === 'edit') return;
+        const tb = t('tbody');
+        (fm.pairs.length ? fm.pairs : [['(sin formato)', fm.raw]]).forEach(([k, v]) => tb.append(t('tr', null, t('th', { textContent: k }), t('td', { textContent: v }))));
+        const clean = t('button', { type: 'button', className: 'btn', textContent: 'Quitar encabezado' });
+        clean.onclick = () => { cur.text = parts.body.replace(/^\n+/, ''); status(); draw(); };
+        front.append(t('div', { className: 'tpanel md-front' }, t('h2', { textContent: 'Datos del encabezado' }),
+          t('p', { className: 'md-info', textContent: 'Este archivo empieza con un bloque de datos (front matter) que no se ve al leerlo, pero viaja con él. Puedes cambiarlo en «Editar» o quitarlo.' }),
+          t('table', { className: 'hashtable' }, tb), t('div', { className: 'btns', style: 'margin-top:12px' }, clean)));
+      }
+      function draw() {
+        if (!cur) return;
+        const parts = splitFront(cur.text.replace(/\r\n?/g, '\n'));
+        drawFront(parts); page.classList.toggle('editing', mode === 'edit');
+        if (mode === 'edit') { if (ta.value !== cur.text) ta.value = cur.text; page.replaceChildren(editor); prev.innerHTML = render(parts.body) || '<p class="md-empty">Escribe a la izquierda para ver el resultado.</p>'; return; }
+        if (mode === 'src') { page.replaceChildren(t('pre', { className: 'md-src', textContent: cur.text })); return; }
+        page.innerHTML = '<article class="md-body">' + (render(parts.body) || '<p class="md-empty">El archivo está vacío.</p>') + '</article>';
+      }
       page.addEventListener('click', e => {
         const a = e.target.closest && e.target.closest('a[data-anchor]'); if (!a) return;
         e.preventDefault();
-        const id = slug(decodeURIComponent(a.getAttribute('href').slice(1)).replace(/-/g, ' '));
-        const el = page.querySelector('#' + CSS.escape(id)) || page.querySelector('#' + CSS.escape('md-' + a.getAttribute('href').slice(1).toLowerCase()));
+        const box = a.closest('.md-body') || page, h = a.getAttribute('href').slice(1);
+        const el = box.querySelector('#' + CSS.escape(slug(decodeURIComponent(h).replace(/-/g, ' ')))) || box.querySelector('#' + CSS.escape('md-' + h.toLowerCase()));
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
 
-      function draw() {
-        if (!cur) return;
-        if (mode === 'src') { page.replaceChildren(t('pre', { className: 'md-src', textContent: cur.text })); return; }
-        page.innerHTML = '<article class="md-body">' + (render(cur.parts.body) || '<p class="md-empty">El archivo está vacío.</p>') + '</article>';
-      }
-      async function show(f) {
-        info.textContent = 'Leyendo…'; front.replaceChildren(); page.replaceChildren();
+      async function show(d) {
+        cur = d; info.textContent = 'Leyendo…'; front.replaceChildren(); page.replaceChildren();
         try {
-          if (f.size > 25 * 2 ** 20) throw new Error('es demasiado grande para mostrarlo (más de 25 MB).');
-          const { text, enc } = await readText(f);
-          cur = { text, parts: splitFront(text.replace(/\r\n?/g, '\n')) };
-          const words = (cur.parts.body.match(/[\p{L}\p{N}]+/gu) || []).length;
-          info.textContent = f.name + ' · ' + words.toLocaleString('es') + ' palabras · codificación ' + enc + (enc === 'Windows-1252' ? ' (no era UTF-8; se leyó como Latin-1 para mostrar bien las tildes)' : '');
-          const fm = cur.parts.front;
-          if (fm) {
-            const tb = t('tbody');
-            (fm.pairs.length ? fm.pairs : [['(sin formato)', fm.raw]]).forEach(([k, v]) => tb.append(t('tr', null, t('th', { textContent: k }), t('td', { textContent: v }))));
-            const clean = t('button', { type: 'button', className: 'btn', textContent: 'Descargar sin encabezado' });
-            clean.onclick = () => {
-              const url = URL.createObjectURL(new Blob([cur.parts.body.replace(/^\n+/, '')], { type: 'text/markdown;charset=utf-8' }));
-              const a = t('a', { href: url, download: f.name.replace(/(\.[^.]+)?$/, '-limpio$1') }); document.body.append(a); a.click(); a.remove();
-              setTimeout(() => URL.revokeObjectURL(url), 4000);
-            };
-            front.append(t('div', { className: 'tpanel md-front' }, t('h2', { textContent: 'Datos del encabezado' }),
-              t('p', { className: 'md-info', textContent: 'Este archivo empieza con un bloque de datos (front matter) que no se ve al leerlo, pero viaja con él.' }),
-              t('table', { className: 'hashtable' }, tb), t('div', { className: 'btns', style: 'margin-top:12px' }, clean)));
+          if (d.text == null) {
+            if (d.f.size > 25 * 2 ** 20) throw new Error('es demasiado grande para mostrarlo (más de 25 MB).');
+            const r = await readText(d.f); d.text = d.orig = r.text; d.enc = r.enc;
           }
-          draw();
-        } catch (e) { info.textContent = ''; page.replaceChildren(t('p', { className: 'alert err', textContent: 'No pude leer «' + f.name + '»: ' + (e.message || e) })); }
+          ta.value = d.text; status(); draw();
+        } catch (e) { info.textContent = ''; page.replaceChildren(t('p', { className: 'alert err', textContent: 'No pude leer «' + d.f.name + '»: ' + (e.message || e) })); }
       }
-      setMode('view'); await show(files[0]);
+      function update(fs) {                         // quitaron archivos de la bandeja
+        docs = docs.filter(d => fs.includes(d.f)); if (!docs.length) return;
+        if (pick) { pick.replaceChildren(...docs.map((d, i) => new Option(d.f.name, i))); pick.hidden = docs.length < 2; }
+        if (!docs.includes(cur)) show(docs[0]); else if (pick) pick.value = String(docs.indexOf(cur));
+      }
+      live = { dirty, update };
+      setMode('view'); await show(docs[0]);
     },
   });
 })();

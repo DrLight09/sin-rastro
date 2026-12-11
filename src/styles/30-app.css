@@ -144,7 +144,7 @@ body.is-working .sh-act b{font-size:.75rem;font-weight:600}
   body.is-working .sh-act{flex-direction:row;align-items:center;gap:10px;padding:8px 10px;min-height:48px}
   body.is-working .sh-act .ico{width:34px;height:34px}
   body.is-working .sh-act b{font-size:.9375rem}
-  body.is-working .sh-hint{display:none}
+  body.is-working .sh-hint{font:600 .8125rem/1.3 var(--font-ui);color:var(--muted);margin:2px 0 8px}
   body.is-working .sh-files{max-height:min(34vh,300px)}
 }
 
@@ -181,3 +181,13 @@ body.has-files:not(.is-working) .sh-act small{font-size:.8125rem;line-height:1.3
 .tedit-wrap.full .tbar2{top:0}
 .tedit-wrap.full .tview{flex:1;min-height:0;max-height:none;border-radius:var(--r-sm)}
 .tview.panning,.tview.panning *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
+/* metadatos: añadir campo y XMP por propiedad */
+.addfield{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.addfield>label{display:block;font-weight:600;margin-bottom:6px}
+.addrow{display:flex;gap:8px;flex-wrap:wrap}
+.addrow input{flex:1 1 220px;min-height:46px;font:inherit;padding:0 12px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);color:var(--ink)}
+.addfield .help{margin:6px 0 0}
+.xmpprops{margin:2px 0 4px 30px;border-left:2px solid var(--line);padding-left:12px}
+.xmpprops>summary{cursor:pointer;font-weight:600;color:var(--accent);min-height:40px;display:flex;align-items:center}
+.xmpprops.off{opacity:.5}
+.subchecks{margin-top:6px}

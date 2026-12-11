@@ -1210,6 +1210,56 @@ function pdfExtraFindings(x) {
   if (x.layers) F.push({ level: 'info', title: 'Tiene capas (contenido opcional)', text: 'Pueden existir capas ocultas con contenido que no se ve al abrirlo.' });
   return F;
 }
+/* ---- XMP propiedad por propiedad ----
+   Se lee el XML del bloque XMP del documento y se lista cada propiedad (hijos y atributos de rdf:Description).
+   Los ids son estables (espacio de nombres + nombre) para poder quitar exactamente esas al guardar. */
+const RDF_NS = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
+const XMP_NAMES = {
+  'dc:title': 'Título', 'dc:creator': 'Autor', 'dc:description': 'Descripción', 'dc:subject': 'Palabras clave', 'dc:rights': 'Derechos',
+  'dc:format': 'Formato', 'dc:publisher': 'Editor', 'dc:contributor': 'Colaboradores', 'dc:date': 'Fecha', 'dc:language': 'Idioma',
+  'xmp:CreateDate': 'Fecha de creación', 'xmp:ModifyDate': 'Fecha de modificación', 'xmp:MetadataDate': 'Fecha de los metadatos',
+  'xmp:CreatorTool': 'Programa que lo creó', 'xmp:Label': 'Etiqueta', 'xmp:Rating': 'Valoración',
+  'pdf:Producer': 'Generador del PDF', 'pdf:Keywords': 'Palabras clave (PDF)', 'pdf:PDFVersion': 'Versión de PDF', 'pdf:Trapped': 'Reventado (Trapped)',
+  'xmpMM:DocumentID': 'Identificador del documento', 'xmpMM:InstanceID': 'Identificador de esta versión', 'xmpMM:OriginalDocumentID': 'Identificador del original',
+  'xmpMM:DerivedFrom': 'Derivado de', 'xmpMM:History': 'Historial de ediciones', 'xmpMM:VersionID': 'Versión', 'xmpMM:RenditionClass': 'Tipo de copia',
+  'pdfaid:part': 'PDF/A (parte)', 'pdfaid:conformance': 'PDF/A (nivel)', 'pdfuaid:part': 'PDF/UA (accesible)',
+  'photoshop:AuthorsPosition': 'Cargo del autor', 'xmpRights:Marked': 'Con derechos', 'xmpRights:WebStatement': 'Aviso de derechos (web)',
+};
+function xmpParse(text) {
+  if (!text || typeof DOMParser === 'undefined') return null;
+  const doc = new DOMParser().parseFromString(text.replace(/^\uFEFF/, ''), 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) return null;
+  return doc;
+}
+function xmpValue(node) {
+  if (node.nodeType === 2) return node.value;
+  const lis = node.getElementsByTagNameNS(RDF_NS, 'li');
+  if (lis.length) return [...lis].map(li => li.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' · ');
+  const res = node.getAttributeNS && node.getAttributeNS(RDF_NS, 'resource');
+  return res || node.textContent.replace(/\s+/g, ' ').trim();
+}
+function xmpProps(doc) {
+  const out = [], seen = {};
+  for (const d of doc.getElementsByTagNameNS(RDF_NS, 'Description')) {
+    const nodes = [...d.attributes].filter(a => a.namespaceURI && a.namespaceURI !== RDF_NS && a.namespaceURI !== 'http://www.w3.org/2000/xmlns/' && a.prefix !== 'xml')
+      .concat([...d.children]);
+    for (const n of nodes) {
+      const key = (n.namespaceURI || '') + '|' + (n.localName || n.nodeName);
+      seen[key] = (seen[key] || 0) + 1;
+      const name = (n.prefix ? n.prefix + ':' : '') + n.localName;
+      out.push({ id: 'xmpp:' + key + (seen[key] > 1 ? '#' + seen[key] : ''), name, label: XMP_NAMES[name] || name, value: xmpValue(n), node: n });
+    }
+  }
+  return out;
+}
+function pdfXmpText(pdf) {
+  const ms = pdf.catalog.lookup(META);
+  if (!(ms instanceof PDFStream)) return '';
+  try { return TD.decode(decodePDFRawStream(ms).decode()); } catch (e) { try { return TD.decode(ms.getContents()); } catch (e2) { return ''; } }
+}
+const PDF_EXTRA_GROUP = 'Campos adicionales';
+const PDF_KEY_OK = /^[A-Za-z0-9_\-. ]{1,64}$/;
+
 async function pdfRead(u8, _zip, opts = {}) {
   const { pdf, encrypted } = await loadPdf(u8, opts.password);
   if (!pdf.catalog || !pdf.catalog.lookup) throw new Error('No pude abrir este PDF; puede estar dañado.');
@@ -1228,19 +1278,20 @@ async function pdfRead(u8, _zip, opts = {}) {
     const name = k.decodeText();
     if (std.has(name)) continue;
     const val = pdf.context.lookup(v);
-    toggles.push({ id: 'extra:' + name, label: `Quitar el campo adicional «${name}»`, detail: trunc(pdfStr(val) || String(val), 160) });
+    /* campos de texto: se editan como los demás (vaciar = quitar). Los raros (no texto) solo se pueden quitar. */
+    if (val instanceof PDFString || val instanceof PDFHexString) fields.push({ id: 'x:' + name, key: name, label: name, group: PDF_EXTRA_GROUP, extra: true, value: pdfStr(val) });
+    else toggles.push({ id: 'extra:' + name, label: `Quitar el campo adicional «${name}»`, detail: trunc(pdfStr(val) || String(val), 160) });
   }
   let xmpCount = 0;
   for (const [, obj] of pdf.context.enumerateIndirectObjects()) { const d = dictOf(obj); if (d && d.has(META)) xmpCount++; }
-  let xmp = '';
-  const ms = pdf.catalog.lookup(META);
-  if (ms instanceof PDFStream) {
-    try { xmp = TD.decode(decodePDFRawStream(ms).decode()); } catch (e) { try { xmp = TD.decode(ms.getContents()); } catch (e2) { /* ilegible */ } }
-  }
+  const xmp = pdfXmpText(pdf);
   let autoToggle = null;
   if (xmpCount) {
-    toggles.push({ id: 'xmp', label: 'Quitar los bloques XMP', viewDetail: 'Segunda copia de los metadatos (autor, título, fechas, programa) en formato XMP. El texto completo está más abajo.', detail: 'Es una segunda copia de los metadatos (autor, título, fechas, programa). Si la dejas, otros lectores pueden seguir mostrando los valores antiguos; por eso se marca sola cuando editas un campo. Quitarla deshace la conformidad PDF/A, si el archivo la tuviera.' });
+    toggles.push({ id: 'xmp', label: 'Quitar los bloques XMP', viewDetail: 'Segunda copia de los metadatos (autor, título, fechas, programa) en formato XMP. Abajo tienes cada propiedad y el texto completo.', detail: 'Es una segunda copia de los metadatos (autor, título, fechas, programa). Si la dejas, otros lectores pueden seguir mostrando los valores antiguos; por eso se marca sola cuando editas un campo. Quitarla deshace la conformidad PDF/A, si el archivo la tuviera.' });
     autoToggle = 'xmp';
+    const doc = xmpParse(xmp);
+    if (doc) for (const p of xmpProps(doc))
+      toggles.push({ id: p.id, sub: 'xmp', xmpName: p.name, label: p.label + (p.label !== p.name ? ' (' + p.name + ')' : ''), detail: p.value || '(vacío)' });
     if (xmp) infoBlocks.push({ title: 'Metadatos XMP (texto)', pre: xmp });
   }
   const px = pdfExtras(pdf);
@@ -1266,6 +1317,23 @@ async function pdfWrite(u8, model, ch, tg, protect) {
     if (v === '') info.delete(key);
     else if (f.type === 'date') info.set(key, PDFString.fromDate(new Date(v + 'Z')));
     else info.set(key, PDFHexString.fromText(v));
+  }
+  for (const [id, v] of Object.entries(ch)) {          // campos adicionales (existentes o nuevos)
+    if (!id.startsWith('x:')) continue;
+    const name = id.slice(2);
+    if (!PDF_KEY_OK.test(name)) continue;
+    for (const [pk] of info.entries()) if (pk.decodeText() === name) info.delete(pk);
+    if (v !== '') info.set(PDFName.of(name), PDFHexString.fromText(v));
+  }
+  const subs = Object.keys(tg).filter(k => k.startsWith('xmpp:'));
+  if (subs.length && !tg.xmp) {                         // quitar solo algunas propiedades del XMP
+    const ms = pdf.catalog.lookup(META), doc = xmpParse(pdfXmpText(pdf));
+    if (ms instanceof PDFStream && doc) {
+      for (const p of xmpProps(doc)) if (tg[p.id]) { if (p.node.nodeType === 2) p.node.ownerElement.removeAttributeNode(p.node); else p.node.remove(); }
+      const xml = new XMLSerializer().serializeToString(doc);
+      const st = pdf.context.stream(new TextEncoder().encode(xml), { Type: 'Metadata', Subtype: 'XML' });
+      pdf.catalog.set(META, pdf.context.register(st));
+    }
   }
   for (const k of Object.keys(tg)) {
     if (!k.startsWith('extra:')) continue;
@@ -2203,6 +2271,7 @@ const VIEW_NAMES = {
 function viewName(t) {
   if (/^(custom|ud):/.test(t.id)) return 'Propiedad personalizada «' + t.id.replace(/^[a-z]+:/, '') + '»';
   if (t.id.startsWith('extra:')) return 'Campo adicional «' + t.id.slice(6) + '»';
+  if (t.sub === 'xmp') return 'Propiedad XMP «' + t.xmpName + '»';
   return VIEW_NAMES[t.id] || t.label;
 }
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -2228,11 +2297,15 @@ function renderView(m) {
     box.append(h('section', { class: 'group' }, h('h2', {}, g),
       h('dl', { class: 'grid' }, m.fields.filter(f => f.group === g).map(f =>
         viewItem(f.label, f.type === 'date' ? fmtDate(f.value) : f.value, f.long, f.type === 'date' ? f.help : null)))));
-  const hidden = m.toggles.filter(t => t.id !== 'exifAll');
+  const hidden = m.toggles.filter(t => t.id !== 'exifAll' && !t.sub);
+  const xp = m.toggles.filter(t => t.sub === 'xmp');
   box.append(h('section', { class: 'group' }, h('h2', {}, 'Datos ocultos'),
     hidden.length
       ? h('dl', { class: 'grid' }, hidden.map(t => viewItem(viewName(t), t.viewDetail || t.detail || 'Presente', true)))
       : h('p', { class: 'empty-note' }, 'No se encontraron datos ocultos adicionales.')));
+  if (xp.length) box.append(h('section', { class: 'group' }, h('h2', {}, 'Propiedades del XMP (' + xp.length + ')'),
+    h('p', { class: 'help' }, 'Cada dato que guarda el bloque XMP. Con «Editar» puedes quitarlos uno a uno.'),
+    h('dl', { class: 'grid' }, xp.map(t => viewItem(t.label, t.detail, true)))));
 }
 
 /* ---------- formulario de edición ---------- */
@@ -2274,14 +2347,48 @@ function protectFieldset() {
       h('small', {}, 'El PDF que descargues pedirá esta contraseña para abrirse. Si la pierdes, nadie —ni esta página— podrá volver a abrir esa copia.'))),
     wrap);
 }
+function addFieldRow(m, grid) {
+  const inp = h('input', { type: 'text', id: 'newfield', placeholder: 'Nombre del campo (p. ej. Departamento)', maxLength: 64, autocomplete: 'off', spellcheck: false });
+  const msg = h('p', { class: 'help', role: 'status' });
+  const add = () => {
+    const name = inp.value.trim().replace(/\s+/g, ' ');
+    const taken = new Set(PDF_INFO.map(f => f.key.toLowerCase()).concat(m.fields.filter(f => f.extra).map(f => f.key.toLowerCase())));
+    if (!name) { msg.textContent = 'Escribe un nombre para el campo.'; inp.focus(); return; }
+    if (!PDF_KEY_OK.test(name)) { msg.textContent = 'Usa solo letras sin tilde, números, espacios, guiones, puntos o «_» (máximo 64).'; inp.focus(); return; }
+    if (taken.has(name.toLowerCase())) { msg.textContent = 'Ya existe un campo con ese nombre.'; inp.focus(); return; }
+    const f = { id: 'x:' + name, key: name, label: name, group: PDF_EXTRA_GROUP, extra: true, added: true, value: '' };
+    m.fields.push(f); grid.append(fieldNode(f)); inp.value = ''; msg.textContent = 'Campo «' + name + '» añadido: escribe su valor.';
+    fieldEls[f.id].focus();
+  };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+  return h('div', { class: 'addfield' }, h('label', { for: 'newfield' }, 'Añadir un campo nuevo'),
+    h('div', { class: 'addrow' }, inp, h('button', { type: 'button', class: 'btn', onclick: add }, 'Añadir campo')), msg,
+    h('p', { class: 'help' }, 'Para quitar un campo, déjalo vacío.'));
+}
 function renderEdit(m) {
   form.replaceChildren();
+  const pdf = m.kind === 'Documento PDF';
+  m.fields = m.fields.filter(f => !f.added || f.value);                 // los añadidos y no guardados se descartan al volver a dibujar
   const order = [];
   for (const f of m.fields) if (!order.includes(f.group)) order.push(f.group);
-  for (const g of order)
-    form.append(h('fieldset', { class: 'group' }, h('legend', {}, g), h('div', { class: 'grid' }, m.fields.filter(f => f.group === g).map(fieldNode))));
+  if (pdf && !order.includes(PDF_EXTRA_GROUP)) order.push(PDF_EXTRA_GROUP);
+  for (const g of order) {
+    const grid = h('div', { class: 'grid' }, m.fields.filter(f => f.group === g).map(fieldNode));
+    form.append(h('fieldset', { class: 'group' }, h('legend', {}, g),
+      pdf && g === PDF_EXTRA_GROUP ? h('p', { class: 'help' }, 'Campos propios del documento, fuera de los estándar. Puedes cambiarlos, vaciarlos para quitarlos o crear otros.') : null,
+      grid, pdf && g === PDF_EXTRA_GROUP ? addFieldRow(m, grid) : null));
+  }
+  const main = m.toggles.filter(t => !t.sub), xp = m.toggles.filter(t => t.sub === 'xmp');
+  const checks = main.map(t => {
+    const node = toggleNode(t);
+    if (t.id !== 'xmp' || !xp.length) return node;
+    const box = h('div', { class: 'checks subchecks' }, xp.map(toggleNode));
+    const det = h('details', { class: 'xmpprops' }, h('summary', {}, 'O quitar solo algunas propiedades del XMP (' + xp.length + ')'), box);
+    toggleEls.xmp.addEventListener('change', () => { for (const s of xp) { toggleEls[s.id].disabled = toggleEls.xmp.checked; } det.classList.toggle('off', toggleEls.xmp.checked); });
+    return [node, det];
+  }).flat();
   form.append(h('fieldset', { class: 'group' }, h('legend', {}, 'Datos ocultos que puedes quitar'),
-    m.toggles.length ? h('div', { class: 'checks' }, m.toggles.map(toggleNode)) : h('p', { class: 'empty-note' }, 'No hay datos ocultos adicionales que quitar.')));
+    m.toggles.length ? h('div', { class: 'checks' }, checks) : h('p', { class: 'empty-note' }, 'No hay datos ocultos adicionales que quitar.')));
   if (m.kind === 'Documento PDF') form.append(protectFieldset());
 }
 
@@ -2408,7 +2515,7 @@ function collect() {
       changes[f.id] = cleanText(raw).trim();
     }
   }
-  for (const t of S.model.toggles) if (toggleEls[t.id] && toggleEls[t.id].checked) toggles[t.id] = true;
+  for (const t of S.model.toggles) if (toggleEls[t.id] && toggleEls[t.id].checked && !toggleEls[t.id].disabled) toggles[t.id] = true;
   return { changes, toggles, errors };
 }
 function collectProtect() {
@@ -2472,7 +2579,7 @@ async function runPreview() {
 }
 
 form.addEventListener('input', e => {
-  if (S && S.model.autoToggle && !S.autoDone && e.target.closest('.field')) {
+  if (S && S.model.autoToggle && !S.autoDone && e.target.closest('.field') && !e.target.closest('.addfield')) {
     const cb = toggleEls[S.model.autoToggle];
     if (cb) { cb.checked = true; S.autoDone = true; }
   }
@@ -2497,6 +2604,7 @@ $('#cancel').addEventListener('click', () => {
 $('#wipe').addEventListener('click', () => {
   for (const f of S.model.fields) fieldEls[f.id].value = '';
   for (const t of S.model.toggles) { toggleEls[t.id].checked = true; for (const id of t.disables || []) if (fieldEls[id]) fieldEls[id].disabled = true; }
+  if (toggleEls.xmp) toggleEls.xmp.dispatchEvent(new Event('change'));
   S.autoDone = true;
   refresh();
   statusEl.textContent += ' · Ojo: un archivo sin ningún dato también se nota; revisa los «Rastros de origen» abajo.';
