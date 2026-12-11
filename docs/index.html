@@ -295,6 +295,14 @@ body:not(.mode-host) #host{display:none}
 body.is-dragging::after{content:"Suelta para añadir los archivos";position:fixed;inset:10px;z-index:50;display:flex;align-items:center;justify-content:center;font:600 1.5rem var(--font-serif);color:var(--accent);background:color-mix(in srgb,var(--bg) 82%,transparent);border:3px dashed var(--accent);border-radius:14px;pointer-events:none}
 .pickrow{display:grid;gap:4px;margin-top:10px}
 .pickrow select{font:inherit;min-height:42px;width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:6px;padding:0 8px}
+/* botón «Volver» (cabecera) y archivo abierto en la bandeja */
+.sh-back{display:inline-flex;align-items:center;gap:4px;flex:none;min-height:40px;padding:0 12px 0 6px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink);font:600 .9375rem var(--font-ui);cursor:pointer}
+.sh-back:hover{border-color:var(--accent);color:var(--accent)}
+.sh-back:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sh-back[hidden]{display:none}
+@media(max-width:480px){.sh-back span{display:none}.sh-back{padding:0 8px}}
+.sh-file .op{font-size:.75rem;font-weight:700;color:var(--on-accent);background:var(--accent);border-radius:99px;padding:1px 8px}
+.sh-file.shown:not(.on){border-style:dashed;border-color:var(--accent)}
 /* ===== Marca y PWA ===== */
 .brand{display:flex;align-items:center;gap:12px;margin:0 0 20px}
 .logo{display:block;width:46px;height:46px;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.18))}
@@ -449,7 +457,7 @@ body.is-working .sh-act b{font-size:.75rem;font-weight:600}
   body.is-working .sh-act{flex-direction:row;align-items:center;gap:10px;padding:8px 10px;min-height:48px}
   body.is-working .sh-act .ico{width:34px;height:34px}
   body.is-working .sh-act b{font-size:.9375rem}
-  body.is-working .sh-hint{display:none}
+  body.is-working .sh-hint{font:600 .8125rem/1.3 var(--font-ui);color:var(--muted);margin:2px 0 8px}
   body.is-working .sh-files{max-height:min(34vh,300px)}
 }
 
@@ -486,6 +494,16 @@ body.has-files:not(.is-working) .sh-act small{font-size:.8125rem;line-height:1.3
 .tedit-wrap.full .tbar2{top:0}
 .tedit-wrap.full .tview{flex:1;min-height:0;max-height:none;border-radius:var(--r-sm)}
 .tview.panning,.tview.panning *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
+/* metadatos: añadir campo y XMP por propiedad */
+.addfield{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.addfield>label{display:block;font-weight:600;margin-bottom:6px}
+.addrow{display:flex;gap:8px;flex-wrap:wrap}
+.addrow input{flex:1 1 220px;min-height:46px;font:inherit;padding:0 12px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);color:var(--ink)}
+.addfield .help{margin:6px 0 0}
+.xmpprops{margin:2px 0 4px 30px;border-left:2px solid var(--line);padding-left:12px}
+.xmpprops>summary{cursor:pointer;font-weight:600;color:var(--accent);min-height:40px;display:flex;align-items:center}
+.xmpprops.off{opacity:.5}
+.subchecks{margin-top:6px}
 /* Lector de Markdown */
 .md-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
 .md-bar select{font:inherit;min-height:44px;max-width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:5px;padding:0 10px}
@@ -525,6 +543,22 @@ body.has-files:not(.is-working) .sh-act small{font-size:.8125rem;line-height:1.3
 .md-body .md-imgoff{display:inline-block;border:1px dashed var(--line-strong);border-radius:6px;padding:4px 10px;color:var(--muted);font-size:.875rem}
 .md-body mark{background:var(--warn-bg);color:inherit}
 .md-empty{color:var(--muted)}
+/* Editor */
+.md-acts{margin-left:auto}
+.md-info.md-dirty{color:var(--warn-ink)}
+.md-page.editing{padding:0;overflow:visible}
+.md-edit{display:grid;grid-template-columns:1fr 1fr;min-height:70vh}
+.md-edcol,.md-prevcol{display:flex;flex-direction:column;min-width:0}
+.md-edcol{border-right:1px solid var(--line)}
+.md-tools{display:flex;flex-wrap:wrap;gap:4px;padding:8px;border-bottom:1px solid var(--line)}
+.md-tools button{font:600 .875rem var(--font-ui);min-width:40px;min-height:40px;padding:0 8px;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--ink);cursor:pointer}
+.md-tools button:hover{background:var(--tint);border-color:var(--line)}
+.md-tools button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.md-ta{flex:1;min-height:60vh;width:100%;box-sizing:border-box;resize:vertical;border:0;padding:14px 16px;background:transparent;color:var(--ink);font:.9375rem/1.6 var(--font-mono);tab-size:4}
+.md-ta:focus{outline:none;box-shadow:inset 0 0 0 2px var(--accent)}
+.md-prevlbl{font:600 .75rem var(--font-ui);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:12px 16px;border-bottom:1px solid var(--line)}
+.md-prev{margin:0;padding:16px 20px;max-width:none;overflow:auto;max-height:80vh;font-size:1rem}
+@media(max-width:800px){.md-edit{grid-template-columns:1fr}.md-edcol{border-right:0;border-bottom:1px solid var(--line)}.md-ta{min-height:45vh}.md-prev{max-height:none}.md-acts{margin-left:0}}
 </style>
 </head>
 <body>
@@ -4446,6 +4480,56 @@ function pdfExtraFindings(x) {
   if (x.layers) F.push({ level: 'info', title: 'Tiene capas (contenido opcional)', text: 'Pueden existir capas ocultas con contenido que no se ve al abrirlo.' });
   return F;
 }
+/* ---- XMP propiedad por propiedad ----
+   Se lee el XML del bloque XMP del documento y se lista cada propiedad (hijos y atributos de rdf:Description).
+   Los ids son estables (espacio de nombres + nombre) para poder quitar exactamente esas al guardar. */
+const RDF_NS = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
+const XMP_NAMES = {
+  'dc:title': 'Título', 'dc:creator': 'Autor', 'dc:description': 'Descripción', 'dc:subject': 'Palabras clave', 'dc:rights': 'Derechos',
+  'dc:format': 'Formato', 'dc:publisher': 'Editor', 'dc:contributor': 'Colaboradores', 'dc:date': 'Fecha', 'dc:language': 'Idioma',
+  'xmp:CreateDate': 'Fecha de creación', 'xmp:ModifyDate': 'Fecha de modificación', 'xmp:MetadataDate': 'Fecha de los metadatos',
+  'xmp:CreatorTool': 'Programa que lo creó', 'xmp:Label': 'Etiqueta', 'xmp:Rating': 'Valoración',
+  'pdf:Producer': 'Generador del PDF', 'pdf:Keywords': 'Palabras clave (PDF)', 'pdf:PDFVersion': 'Versión de PDF', 'pdf:Trapped': 'Reventado (Trapped)',
+  'xmpMM:DocumentID': 'Identificador del documento', 'xmpMM:InstanceID': 'Identificador de esta versión', 'xmpMM:OriginalDocumentID': 'Identificador del original',
+  'xmpMM:DerivedFrom': 'Derivado de', 'xmpMM:History': 'Historial de ediciones', 'xmpMM:VersionID': 'Versión', 'xmpMM:RenditionClass': 'Tipo de copia',
+  'pdfaid:part': 'PDF/A (parte)', 'pdfaid:conformance': 'PDF/A (nivel)', 'pdfuaid:part': 'PDF/UA (accesible)',
+  'photoshop:AuthorsPosition': 'Cargo del autor', 'xmpRights:Marked': 'Con derechos', 'xmpRights:WebStatement': 'Aviso de derechos (web)',
+};
+function xmpParse(text) {
+  if (!text || typeof DOMParser === 'undefined') return null;
+  const doc = new DOMParser().parseFromString(text.replace(/^\uFEFF/, ''), 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) return null;
+  return doc;
+}
+function xmpValue(node) {
+  if (node.nodeType === 2) return node.value;
+  const lis = node.getElementsByTagNameNS(RDF_NS, 'li');
+  if (lis.length) return [...lis].map(li => li.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' · ');
+  const res = node.getAttributeNS && node.getAttributeNS(RDF_NS, 'resource');
+  return res || node.textContent.replace(/\s+/g, ' ').trim();
+}
+function xmpProps(doc) {
+  const out = [], seen = {};
+  for (const d of doc.getElementsByTagNameNS(RDF_NS, 'Description')) {
+    const nodes = [...d.attributes].filter(a => a.namespaceURI && a.namespaceURI !== RDF_NS && a.namespaceURI !== 'http://www.w3.org/2000/xmlns/' && a.prefix !== 'xml')
+      .concat([...d.children]);
+    for (const n of nodes) {
+      const key = (n.namespaceURI || '') + '|' + (n.localName || n.nodeName);
+      seen[key] = (seen[key] || 0) + 1;
+      const name = (n.prefix ? n.prefix + ':' : '') + n.localName;
+      out.push({ id: 'xmpp:' + key + (seen[key] > 1 ? '#' + seen[key] : ''), name, label: XMP_NAMES[name] || name, value: xmpValue(n), node: n });
+    }
+  }
+  return out;
+}
+function pdfXmpText(pdf) {
+  const ms = pdf.catalog.lookup(META);
+  if (!(ms instanceof PDFStream)) return '';
+  try { return TD.decode(decodePDFRawStream(ms).decode()); } catch (e) { try { return TD.decode(ms.getContents()); } catch (e2) { return ''; } }
+}
+const PDF_EXTRA_GROUP = 'Campos adicionales';
+const PDF_KEY_OK = /^[A-Za-z0-9_\-. ]{1,64}$/;
+
 async function pdfRead(u8, _zip, opts = {}) {
   const { pdf, encrypted } = await loadPdf(u8, opts.password);
   if (!pdf.catalog || !pdf.catalog.lookup) throw new Error('No pude abrir este PDF; puede estar dañado.');
@@ -4464,19 +4548,20 @@ async function pdfRead(u8, _zip, opts = {}) {
     const name = k.decodeText();
     if (std.has(name)) continue;
     const val = pdf.context.lookup(v);
-    toggles.push({ id: 'extra:' + name, label: `Quitar el campo adicional «${name}»`, detail: trunc(pdfStr(val) || String(val), 160) });
+    /* campos de texto: se editan como los demás (vaciar = quitar). Los raros (no texto) solo se pueden quitar. */
+    if (val instanceof PDFString || val instanceof PDFHexString) fields.push({ id: 'x:' + name, key: name, label: name, group: PDF_EXTRA_GROUP, extra: true, value: pdfStr(val) });
+    else toggles.push({ id: 'extra:' + name, label: `Quitar el campo adicional «${name}»`, detail: trunc(pdfStr(val) || String(val), 160) });
   }
   let xmpCount = 0;
   for (const [, obj] of pdf.context.enumerateIndirectObjects()) { const d = dictOf(obj); if (d && d.has(META)) xmpCount++; }
-  let xmp = '';
-  const ms = pdf.catalog.lookup(META);
-  if (ms instanceof PDFStream) {
-    try { xmp = TD.decode(decodePDFRawStream(ms).decode()); } catch (e) { try { xmp = TD.decode(ms.getContents()); } catch (e2) { /* ilegible */ } }
-  }
+  const xmp = pdfXmpText(pdf);
   let autoToggle = null;
   if (xmpCount) {
-    toggles.push({ id: 'xmp', label: 'Quitar los bloques XMP', viewDetail: 'Segunda copia de los metadatos (autor, título, fechas, programa) en formato XMP. El texto completo está más abajo.', detail: 'Es una segunda copia de los metadatos (autor, título, fechas, programa). Si la dejas, otros lectores pueden seguir mostrando los valores antiguos; por eso se marca sola cuando editas un campo. Quitarla deshace la conformidad PDF/A, si el archivo la tuviera.' });
+    toggles.push({ id: 'xmp', label: 'Quitar los bloques XMP', viewDetail: 'Segunda copia de los metadatos (autor, título, fechas, programa) en formato XMP. Abajo tienes cada propiedad y el texto completo.', detail: 'Es una segunda copia de los metadatos (autor, título, fechas, programa). Si la dejas, otros lectores pueden seguir mostrando los valores antiguos; por eso se marca sola cuando editas un campo. Quitarla deshace la conformidad PDF/A, si el archivo la tuviera.' });
     autoToggle = 'xmp';
+    const doc = xmpParse(xmp);
+    if (doc) for (const p of xmpProps(doc))
+      toggles.push({ id: p.id, sub: 'xmp', xmpName: p.name, label: p.label + (p.label !== p.name ? ' (' + p.name + ')' : ''), detail: p.value || '(vacío)' });
     if (xmp) infoBlocks.push({ title: 'Metadatos XMP (texto)', pre: xmp });
   }
   const px = pdfExtras(pdf);
@@ -4502,6 +4587,23 @@ async function pdfWrite(u8, model, ch, tg, protect) {
     if (v === '') info.delete(key);
     else if (f.type === 'date') info.set(key, PDFString.fromDate(new Date(v + 'Z')));
     else info.set(key, PDFHexString.fromText(v));
+  }
+  for (const [id, v] of Object.entries(ch)) {          // campos adicionales (existentes o nuevos)
+    if (!id.startsWith('x:')) continue;
+    const name = id.slice(2);
+    if (!PDF_KEY_OK.test(name)) continue;
+    for (const [pk] of info.entries()) if (pk.decodeText() === name) info.delete(pk);
+    if (v !== '') info.set(PDFName.of(name), PDFHexString.fromText(v));
+  }
+  const subs = Object.keys(tg).filter(k => k.startsWith('xmpp:'));
+  if (subs.length && !tg.xmp) {                         // quitar solo algunas propiedades del XMP
+    const ms = pdf.catalog.lookup(META), doc = xmpParse(pdfXmpText(pdf));
+    if (ms instanceof PDFStream && doc) {
+      for (const p of xmpProps(doc)) if (tg[p.id]) { if (p.node.nodeType === 2) p.node.ownerElement.removeAttributeNode(p.node); else p.node.remove(); }
+      const xml = new XMLSerializer().serializeToString(doc);
+      const st = pdf.context.stream(new TextEncoder().encode(xml), { Type: 'Metadata', Subtype: 'XML' });
+      pdf.catalog.set(META, pdf.context.register(st));
+    }
   }
   for (const k of Object.keys(tg)) {
     if (!k.startsWith('extra:')) continue;
@@ -5439,6 +5541,7 @@ const VIEW_NAMES = {
 function viewName(t) {
   if (/^(custom|ud):/.test(t.id)) return 'Propiedad personalizada «' + t.id.replace(/^[a-z]+:/, '') + '»';
   if (t.id.startsWith('extra:')) return 'Campo adicional «' + t.id.slice(6) + '»';
+  if (t.sub === 'xmp') return 'Propiedad XMP «' + t.xmpName + '»';
   return VIEW_NAMES[t.id] || t.label;
 }
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -5464,11 +5567,15 @@ function renderView(m) {
     box.append(h('section', { class: 'group' }, h('h2', {}, g),
       h('dl', { class: 'grid' }, m.fields.filter(f => f.group === g).map(f =>
         viewItem(f.label, f.type === 'date' ? fmtDate(f.value) : f.value, f.long, f.type === 'date' ? f.help : null)))));
-  const hidden = m.toggles.filter(t => t.id !== 'exifAll');
+  const hidden = m.toggles.filter(t => t.id !== 'exifAll' && !t.sub);
+  const xp = m.toggles.filter(t => t.sub === 'xmp');
   box.append(h('section', { class: 'group' }, h('h2', {}, 'Datos ocultos'),
     hidden.length
       ? h('dl', { class: 'grid' }, hidden.map(t => viewItem(viewName(t), t.viewDetail || t.detail || 'Presente', true)))
       : h('p', { class: 'empty-note' }, 'No se encontraron datos ocultos adicionales.')));
+  if (xp.length) box.append(h('section', { class: 'group' }, h('h2', {}, 'Propiedades del XMP (' + xp.length + ')'),
+    h('p', { class: 'help' }, 'Cada dato que guarda el bloque XMP. Con «Editar» puedes quitarlos uno a uno.'),
+    h('dl', { class: 'grid' }, xp.map(t => viewItem(t.label, t.detail, true)))));
 }
 
 /* ---------- formulario de edición ---------- */
@@ -5510,14 +5617,48 @@ function protectFieldset() {
       h('small', {}, 'El PDF que descargues pedirá esta contraseña para abrirse. Si la pierdes, nadie —ni esta página— podrá volver a abrir esa copia.'))),
     wrap);
 }
+function addFieldRow(m, grid) {
+  const inp = h('input', { type: 'text', id: 'newfield', placeholder: 'Nombre del campo (p. ej. Departamento)', maxLength: 64, autocomplete: 'off', spellcheck: false });
+  const msg = h('p', { class: 'help', role: 'status' });
+  const add = () => {
+    const name = inp.value.trim().replace(/\s+/g, ' ');
+    const taken = new Set(PDF_INFO.map(f => f.key.toLowerCase()).concat(m.fields.filter(f => f.extra).map(f => f.key.toLowerCase())));
+    if (!name) { msg.textContent = 'Escribe un nombre para el campo.'; inp.focus(); return; }
+    if (!PDF_KEY_OK.test(name)) { msg.textContent = 'Usa solo letras sin tilde, números, espacios, guiones, puntos o «_» (máximo 64).'; inp.focus(); return; }
+    if (taken.has(name.toLowerCase())) { msg.textContent = 'Ya existe un campo con ese nombre.'; inp.focus(); return; }
+    const f = { id: 'x:' + name, key: name, label: name, group: PDF_EXTRA_GROUP, extra: true, added: true, value: '' };
+    m.fields.push(f); grid.append(fieldNode(f)); inp.value = ''; msg.textContent = 'Campo «' + name + '» añadido: escribe su valor.';
+    fieldEls[f.id].focus();
+  };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+  return h('div', { class: 'addfield' }, h('label', { for: 'newfield' }, 'Añadir un campo nuevo'),
+    h('div', { class: 'addrow' }, inp, h('button', { type: 'button', class: 'btn', onclick: add }, 'Añadir campo')), msg,
+    h('p', { class: 'help' }, 'Para quitar un campo, déjalo vacío.'));
+}
 function renderEdit(m) {
   form.replaceChildren();
+  const pdf = m.kind === 'Documento PDF';
+  m.fields = m.fields.filter(f => !f.added || f.value);                 // los añadidos y no guardados se descartan al volver a dibujar
   const order = [];
   for (const f of m.fields) if (!order.includes(f.group)) order.push(f.group);
-  for (const g of order)
-    form.append(h('fieldset', { class: 'group' }, h('legend', {}, g), h('div', { class: 'grid' }, m.fields.filter(f => f.group === g).map(fieldNode))));
+  if (pdf && !order.includes(PDF_EXTRA_GROUP)) order.push(PDF_EXTRA_GROUP);
+  for (const g of order) {
+    const grid = h('div', { class: 'grid' }, m.fields.filter(f => f.group === g).map(fieldNode));
+    form.append(h('fieldset', { class: 'group' }, h('legend', {}, g),
+      pdf && g === PDF_EXTRA_GROUP ? h('p', { class: 'help' }, 'Campos propios del documento, fuera de los estándar. Puedes cambiarlos, vaciarlos para quitarlos o crear otros.') : null,
+      grid, pdf && g === PDF_EXTRA_GROUP ? addFieldRow(m, grid) : null));
+  }
+  const main = m.toggles.filter(t => !t.sub), xp = m.toggles.filter(t => t.sub === 'xmp');
+  const checks = main.map(t => {
+    const node = toggleNode(t);
+    if (t.id !== 'xmp' || !xp.length) return node;
+    const box = h('div', { class: 'checks subchecks' }, xp.map(toggleNode));
+    const det = h('details', { class: 'xmpprops' }, h('summary', {}, 'O quitar solo algunas propiedades del XMP (' + xp.length + ')'), box);
+    toggleEls.xmp.addEventListener('change', () => { for (const s of xp) { toggleEls[s.id].disabled = toggleEls.xmp.checked; } det.classList.toggle('off', toggleEls.xmp.checked); });
+    return [node, det];
+  }).flat();
   form.append(h('fieldset', { class: 'group' }, h('legend', {}, 'Datos ocultos que puedes quitar'),
-    m.toggles.length ? h('div', { class: 'checks' }, m.toggles.map(toggleNode)) : h('p', { class: 'empty-note' }, 'No hay datos ocultos adicionales que quitar.')));
+    m.toggles.length ? h('div', { class: 'checks' }, checks) : h('p', { class: 'empty-note' }, 'No hay datos ocultos adicionales que quitar.')));
   if (m.kind === 'Documento PDF') form.append(protectFieldset());
 }
 
@@ -5644,7 +5785,7 @@ function collect() {
       changes[f.id] = cleanText(raw).trim();
     }
   }
-  for (const t of S.model.toggles) if (toggleEls[t.id] && toggleEls[t.id].checked) toggles[t.id] = true;
+  for (const t of S.model.toggles) if (toggleEls[t.id] && toggleEls[t.id].checked && !toggleEls[t.id].disabled) toggles[t.id] = true;
   return { changes, toggles, errors };
 }
 function collectProtect() {
@@ -5708,7 +5849,7 @@ async function runPreview() {
 }
 
 form.addEventListener('input', e => {
-  if (S && S.model.autoToggle && !S.autoDone && e.target.closest('.field')) {
+  if (S && S.model.autoToggle && !S.autoDone && e.target.closest('.field') && !e.target.closest('.addfield')) {
     const cb = toggleEls[S.model.autoToggle];
     if (cb) { cb.checked = true; S.autoDone = true; }
   }
@@ -5733,6 +5874,7 @@ $('#cancel').addEventListener('click', () => {
 $('#wipe').addEventListener('click', () => {
   for (const f of S.model.fields) fieldEls[f.id].value = '';
   for (const t of S.model.toggles) { toggleEls[t.id].checked = true; for (const id of t.disables || []) if (fieldEls[id]) fieldEls[id].disabled = true; }
+  if (toggleEls.xmp) toggleEls.xmp.dispatchEvent(new Event('change'));
   S.autoDone = true;
   refresh();
   statusEl.textContent += ' · Ojo: un archivo sin ningún dato también se nota; revisa los «Rastros de origen» abajo.';
@@ -7177,51 +7319,75 @@ window.Visor = (() => {
   const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
   const IC = { metadata: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6', tools: 'M12 3 3 8l9 5 9-5zM3 13l9 5 9-5', quality: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6', batch: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4', hash: 'M4 9h16M4 15h16M10 3 8 21M16 3l-2 18', markdown: 'M3 6h18v12H3zM6 15V9l2.5 3L11 9v6M15 9v6M13 13l2 2 2-2' };
   const icon = id => { const i = h('i', { class: 'ico', 'aria-hidden': 'true' }); i.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + (IC[id] || 'M5 12h14M12 5l7 7-7 7') + '"/></svg>'; return i; };
-  /* «trabajando» = ya se eligió una acción: la lista de archivos se pliega y las acciones pasan a ser navegación */
+  /* Estado: «vista abierta» = la acción que se está mostrando y con qué archivos (open).
+     La selección de la bandeja es otra cosa: solo decide qué acciones se ofrecen para lo siguiente.
+     Así, marcar o desmarcar archivos nunca cierra ni cambia lo que estás viendo. */
+  let open = null;                        // { a, ids: [id…] }
+  let hostId = null, entering = false, wasWorking = false, busy = 0;
+  const H1 = $('header h1'), LEDE = $('header .lede'), HOME = { h1: H1.textContent, lede: LEDE.textContent, title: document.title };
+  const navIds = ['#m-meta', '#m-tools', '#m-qual', '#m-batch'];
+
+  /* botón «Volver» en la cabecera: cierra la vista y deja tus archivos en la bandeja */
+  const BACK = h('button', { type: 'button', class: 'sh-back', id: 'sh-back', title: 'Volver a tus archivos', 'aria-label': 'Volver a tus archivos', hidden: true, onclick: () => close() });
+  BACK.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>Volver</span>';
+  H1.before(BACK);
+
   const setCollapsed = c => { $('#shell').classList.toggle('collapsed', c); $('#sh-toggle').setAttribute('aria-expanded', String(!c)); };
+  const isActive = a => typeof a.isActive === 'function' ? !!a.isActive() : (a.render ? body.classList.contains('mode-host') && hostId === a.id : false);
   function syncWorking() {
-    const w = !!document.querySelector('#sh-actions .sh-act[aria-pressed="true"]');
+    if (open && !busy && !isActive(open.a)) open = null;     // el motor se cerró por su cuenta
+    const w = !!open;
     body.classList.toggle('is-working', w);
+    BACK.hidden = !w;
     if (w && !wasWorking) setCollapsed(true); else if (!w) setCollapsed(false);
     wasWorking = w;
   }
 
-  const H1 = $('header h1'), LEDE = $('header .lede'), HOME = { h1: H1.textContent, lede: LEDE.textContent, title: document.title };
-  const navIds = ['#m-meta', '#m-tools', '#m-qual', '#m-batch'];
-  let hostId = null, entering = false, wasWorking = false;
+  /* ¿se puede cerrar lo abierto? (cambios sin guardar). files = solo esos archivos; sin files = toda la vista */
+  function canLeave(files) {
+    if (!open || typeof open.a.confirmLeave !== 'function') return true;
+    try { return open.a.confirmLeave(files) !== false; } catch (e) { console.error(e); return true; }
+  }
 
   function setHeading(a) {
     H1.textContent = a.title || a.label;
     const l = a.lede || a.desc; if (l) LEDE.textContent = l;
     document.title = (a.title || a.label) + ' — sin conexión';
   }
-  function goHome() {
-    $('#m-meta').click();
+  /* cierra la vista abierta (sin preguntar si force) y vuelve a la bandeja, o al inicio si no hay archivos */
+  function close(force) {
+    if (!force && !canLeave()) return false;
+    open = null; hostId = null;
+    entering = true; $('#m-meta').click(); entering = false;
+    body.classList.remove('mode-host'); $('#host-body').replaceChildren(); $('#alert').replaceChildren();
     try { show('intro'); } catch (e) { /* el visor de metadatos aún no mostró nada */ }
     H1.textContent = HOME.h1; LEDE.textContent = HOME.lede; document.title = HOME.title;
+    render(); syncWorking();
+    return true;
   }
+  const goHome = () => close(true);
   /* al usar cualquier botón interno de modo, la pantalla genérica se cierra */
   navIds.forEach(s => $(s).addEventListener('click', () => { if (!entering) { body.classList.remove('mode-host'); hostId = null; } refreshActive(); }));
 
-  const isActive = a => typeof a.isActive === 'function' ? !!a.isActive() : (a.render ? body.classList.contains('mode-host') && hostId === a.id : false);
-
-  async function run(a, entries) {
+  async function run(a, entries, opts = {}) {
+    if (!opts.keep && open && !canLeave()) return;
     const files = entries.map(e => e.file);
     const ctx = { entries, workspace: V.workspace, host: $('#host-body'), shell };
+    open = { a, ids: entries.map(e => e.id) }; busy++;
     try {
       if (a.render) {
         entering = true; $('#m-meta').click(); entering = false;
         body.classList.add('mode-host'); hostId = a.id; setHeading(a);
         ctx.host.replaceChildren(); await a.render(ctx.host, files, ctx);
       } else {
-        hostId = null; await a.run(files, ctx); if (a.title) setHeading(a);
+        hostId = null; body.classList.remove('mode-host'); await a.run(files, ctx); if (a.title) setHeading(a);
       }
     } catch (e) {
       console.error('[Visor] acción', a.id, e);
-      const al = $('#alert'); body.classList.remove('mode-host');
+      const al = $('#alert'); body.classList.remove('mode-host'); open = null;
       al.replaceChildren(h('p', { class: 'alert err', text: 'No pude abrir «' + a.label + '»: ' + (e.message || e) }));
-    }
-    refreshActive();
+    } finally { busy--; }
+    render(); refreshActive();
   }
 
   /* un archivo suelto se abre solo; con varios, la persona elige qué hacer */
@@ -7231,11 +7397,29 @@ window.Visor = (() => {
     if (es.length === 1) {
       const ok = V.actions.forSelection(es).filter(a => a.auto !== false);
       const a = ok.find(isActive) || ok[0];
-      if (a) await run(a, es);
+      if (a && (!open || canLeave())) await run(a, es, { keep: true });
     } else { const s = $('#shell'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' }); }
   }
-  const shell = { ingest, run, goHome, pick: (a, es) => run(a, es || V.workspace.selected()) };
+  const shell = { ingest, run, goHome, close, pick: (a, es) => run(a, es || V.workspace.selected()) };
   V.shell = shell;
+
+  /* si quitas de la bandeja archivos que están abiertos, la vista se ajusta (o se cierra) */
+  function syncOpen() {
+    if (!open) return;
+    const all = V.workspace.entries, left = all.filter(e => open.ids.includes(e.id));
+    if (left.length === open.ids.length) return;
+    if (!all.length || !left.length) { resetEngines(); close(true); return; }
+    const a = open.a;
+    if (typeof a.update === 'function') { open.ids = left.map(e => e.id); a.update(left.map(e => e.file), left); }
+    else if (a.accepts(left)) run(a, left, { keep: true });
+    else close(true);
+  }
+  function resetEngines() { try { window.__batch.set([]); window.__tools.set([]); window.__qual.clear(); } catch (e) { console.error(e); } }
+  function removeEntry(e) {
+    if (open && open.ids.includes(e.id) && !canLeave([e.file])) return;
+    V.workspace.remove(e.id);
+    if (!V.workspace.selected().length && V.workspace.entries.length) V.workspace.selectAll();   // que nunca quede todo desmarcado sin motivo
+  }
 
   /* ---- dibujo ---- */
   function render() {
@@ -7243,43 +7427,46 @@ window.Visor = (() => {
     body.classList.toggle('has-files', es.length > 0);
     $('#shell').hidden = !es.length;
     $('#sh-title').textContent = es.length ? 'Tus archivos (' + es.length + ')' : 'Tus archivos';
-    $('#sh-all').hidden = es.length < 2 || sel.length === es.length;
+    const allOn = es.length > 0 && sel.length === es.length;
+    const sa = $('#sh-all'); sa.hidden = es.length < 2; sa.textContent = allOn ? 'Desmarcar todos' : 'Marcar todos';
     $('#sh-files').replaceChildren(...es.map(e => {
-      const on = V.workspace.isSelected(e.id);
-      return h('li', { class: 'sh-file' + (on ? ' on' : '') },
-        h('input', { type: 'checkbox', checked: on, 'aria-label': 'Seleccionar ' + e.name, onchange: () => V.workspace.toggle(e.id) }),
-        h('button', { type: 'button', class: 'nm', title: 'Usar solo este archivo', text: e.name, onclick: () => V.workspace.select([e.id]) }),
-        h('span', { class: 'meta' }, h('span', { class: 'kd', text: V.kinds.label(e.kind) }), h('span', { class: 'sz', text: size(e.size) })),
-        h('button', { type: 'button', class: 'x', 'aria-label': 'Quitar ' + e.name + ' de la lista', title: 'Quitar de la lista', onclick: () => V.workspace.remove(e.id) }, '✕'));
+      const on = V.workspace.isSelected(e.id), shown = !!open && open.ids.includes(e.id);
+      return h('li', { class: 'sh-file' + (on ? ' on' : '') + (shown ? ' shown' : '') },
+        h('input', { type: 'checkbox', checked: on, 'aria-label': 'Marcar ' + e.name, onchange: () => V.workspace.toggle(e.id) }),
+        h('button', { type: 'button', class: 'nm', title: on ? 'Desmarcar' : 'Marcar', text: e.name, onclick: () => V.workspace.toggle(e.id) }),
+        h('span', { class: 'meta' }, h('span', { class: 'kd', text: V.kinds.label(e.kind) }), h('span', { class: 'sz', text: size(e.size) }), shown ? h('span', { class: 'op', text: 'abierto' }) : null),
+        h('button', { type: 'button', class: 'x', 'aria-label': 'Quitar ' + e.name + ' de la lista', title: 'Quitar de la lista', onclick: () => removeEntry(e) }, '✕'));
     }));
     const apps = sel.length ? V.actions.forSelection(sel) : [];
-    $('#sh-hint').textContent = !es.length ? '' : !sel.length ? 'Marca al menos un archivo para ver qué puedes hacer con él.'
-      : apps.length ? '¿Qué quieres hacer con ' + (sel.length === 1 ? 'este archivo' : 'estos ' + sel.length + ' archivos') + '?'
-      : 'Ninguna función aplica a esta mezcla de archivos. Marca menos archivos o de un solo tipo.';
-    $('#sh-actions').replaceChildren(...apps.map(a => h('button', { type: 'button', class: 'sh-act', 'data-id': a.id, 'aria-pressed': String(isActive(a)), onclick: () => run(a, V.workspace.selected()) },
+    $('#sh-hint').textContent = !es.length ? '' : !sel.length ? 'Marca uno o más archivos para ver qué puedes hacer con ellos.'
+      : apps.length ? (open ? 'Con lo marcado puedes:' : '¿Qué quieres hacer con ' + (sel.length === 1 ? 'este archivo' : 'estos ' + sel.length + ' archivos') + '?')
+      : 'Ninguna función sirve para esta mezcla de archivos. Marca menos, o de un solo tipo.';
+    $('#sh-actions').replaceChildren(...apps.map(a => h('button', { type: 'button', class: 'sh-act', 'data-id': a.id, 'aria-pressed': String(isOpen(a, sel)), onclick: () => run(a, V.workspace.selected()) },
       icon(a.id), h('div', { class: 'tx' }, h('b', { text: a.label }), a.desc ? h('small', { text: a.desc }) : null), h('i', { class: 'go', 'aria-hidden': 'true' }))));
-    const ss = $('#sh-sum'); if (ss) ss.textContent = sel.length ? sel[0].name + (sel.length > 1 ? ' y ' + (sel.length - 1) + ' más' : '') : '';
+    const ss = $('#sh-sum'); if (ss) ss.textContent = open ? plural(open.ids.length, 'archivo abierto', 'archivos abiertos') + ' · ' + plural(sel.length, 'marcado', 'marcados') : sel.length ? sel[0].name + (sel.length > 1 ? ' y ' + (sel.length - 1) + ' más' : '') : '';
   }
+  /* una tarjeta se resalta solo si es la vista abierta y con los mismos archivos que están marcados */
+  const isOpen = (a, sel) => !!open && open.a.id === a.id && isActive(a) && sel.length === open.ids.length && sel.every(e => open.ids.includes(e.id));
   function refreshActive() {
-    document.querySelectorAll('#sh-actions .sh-act').forEach(b => { const a = V.actions.get(b.dataset.id); b.setAttribute('aria-pressed', String(!!a && isActive(a))); });
+    const sel = V.workspace.selected();
+    document.querySelectorAll('#sh-actions .sh-act').forEach(b => { const a = V.actions.get(b.dataset.id); b.setAttribute('aria-pressed', String(!!a && isOpen(a, sel))); });
     syncWorking();
   }
   function renderCaps() {
     $('#caps').replaceChildren(...V.actions.list().map(a => h('li', null, h('b', { text: a.label }), a.desc ? h('span', { text: a.desc }) : null)));
   }
-  V.on('change', () => { render(); syncWorking(); }); V.on('actions', () => { renderCaps(); render(); syncWorking(); });
+  V.on('change', () => { syncOpen(); render(); refreshActive(); }); V.on('actions', () => { renderCaps(); render(); syncWorking(); });
   $('#sh-toggle').addEventListener('click', () => setCollapsed(!$('#shell').classList.contains('collapsed')));
   new MutationObserver(refreshActive).observe(body, { attributes: true, attributeFilter: ['class'] });
   const work = $('#work'); if (work) new MutationObserver(refreshActive).observe(work, { attributes: true, attributeFilter: ['hidden'] });
 
   /* ---- botones del shell ---- */
   $('#sh-add').addEventListener('click', () => $('#file').click());
-  $('#sh-all').addEventListener('click', () => V.workspace.selectAll());
+  $('#sh-all').addEventListener('click', () => { const es = V.workspace.entries; if (V.workspace.selected().length === es.length) V.workspace.select([]); else V.workspace.selectAll(); });
   $('#sh-clear').addEventListener('click', () => {
-    if (typeof confirmDiscard === 'function' && !confirmDiscard()) return;
-    V.workspace.clear();
-    try { window.__batch.set([]); window.__tools.set([]); window.__qual.clear(); } catch (e) { console.error(e); }
-    goHome(); render();
+    if (!canLeave()) return;
+    open = null;   // ya se preguntó: no volver a preguntar al cerrar
+    V.workspace.clear(); resetEngines(); close(true);
   });
 
   /* ---- aviso visual al arrastrar archivos sobre la página ---- */
@@ -7323,8 +7510,8 @@ Visor.actions.register({
     (Visor.is(es[0], 'image') && /^(jpe?g|png|webp|gif)$/.test(Visor.ext(es[0].name))) ||
     (Visor.is(es[0], 'video') && /^(mp4|m4v|mov)$/.test(Visor.ext(es[0].name)))),
   isActive: () => !/\bmode-(tools|quality|batch|host)\b/.test(document.body.className) && !document.querySelector('#work').hidden,
+  confirmLeave: () => typeof confirmDiscard !== 'function' || confirmDiscard(),   // cambios sin descargar
   run([file]) {
-    if (typeof confirmDiscard === 'function' && !confirmDiscard()) return;
     document.querySelector('#m-meta').click();
     return openFile(file);
   },
@@ -7607,70 +7794,162 @@ Visor.actions.register({
     const lines = text.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n');
     return blocks(lines);
   }
-  window.__md = { render, readText };   // por si otra función lo quiere usar
+  window.__md = { render, readText };
+  let live = null;   // la vista abierta: sabe si hay cambios y cómo quitar archivos   // por si otra función lo quiere usar
 
   /* ---------- acción ---------- */
   Visor.actions.register({
     id: 'markdown', order: 15,
-    label: 'Leer Markdown', desc: 'Muestra el archivo .md con su formato: títulos, listas, tablas, código.',
-    title: 'Leer Markdown',
-    lede: 'Lee tus archivos .md con formato, sin conexión. Si el archivo trae un encabezado con datos (autor, fecha…), también lo verás.',
+    label: 'Leer y editar Markdown', desc: 'Muestra el .md con formato y edítalo con vista previa al lado.',
+    title: 'Markdown',
+    lede: 'Lee y edita tus archivos .md con formato, sin conexión. Si el archivo trae un encabezado con datos (autor, fecha…), también lo verás.',
     accepts: es => Visor.all(es, 'markdown'),
+    confirmLeave: files => !live || !live.dirty(files) || confirm(files ? 'Ese archivo tiene cambios sin guardar. ¿Quitarlo y descartarlos?' : 'Tienes cambios sin guardar en el Markdown. ¿Descartarlos?'),
+    update: files => live && live.update(files),
     async render(host, files) {
       const t = (tag, props, ...kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); e.append(...kids); return e; };
+      let docs = files.map(f => ({ f, text: null, orig: null, enc: '', handle: null }));   // cada archivo guarda sus cambios
       let mode = 'view', cur = null;
+      const dirty = files => document.body.contains(bar) && docs.some(d => d.text != null && d.text !== d.orig && (!files || files.includes(d.f)));
+      if (!window.__mdUnload) { window.__mdUnload = true; addEventListener('beforeunload', e => { if (window.__mdDirty && window.__mdDirty()) { e.preventDefault(); e.returnValue = ''; } }); }
+      window.__mdDirty = dirty;
+
+      /* barra: archivo, modo y guardar */
       const bar = t('div', { className: 'md-bar' });
       const pick = files.length > 1 ? t('select') : null;
-      if (pick) pick.setAttribute('aria-label', 'Archivo');
-      if (pick) { files.forEach((f, i) => pick.append(new Option(f.name, i))); pick.onchange = () => show(files[+pick.value]); }
-      const bView = t('button', { type: 'button', className: 'btn', textContent: 'Con formato' });
-      const bSrc = t('button', { type: 'button', className: 'btn', textContent: 'Texto original' });
-      const tog = t('div', { className: 'btns md-tog' }, bView, bSrc);
-      if (pick) bar.append(pick); bar.append(tog);
+      if (pick) { pick.setAttribute('aria-label', 'Archivo'); files.forEach((f, i) => pick.append(new Option(f.name, i))); pick.onchange = () => show(docs[+pick.value]); bar.append(pick); }
+      const mb = (txt, m) => { const b = t('button', { type: 'button', className: 'btn', textContent: txt }); b.onclick = () => setMode(m); b.dataset.m = m; return b; };
+      const tog = t('div', { className: 'btns md-tog' }, mb('Con formato', 'view'), mb('Editar', 'edit'), mb('Texto original', 'src'));
+      const bSave = t('button', { type: 'button', className: 'btn primary', textContent: 'Descargar .md' });
+      const bReset = t('button', { type: 'button', className: 'btn', textContent: 'Deshacer cambios' });
+      const acts = t('div', { className: 'btns md-acts' }, bSave, bReset);
+      bar.append(tog, acts);
       const info = t('p', { className: 'md-info' }), front = t('div'), page = t('div', { className: 'tpanel md-page' });
       host.append(bar, info, front, page);
-      const setMode = m => { mode = m; bView.setAttribute('aria-pressed', String(m === 'view')); bSrc.setAttribute('aria-pressed', String(m === 'src')); draw(); };
-      bView.onclick = () => setMode('view'); bSrc.onclick = () => setMode('src');
 
+      /* editor: barra de formato + texto + vista previa al lado */
+      const ta = t('textarea', { className: 'md-ta', spellcheck: true });
+      ta.setAttribute('aria-label', 'Texto Markdown');
+      const prev = t('article', { className: 'md-body md-prev' });
+      const fmt = [['B', 'Negrita', () => wrap('**', '**', 'texto')], ['I', 'Cursiva', () => wrap('*', '*', 'texto')], ['H', 'Título', () => prefix('## ')],
+        ['•', 'Lista', () => prefix('- ')], ['1.', 'Lista numerada', () => prefix('1. ')], ['☐', 'Tarea', () => prefix('- [ ] ')], ['❝', 'Cita', () => prefix('> ')],
+        ['</>', 'Código', () => ta.value.slice(ta.selectionStart, ta.selectionEnd).includes('\n') ? wrap('```\n', '\n```', 'código') : wrap('`', '`', 'código')],
+        ['🔗', 'Enlace', () => wrap('[', '](https://)', 'texto')], ['▦', 'Tabla', () => insert('\n| Columna | Columna |\n|---|---|\n| dato | dato |\n')]];
+      const tools = t('div', { className: 'md-tools' }, ...fmt.map(([l, ti, fn]) => { const b = t('button', { type: 'button', textContent: l, title: ti }); b.setAttribute('aria-label', ti); b.onclick = () => { fn(); ta.focus(); }; return b; }));
+      const editor = t('div', { className: 'md-edit' }, t('div', { className: 'md-edcol' }, tools, ta), t('div', { className: 'md-prevcol' }, t('div', { className: 'md-prevlbl', textContent: 'Vista previa' }), prev));
+
+      function edit(start, end, txt, selFrom, selTo) {
+        ta.focus(); ta.setSelectionRange(start, end);
+        if (!document.execCommand || !document.execCommand('insertText', false, txt)) ta.setRangeText(txt, start, end, 'end');   // execCommand conserva Ctrl+Z
+        ta.setSelectionRange(selFrom, selTo); changed();
+      }
+      function wrap(a, b, ph) {
+        const s = ta.selectionStart, e = ta.selectionEnd, sel = ta.value.slice(s, e) || ph;
+        edit(s, e, a + sel + b, s + a.length, s + a.length + sel.length);
+      }
+      function prefix(p) {
+        const v = ta.value, s = v.lastIndexOf('\n', ta.selectionStart - 1) + 1, e0 = v.indexOf('\n', ta.selectionEnd), e = e0 < 0 ? v.length : e0;
+        const block = v.slice(s, e).split('\n').map((l, i) => p === '1. ' ? (i + 1) + '. ' + l : l.startsWith(p) ? l.slice(p.length) : p + l).join('\n');
+        edit(s, e, block, s, s + block.length);
+      }
+      function insert(txt) { const s = ta.selectionStart; edit(s, ta.selectionEnd, txt, s + txt.length, s + txt.length); }
+      ta.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+          const k = e.key.toLowerCase();
+          if (k === 'b') { e.preventDefault(); wrap('**', '**', 'texto'); } else if (k === 'i') { e.preventDefault(); wrap('*', '*', 'texto'); }
+          else if (k === 'k') { e.preventDefault(); wrap('[', '](https://)', 'texto'); }
+        } else if (e.key === 'Tab' && !e.shiftKey && !e.altKey) { e.preventDefault(); insert('    '); }
+        else if (e.key === 'Enter' && !e.shiftKey) {                       // continúa la lista al pulsar Intro
+          const v = ta.value, s = v.lastIndexOf('\n', ta.selectionStart - 1) + 1, line = v.slice(s, ta.selectionStart);
+          const m = line.match(/^(\s*)([-*+] \[[ xX]\] |[-*+] |(\d+)([.)]) |> )(.*)$/);
+          if (!m || ta.selectionStart !== ta.selectionEnd) return;
+          e.preventDefault();
+          if (!m[5].trim()) { edit(s, ta.selectionStart, '', s, s); return; }   // ítem vacío: termina la lista
+          const next = m[3] ? (+m[3] + 1) + m[4] + ' ' : m[2].replace(/\[[xX]\]/, '[ ]');
+          insert('\n' + m[1] + next);
+        }
+      });
+      let timer = 0;
+      function changed() {
+        cur.text = ta.value; status();
+        clearTimeout(timer); timer = setTimeout(() => { prev.innerHTML = render(splitFront(cur.text.replace(/\r\n?/g, '\n')).body) || '<p class="md-empty">Escribe a la izquierda para ver el resultado.</p>'; }, 150);
+      }
+      ta.addEventListener('input', changed);
+      window.__mdSave = () => host.contains(bar) && save();
+      if (!window.__mdKeys) { window.__mdKeys = true; addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.classList.contains('mode-host') && document.querySelector('#host-body .md-bar')) { e.preventDefault(); window.__mdSave(); } }); }
+
+      /* guardar: en Chrome/Edge con selector de archivo (puede sobrescribir el original); si no, descarga */
+      async function save() {
+        if (!cur) return;
+        const blob = new Blob([cur.text], { type: 'text/markdown;charset=utf-8' });
+        if (window.showSaveFilePicker) {
+          try {
+            cur.handle = cur.handle || await showSaveFilePicker({ suggestedName: cur.f.name, types: [{ description: 'Markdown', accept: { 'text/markdown': ['.md', '.markdown'] } }] });
+            const w = await cur.handle.createWritable(); await w.write(blob); await w.close();
+            cur.orig = cur.text; status('Guardado en «' + cur.handle.name + '».'); return;
+          } catch (e) { if (e && e.name === 'AbortError') return; cur.handle = null; }
+        }
+        const url = URL.createObjectURL(blob), a = t('a', { href: url, download: cur.f.name });
+        document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+        cur.orig = cur.text; status('Descargado como «' + cur.f.name + '» (UTF-8).');
+      }
+      bSave.onclick = save;
+      bReset.onclick = () => { if (!cur || cur.text === cur.orig || !confirm('¿Volver al texto como estaba al abrirlo o guardarlo por última vez?')) return; cur.text = cur.orig; if (mode === 'edit') { ta.value = cur.text; changed(); } draw(); };
+
+      function status(msg) {
+        if (!cur) return;
+        const ch = cur.text !== cur.orig, words = (splitFront(cur.text).body.match(/[\p{L}\p{N}]+/gu) || []).length;
+        bReset.disabled = !ch;
+        info.textContent = msg || (cur.f.name + ' · ' + words.toLocaleString('es') + ' palabras · ' + (ch ? 'cambios sin guardar' : 'codificación ' + cur.enc + (cur.enc === 'Windows-1252' ? ' (se guardará en UTF-8)' : '')));
+        info.classList.toggle('md-dirty', ch && !msg);
+      }
+
+      function setMode(m) { mode = m; tog.querySelectorAll('.btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m))); draw(); }
+
+      function drawFront(parts) {
+        front.replaceChildren();
+        const fm = parts.front; if (!fm || mode === 'edit') return;
+        const tb = t('tbody');
+        (fm.pairs.length ? fm.pairs : [['(sin formato)', fm.raw]]).forEach(([k, v]) => tb.append(t('tr', null, t('th', { textContent: k }), t('td', { textContent: v }))));
+        const clean = t('button', { type: 'button', className: 'btn', textContent: 'Quitar encabezado' });
+        clean.onclick = () => { cur.text = parts.body.replace(/^\n+/, ''); status(); draw(); };
+        front.append(t('div', { className: 'tpanel md-front' }, t('h2', { textContent: 'Datos del encabezado' }),
+          t('p', { className: 'md-info', textContent: 'Este archivo empieza con un bloque de datos (front matter) que no se ve al leerlo, pero viaja con él. Puedes cambiarlo en «Editar» o quitarlo.' }),
+          t('table', { className: 'hashtable' }, tb), t('div', { className: 'btns', style: 'margin-top:12px' }, clean)));
+      }
+      function draw() {
+        if (!cur) return;
+        const parts = splitFront(cur.text.replace(/\r\n?/g, '\n'));
+        drawFront(parts); page.classList.toggle('editing', mode === 'edit');
+        if (mode === 'edit') { if (ta.value !== cur.text) ta.value = cur.text; page.replaceChildren(editor); prev.innerHTML = render(parts.body) || '<p class="md-empty">Escribe a la izquierda para ver el resultado.</p>'; return; }
+        if (mode === 'src') { page.replaceChildren(t('pre', { className: 'md-src', textContent: cur.text })); return; }
+        page.innerHTML = '<article class="md-body">' + (render(parts.body) || '<p class="md-empty">El archivo está vacío.</p>') + '</article>';
+      }
       page.addEventListener('click', e => {
         const a = e.target.closest && e.target.closest('a[data-anchor]'); if (!a) return;
         e.preventDefault();
-        const id = slug(decodeURIComponent(a.getAttribute('href').slice(1)).replace(/-/g, ' '));
-        const el = page.querySelector('#' + CSS.escape(id)) || page.querySelector('#' + CSS.escape('md-' + a.getAttribute('href').slice(1).toLowerCase()));
+        const box = a.closest('.md-body') || page, h = a.getAttribute('href').slice(1);
+        const el = box.querySelector('#' + CSS.escape(slug(decodeURIComponent(h).replace(/-/g, ' ')))) || box.querySelector('#' + CSS.escape('md-' + h.toLowerCase()));
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
 
-      function draw() {
-        if (!cur) return;
-        if (mode === 'src') { page.replaceChildren(t('pre', { className: 'md-src', textContent: cur.text })); return; }
-        page.innerHTML = '<article class="md-body">' + (render(cur.parts.body) || '<p class="md-empty">El archivo está vacío.</p>') + '</article>';
-      }
-      async function show(f) {
-        info.textContent = 'Leyendo…'; front.replaceChildren(); page.replaceChildren();
+      async function show(d) {
+        cur = d; info.textContent = 'Leyendo…'; front.replaceChildren(); page.replaceChildren();
         try {
-          if (f.size > 25 * 2 ** 20) throw new Error('es demasiado grande para mostrarlo (más de 25 MB).');
-          const { text, enc } = await readText(f);
-          cur = { text, parts: splitFront(text.replace(/\r\n?/g, '\n')) };
-          const words = (cur.parts.body.match(/[\p{L}\p{N}]+/gu) || []).length;
-          info.textContent = f.name + ' · ' + words.toLocaleString('es') + ' palabras · codificación ' + enc + (enc === 'Windows-1252' ? ' (no era UTF-8; se leyó como Latin-1 para mostrar bien las tildes)' : '');
-          const fm = cur.parts.front;
-          if (fm) {
-            const tb = t('tbody');
-            (fm.pairs.length ? fm.pairs : [['(sin formato)', fm.raw]]).forEach(([k, v]) => tb.append(t('tr', null, t('th', { textContent: k }), t('td', { textContent: v }))));
-            const clean = t('button', { type: 'button', className: 'btn', textContent: 'Descargar sin encabezado' });
-            clean.onclick = () => {
-              const url = URL.createObjectURL(new Blob([cur.parts.body.replace(/^\n+/, '')], { type: 'text/markdown;charset=utf-8' }));
-              const a = t('a', { href: url, download: f.name.replace(/(\.[^.]+)?$/, '-limpio$1') }); document.body.append(a); a.click(); a.remove();
-              setTimeout(() => URL.revokeObjectURL(url), 4000);
-            };
-            front.append(t('div', { className: 'tpanel md-front' }, t('h2', { textContent: 'Datos del encabezado' }),
-              t('p', { className: 'md-info', textContent: 'Este archivo empieza con un bloque de datos (front matter) que no se ve al leerlo, pero viaja con él.' }),
-              t('table', { className: 'hashtable' }, tb), t('div', { className: 'btns', style: 'margin-top:12px' }, clean)));
+          if (d.text == null) {
+            if (d.f.size > 25 * 2 ** 20) throw new Error('es demasiado grande para mostrarlo (más de 25 MB).');
+            const r = await readText(d.f); d.text = d.orig = r.text; d.enc = r.enc;
           }
-          draw();
-        } catch (e) { info.textContent = ''; page.replaceChildren(t('p', { className: 'alert err', textContent: 'No pude leer «' + f.name + '»: ' + (e.message || e) })); }
+          ta.value = d.text; status(); draw();
+        } catch (e) { info.textContent = ''; page.replaceChildren(t('p', { className: 'alert err', textContent: 'No pude leer «' + d.f.name + '»: ' + (e.message || e) })); }
       }
-      setMode('view'); await show(files[0]);
+      function update(fs) {                         // quitaron archivos de la bandeja
+        docs = docs.filter(d => fs.includes(d.f)); if (!docs.length) return;
+        if (pick) { pick.replaceChildren(...docs.map((d, i) => new Option(d.f.name, i))); pick.hidden = docs.length < 2; }
+        if (!docs.includes(cur)) show(docs[0]); else if (pick) pick.value = String(docs.indexOf(cur));
+      }
+      live = { dirty, update };
+      setMode('view'); await show(docs[0]);
     },
   });
 })();
