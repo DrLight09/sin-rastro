@@ -2,7 +2,7 @@
 Visor.actions.register({
   id: 'batch', order: 40,
   label: 'Limpiar en lote', desc: 'Quita los metadatos de todos los marcados y los baja en un ZIP.',
-  accepts: es => es.length > 0 && es.every(e => e.kind !== 'other'),
+  accepts: es => es.length > 0 && es.every(e => e.kind !== 'other' && e.kind !== 'markdown'),
   isActive: () => document.body.classList.contains('mode-batch'),
   run(files) {
     document.querySelector('#m-batch').click();

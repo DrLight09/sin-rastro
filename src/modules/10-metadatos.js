@@ -8,8 +8,8 @@ Visor.actions.register({
     (Visor.is(es[0], 'image') && /^(jpe?g|png|webp|gif)$/.test(Visor.ext(es[0].name))) ||
     (Visor.is(es[0], 'video') && /^(mp4|m4v|mov)$/.test(Visor.ext(es[0].name)))),
   isActive: () => !/\bmode-(tools|quality|batch|host)\b/.test(document.body.className) && !document.querySelector('#work').hidden,
+  confirmLeave: () => typeof confirmDiscard !== 'function' || confirmDiscard(),   // cambios sin descargar
   run([file]) {
-    if (typeof confirmDiscard === 'function' && !confirmDiscard()) return;
     document.querySelector('#m-meta').click();
     return openFile(file);
   },

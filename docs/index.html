@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; worker-src 'self' blob:; child-src blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'; worker-src 'self' blob:; child-src blob:">
 <meta name="theme-color" content="#f4f6f4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e1311" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Archivos privados, sin conexión: metadatos, herramientas PDF y calidad. Todo ocurre en tu dispositivo.">
@@ -295,6 +295,14 @@ body:not(.mode-host) #host{display:none}
 body.is-dragging::after{content:"Suelta para añadir los archivos";position:fixed;inset:10px;z-index:50;display:flex;align-items:center;justify-content:center;font:600 1.5rem var(--font-serif);color:var(--accent);background:color-mix(in srgb,var(--bg) 82%,transparent);border:3px dashed var(--accent);border-radius:14px;pointer-events:none}
 .pickrow{display:grid;gap:4px;margin-top:10px}
 .pickrow select{font:inherit;min-height:42px;width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:6px;padding:0 8px}
+/* botón «Volver» (cabecera) y archivo abierto en la bandeja */
+.sh-back{display:inline-flex;align-items:center;gap:4px;flex:none;min-height:40px;padding:0 12px 0 6px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink);font:600 .9375rem var(--font-ui);cursor:pointer}
+.sh-back:hover{border-color:var(--accent);color:var(--accent)}
+.sh-back:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sh-back[hidden]{display:none}
+@media(max-width:480px){.sh-back span{display:none}.sh-back{padding:0 8px}}
+.sh-file .op{font-size:.75rem;font-weight:700;color:var(--on-accent);background:var(--accent);border-radius:99px;padding:1px 8px}
+.sh-file.shown:not(.on){border-style:dashed;border-color:var(--accent)}
 /* ===== Marca y PWA ===== */
 .brand{display:flex;align-items:center;gap:12px;margin:0 0 20px}
 .logo{display:block;width:46px;height:46px;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.18))}
@@ -449,7 +457,7 @@ body.is-working .sh-act b{font-size:.75rem;font-weight:600}
   body.is-working .sh-act{flex-direction:row;align-items:center;gap:10px;padding:8px 10px;min-height:48px}
   body.is-working .sh-act .ico{width:34px;height:34px}
   body.is-working .sh-act b{font-size:.9375rem}
-  body.is-working .sh-hint{display:none}
+  body.is-working .sh-hint{font:600 .8125rem/1.3 var(--font-ui);color:var(--muted);margin:2px 0 8px}
   body.is-working .sh-files{max-height:min(34vh,300px)}
 }
 
@@ -485,6 +493,81 @@ body.has-files:not(.is-working) .sh-act small{font-size:.8125rem;line-height:1.3
 .tedit-wrap.full{position:fixed;inset:0;z-index:100;background:var(--bg);padding:var(--sat) 12px var(--sab);animation:none}
 .tedit-wrap.full .tbar2{top:0}
 .tedit-wrap.full .tview{flex:1;min-height:0;max-height:none;border-radius:var(--r-sm)}
+.tview.panning,.tview.panning *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
+/* metadatos: añadir campo y XMP por propiedad */
+.addfield{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.addfield>label{display:block;font-weight:600;margin-bottom:6px}
+.addrow{display:flex;gap:8px;flex-wrap:wrap}
+.addrow input{flex:1 1 220px;min-height:46px;font:inherit;padding:0 12px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);color:var(--ink)}
+.addfield .help{margin:6px 0 0}
+.xmpprops{margin:2px 0 4px 30px;border-left:2px solid var(--line);padding-left:12px}
+.xmpprops>summary{cursor:pointer;font-weight:600;color:var(--accent);min-height:40px;display:flex;align-items:center}
+.xmpprops.off{opacity:.5}
+.subchecks{margin-top:6px}
+/* Lector de Markdown */
+.md-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.md-bar select{font:inherit;min-height:44px;max-width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:5px;padding:0 10px}
+.md-tog .btn[aria-pressed="true"]{background:var(--tint);border-color:var(--accent);color:var(--ink)}
+.md-info{color:var(--muted);font-size:.875rem;margin:0 0 12px;overflow-wrap:anywhere}
+.md-front table th{width:32%;font-weight:600}
+.md-page{padding:clamp(16px,4vw,36px);overflow-x:auto}
+.md-src{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:.875rem/1.55 var(--font-mono)}
+.md-body{max-width:72ch;margin:0 auto;font-size:1.0625rem;line-height:1.65;overflow-wrap:break-word}
+.md-body>:first-child{margin-top:0}
+.md-body h1,.md-body h2,.md-body h3,.md-body h4,.md-body h5,.md-body h6{font-family:var(--font-serif);line-height:1.25;margin:1.6em 0 .5em;scroll-margin-top:calc(var(--sat,0px) + 16px)}
+.md-body h1{font-size:2rem}.md-body h2{font-size:1.5rem;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+.md-body h3{font-size:1.25rem}.md-body h4{font-size:1.0625rem}.md-body h5,.md-body h6{font-size:.9375rem;color:var(--muted)}
+.md-body p,.md-body ul,.md-body ol,.md-body blockquote,.md-body pre,.md-body .md-tablewrap{margin:0 0 1em}
+.md-body ul,.md-body ol{padding-left:1.6em}
+.md-body li>ul,.md-body li>ol{margin:.25em 0}
+.md-body li+li{margin-top:.25em}
+.md-body li.md-task{list-style:none;margin-left:-1.3em}
+.md-body li.md-task input{margin:0 .4em 0 0;vertical-align:-.1em;accent-color:var(--accent)}
+.md-body a{color:var(--accent)}
+.md-body .md-deadlink{text-decoration:underline dotted;text-underline-offset:3px}
+.md-body code{font:.875em var(--font-mono);background:var(--tint);padding:.1em .35em;border-radius:4px}
+.md-body pre.md-code{background:var(--tint);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;position:relative}
+.md-body pre.md-code code{background:none;padding:0;font-size:.875rem;line-height:1.5;white-space:pre}
+.md-body pre.md-code[data-lang]::before{content:attr(data-lang);position:absolute;top:4px;right:8px;font:.6875rem var(--font-ui);color:var(--muted)}
+.md-body blockquote{border-left:4px solid var(--line-strong);padding:.1em 0 .1em 1em;color:var(--muted)}
+.md-body blockquote>:last-child{margin-bottom:0}
+.md-body .md-callout{border-left-color:var(--accent);background:var(--tint);padding:.6em 1em;border-radius:0 6px 6px 0;color:var(--ink)}
+.md-body .md-warning,.md-body .md-caution{border-left-color:var(--warn-line);background:var(--warn-bg)}
+.md-body .md-callout-t{font-weight:700;margin:0 0 .3em}
+.md-body hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+.md-body .md-tablewrap{overflow-x:auto}
+.md-body table{border-collapse:collapse;font-size:.9375rem}
+.md-body th,.md-body td{border:1px solid var(--line);padding:6px 10px;vertical-align:top}
+.md-body thead th{background:var(--tint)}
+.md-body img{max-width:100%;height:auto}
+.md-body .md-imgoff{display:inline-block;border:1px dashed var(--line-strong);border-radius:6px;padding:4px 10px;color:var(--muted);font-size:.875rem}
+.md-body mark{background:var(--warn-bg);color:inherit}
+.md-empty{color:var(--muted)}
+/* Editor */
+.md-acts{margin-left:auto}
+.md-info.md-dirty{color:var(--warn-ink)}
+.md-page.editing{padding:0;overflow:visible}
+.md-edit{display:grid;grid-template-columns:1fr 1fr;min-height:70vh}
+.md-edcol,.md-prevcol{display:flex;flex-direction:column;min-width:0}
+.md-edcol{border-right:1px solid var(--line)}
+.md-tools{display:flex;flex-wrap:wrap;gap:4px;padding:8px;border-bottom:1px solid var(--line)}
+.md-tools button{font:600 .875rem var(--font-ui);min-width:40px;min-height:40px;padding:0 8px;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--ink);cursor:pointer}
+.md-tools button:hover{background:var(--tint);border-color:var(--line)}
+.md-tools button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.md-ta{flex:1;min-height:60vh;width:100%;box-sizing:border-box;resize:vertical;border:0;padding:14px 16px;background:transparent;color:var(--ink);font:.9375rem/1.6 var(--font-mono);tab-size:4}
+.md-ta:focus{outline:none;box-shadow:inset 0 0 0 2px var(--accent)}
+.md-prevlbl{font:600 .75rem var(--font-ui);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:12px 16px;border-bottom:1px solid var(--line)}
+.md-prev{margin:0;padding:16px 20px;max-width:none;overflow:auto;max-height:80vh;font-size:1rem}
+@media(max-width:800px){.md-edit{grid-template-columns:1fr}.md-edcol{border-right:0;border-bottom:1px solid var(--line)}.md-ta{min-height:45vh}.md-prev{max-height:none}.md-acts{margin-left:0}}
+/* Convertir a MP4 */
+.vc-status{margin:0 0 10px;color:var(--muted)}
+.vc-status.alert{color:inherit}
+.vc-bar{display:block;width:100%;height:10px;margin:0 0 14px;accent-color:var(--accent)}
+.vc-h{font:600 .9375rem/1.3 var(--font-ui);margin:14px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.vc-info{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.vc-info dt{color:var(--muted)}
+.vc-info dd{margin:0;overflow-wrap:anywhere}
+@media(max-width:480px){.vc-info{grid-template-columns:1fr;gap:0}.vc-info dt{margin-top:8px;font-size:.875rem}}
 </style>
 </head>
 <body>
@@ -517,7 +600,7 @@ body.has-files:not(.is-working) .sh-act small{font-size:.8125rem;line-height:1.3
     <p class="lede">Suelta tus archivos una sola vez. La página detecta qué son y te ofrece solo lo que sirve para ellos: ver y borrar metadatos, herramientas PDF, calidad y comparación, limpieza en lote.</p>
     <p class="privacy">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-      <span>Todo ocurre en este navegador. La página tiene bloqueada cualquier conexión a internet, así que tus archivos no salen de tu equipo. Nada se guarda: al cerrar o recargar la pestaña, todo desaparece.</span>
+      <span>Todo ocurre en este navegador. La página solo puede pedir sus propios archivos (ningún otro sitio de internet), así que tus archivos no salen de tu equipo. Nada se guarda: al cerrar o recargar la pestaña, todo desaparece.</span>
     </p>
   </header>
 
@@ -674,7 +757,7 @@ body.has-files:not(.is-working) .sh-act small{font-size:.8125rem;line-height:1.3
     <div class="tools-nav" id="tnav" role="group" aria-label="Herramienta"></div>
     <div id="tmsg" role="status" aria-live="polite"></div>
     <div id="tbody"></div>
-    <footer class="foot">Todo se procesa en tu navegador y la página no puede conectarse a internet. Los archivos originales no se modifican: siempre se descarga una copia.</footer>
+    <footer class="foot">Todo se procesa en tu navegador y la página solo puede pedir sus propios archivos, nunca conectarse a otros sitios. Los archivos originales no se modifican: siempre se descarga una copia.</footer>
   </section>
 </div>
 
@@ -4406,6 +4489,56 @@ function pdfExtraFindings(x) {
   if (x.layers) F.push({ level: 'info', title: 'Tiene capas (contenido opcional)', text: 'Pueden existir capas ocultas con contenido que no se ve al abrirlo.' });
   return F;
 }
+/* ---- XMP propiedad por propiedad ----
+   Se lee el XML del bloque XMP del documento y se lista cada propiedad (hijos y atributos de rdf:Description).
+   Los ids son estables (espacio de nombres + nombre) para poder quitar exactamente esas al guardar. */
+const RDF_NS = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
+const XMP_NAMES = {
+  'dc:title': 'Título', 'dc:creator': 'Autor', 'dc:description': 'Descripción', 'dc:subject': 'Palabras clave', 'dc:rights': 'Derechos',
+  'dc:format': 'Formato', 'dc:publisher': 'Editor', 'dc:contributor': 'Colaboradores', 'dc:date': 'Fecha', 'dc:language': 'Idioma',
+  'xmp:CreateDate': 'Fecha de creación', 'xmp:ModifyDate': 'Fecha de modificación', 'xmp:MetadataDate': 'Fecha de los metadatos',
+  'xmp:CreatorTool': 'Programa que lo creó', 'xmp:Label': 'Etiqueta', 'xmp:Rating': 'Valoración',
+  'pdf:Producer': 'Generador del PDF', 'pdf:Keywords': 'Palabras clave (PDF)', 'pdf:PDFVersion': 'Versión de PDF', 'pdf:Trapped': 'Reventado (Trapped)',
+  'xmpMM:DocumentID': 'Identificador del documento', 'xmpMM:InstanceID': 'Identificador de esta versión', 'xmpMM:OriginalDocumentID': 'Identificador del original',
+  'xmpMM:DerivedFrom': 'Derivado de', 'xmpMM:History': 'Historial de ediciones', 'xmpMM:VersionID': 'Versión', 'xmpMM:RenditionClass': 'Tipo de copia',
+  'pdfaid:part': 'PDF/A (parte)', 'pdfaid:conformance': 'PDF/A (nivel)', 'pdfuaid:part': 'PDF/UA (accesible)',
+  'photoshop:AuthorsPosition': 'Cargo del autor', 'xmpRights:Marked': 'Con derechos', 'xmpRights:WebStatement': 'Aviso de derechos (web)',
+};
+function xmpParse(text) {
+  if (!text || typeof DOMParser === 'undefined') return null;
+  const doc = new DOMParser().parseFromString(text.replace(/^\uFEFF/, ''), 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) return null;
+  return doc;
+}
+function xmpValue(node) {
+  if (node.nodeType === 2) return node.value;
+  const lis = node.getElementsByTagNameNS(RDF_NS, 'li');
+  if (lis.length) return [...lis].map(li => li.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' · ');
+  const res = node.getAttributeNS && node.getAttributeNS(RDF_NS, 'resource');
+  return res || node.textContent.replace(/\s+/g, ' ').trim();
+}
+function xmpProps(doc) {
+  const out = [], seen = {};
+  for (const d of doc.getElementsByTagNameNS(RDF_NS, 'Description')) {
+    const nodes = [...d.attributes].filter(a => a.namespaceURI && a.namespaceURI !== RDF_NS && a.namespaceURI !== 'http://www.w3.org/2000/xmlns/' && a.prefix !== 'xml')
+      .concat([...d.children]);
+    for (const n of nodes) {
+      const key = (n.namespaceURI || '') + '|' + (n.localName || n.nodeName);
+      seen[key] = (seen[key] || 0) + 1;
+      const name = (n.prefix ? n.prefix + ':' : '') + n.localName;
+      out.push({ id: 'xmpp:' + key + (seen[key] > 1 ? '#' + seen[key] : ''), name, label: XMP_NAMES[name] || name, value: xmpValue(n), node: n });
+    }
+  }
+  return out;
+}
+function pdfXmpText(pdf) {
+  const ms = pdf.catalog.lookup(META);
+  if (!(ms instanceof PDFStream)) return '';
+  try { return TD.decode(decodePDFRawStream(ms).decode()); } catch (e) { try { return TD.decode(ms.getContents()); } catch (e2) { return ''; } }
+}
+const PDF_EXTRA_GROUP = 'Campos adicionales';
+const PDF_KEY_OK = /^[A-Za-z0-9_\-. ]{1,64}$/;
+
 async function pdfRead(u8, _zip, opts = {}) {
   const { pdf, encrypted } = await loadPdf(u8, opts.password);
   if (!pdf.catalog || !pdf.catalog.lookup) throw new Error('No pude abrir este PDF; puede estar dañado.');
@@ -4424,19 +4557,20 @@ async function pdfRead(u8, _zip, opts = {}) {
     const name = k.decodeText();
     if (std.has(name)) continue;
     const val = pdf.context.lookup(v);
-    toggles.push({ id: 'extra:' + name, label: `Quitar el campo adicional «${name}»`, detail: trunc(pdfStr(val) || String(val), 160) });
+    /* campos de texto: se editan como los demás (vaciar = quitar). Los raros (no texto) solo se pueden quitar. */
+    if (val instanceof PDFString || val instanceof PDFHexString) fields.push({ id: 'x:' + name, key: name, label: name, group: PDF_EXTRA_GROUP, extra: true, value: pdfStr(val) });
+    else toggles.push({ id: 'extra:' + name, label: `Quitar el campo adicional «${name}»`, detail: trunc(pdfStr(val) || String(val), 160) });
   }
   let xmpCount = 0;
   for (const [, obj] of pdf.context.enumerateIndirectObjects()) { const d = dictOf(obj); if (d && d.has(META)) xmpCount++; }
-  let xmp = '';
-  const ms = pdf.catalog.lookup(META);
-  if (ms instanceof PDFStream) {
-    try { xmp = TD.decode(decodePDFRawStream(ms).decode()); } catch (e) { try { xmp = TD.decode(ms.getContents()); } catch (e2) { /* ilegible */ } }
-  }
+  const xmp = pdfXmpText(pdf);
   let autoToggle = null;
   if (xmpCount) {
-    toggles.push({ id: 'xmp', label: 'Quitar los bloques XMP', viewDetail: 'Segunda copia de los metadatos (autor, título, fechas, programa) en formato XMP. El texto completo está más abajo.', detail: 'Es una segunda copia de los metadatos (autor, título, fechas, programa). Si la dejas, otros lectores pueden seguir mostrando los valores antiguos; por eso se marca sola cuando editas un campo. Quitarla deshace la conformidad PDF/A, si el archivo la tuviera.' });
+    toggles.push({ id: 'xmp', label: 'Quitar los bloques XMP', viewDetail: 'Segunda copia de los metadatos (autor, título, fechas, programa) en formato XMP. Abajo tienes cada propiedad y el texto completo.', detail: 'Es una segunda copia de los metadatos (autor, título, fechas, programa). Si la dejas, otros lectores pueden seguir mostrando los valores antiguos; por eso se marca sola cuando editas un campo. Quitarla deshace la conformidad PDF/A, si el archivo la tuviera.' });
     autoToggle = 'xmp';
+    const doc = xmpParse(xmp);
+    if (doc) for (const p of xmpProps(doc))
+      toggles.push({ id: p.id, sub: 'xmp', xmpName: p.name, label: p.label + (p.label !== p.name ? ' (' + p.name + ')' : ''), detail: p.value || '(vacío)' });
     if (xmp) infoBlocks.push({ title: 'Metadatos XMP (texto)', pre: xmp });
   }
   const px = pdfExtras(pdf);
@@ -4462,6 +4596,23 @@ async function pdfWrite(u8, model, ch, tg, protect) {
     if (v === '') info.delete(key);
     else if (f.type === 'date') info.set(key, PDFString.fromDate(new Date(v + 'Z')));
     else info.set(key, PDFHexString.fromText(v));
+  }
+  for (const [id, v] of Object.entries(ch)) {          // campos adicionales (existentes o nuevos)
+    if (!id.startsWith('x:')) continue;
+    const name = id.slice(2);
+    if (!PDF_KEY_OK.test(name)) continue;
+    for (const [pk] of info.entries()) if (pk.decodeText() === name) info.delete(pk);
+    if (v !== '') info.set(PDFName.of(name), PDFHexString.fromText(v));
+  }
+  const subs = Object.keys(tg).filter(k => k.startsWith('xmpp:'));
+  if (subs.length && !tg.xmp) {                         // quitar solo algunas propiedades del XMP
+    const ms = pdf.catalog.lookup(META), doc = xmpParse(pdfXmpText(pdf));
+    if (ms instanceof PDFStream && doc) {
+      for (const p of xmpProps(doc)) if (tg[p.id]) { if (p.node.nodeType === 2) p.node.ownerElement.removeAttributeNode(p.node); else p.node.remove(); }
+      const xml = new XMLSerializer().serializeToString(doc);
+      const st = pdf.context.stream(new TextEncoder().encode(xml), { Type: 'Metadata', Subtype: 'XML' });
+      pdf.catalog.set(META, pdf.context.register(st));
+    }
   }
   for (const k of Object.keys(tg)) {
     if (!k.startsWith('extra:')) continue;
@@ -5399,6 +5550,7 @@ const VIEW_NAMES = {
 function viewName(t) {
   if (/^(custom|ud):/.test(t.id)) return 'Propiedad personalizada «' + t.id.replace(/^[a-z]+:/, '') + '»';
   if (t.id.startsWith('extra:')) return 'Campo adicional «' + t.id.slice(6) + '»';
+  if (t.sub === 'xmp') return 'Propiedad XMP «' + t.xmpName + '»';
   return VIEW_NAMES[t.id] || t.label;
 }
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -5424,11 +5576,15 @@ function renderView(m) {
     box.append(h('section', { class: 'group' }, h('h2', {}, g),
       h('dl', { class: 'grid' }, m.fields.filter(f => f.group === g).map(f =>
         viewItem(f.label, f.type === 'date' ? fmtDate(f.value) : f.value, f.long, f.type === 'date' ? f.help : null)))));
-  const hidden = m.toggles.filter(t => t.id !== 'exifAll');
+  const hidden = m.toggles.filter(t => t.id !== 'exifAll' && !t.sub);
+  const xp = m.toggles.filter(t => t.sub === 'xmp');
   box.append(h('section', { class: 'group' }, h('h2', {}, 'Datos ocultos'),
     hidden.length
       ? h('dl', { class: 'grid' }, hidden.map(t => viewItem(viewName(t), t.viewDetail || t.detail || 'Presente', true)))
       : h('p', { class: 'empty-note' }, 'No se encontraron datos ocultos adicionales.')));
+  if (xp.length) box.append(h('section', { class: 'group' }, h('h2', {}, 'Propiedades del XMP (' + xp.length + ')'),
+    h('p', { class: 'help' }, 'Cada dato que guarda el bloque XMP. Con «Editar» puedes quitarlos uno a uno.'),
+    h('dl', { class: 'grid' }, xp.map(t => viewItem(t.label, t.detail, true)))));
 }
 
 /* ---------- formulario de edición ---------- */
@@ -5470,14 +5626,48 @@ function protectFieldset() {
       h('small', {}, 'El PDF que descargues pedirá esta contraseña para abrirse. Si la pierdes, nadie —ni esta página— podrá volver a abrir esa copia.'))),
     wrap);
 }
+function addFieldRow(m, grid) {
+  const inp = h('input', { type: 'text', id: 'newfield', placeholder: 'Nombre del campo (p. ej. Departamento)', maxLength: 64, autocomplete: 'off', spellcheck: false });
+  const msg = h('p', { class: 'help', role: 'status' });
+  const add = () => {
+    const name = inp.value.trim().replace(/\s+/g, ' ');
+    const taken = new Set(PDF_INFO.map(f => f.key.toLowerCase()).concat(m.fields.filter(f => f.extra).map(f => f.key.toLowerCase())));
+    if (!name) { msg.textContent = 'Escribe un nombre para el campo.'; inp.focus(); return; }
+    if (!PDF_KEY_OK.test(name)) { msg.textContent = 'Usa solo letras sin tilde, números, espacios, guiones, puntos o «_» (máximo 64).'; inp.focus(); return; }
+    if (taken.has(name.toLowerCase())) { msg.textContent = 'Ya existe un campo con ese nombre.'; inp.focus(); return; }
+    const f = { id: 'x:' + name, key: name, label: name, group: PDF_EXTRA_GROUP, extra: true, added: true, value: '' };
+    m.fields.push(f); grid.append(fieldNode(f)); inp.value = ''; msg.textContent = 'Campo «' + name + '» añadido: escribe su valor.';
+    fieldEls[f.id].focus();
+  };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+  return h('div', { class: 'addfield' }, h('label', { for: 'newfield' }, 'Añadir un campo nuevo'),
+    h('div', { class: 'addrow' }, inp, h('button', { type: 'button', class: 'btn', onclick: add }, 'Añadir campo')), msg,
+    h('p', { class: 'help' }, 'Para quitar un campo, déjalo vacío.'));
+}
 function renderEdit(m) {
   form.replaceChildren();
+  const pdf = m.kind === 'Documento PDF';
+  m.fields = m.fields.filter(f => !f.added || f.value);                 // los añadidos y no guardados se descartan al volver a dibujar
   const order = [];
   for (const f of m.fields) if (!order.includes(f.group)) order.push(f.group);
-  for (const g of order)
-    form.append(h('fieldset', { class: 'group' }, h('legend', {}, g), h('div', { class: 'grid' }, m.fields.filter(f => f.group === g).map(fieldNode))));
+  if (pdf && !order.includes(PDF_EXTRA_GROUP)) order.push(PDF_EXTRA_GROUP);
+  for (const g of order) {
+    const grid = h('div', { class: 'grid' }, m.fields.filter(f => f.group === g).map(fieldNode));
+    form.append(h('fieldset', { class: 'group' }, h('legend', {}, g),
+      pdf && g === PDF_EXTRA_GROUP ? h('p', { class: 'help' }, 'Campos propios del documento, fuera de los estándar. Puedes cambiarlos, vaciarlos para quitarlos o crear otros.') : null,
+      grid, pdf && g === PDF_EXTRA_GROUP ? addFieldRow(m, grid) : null));
+  }
+  const main = m.toggles.filter(t => !t.sub), xp = m.toggles.filter(t => t.sub === 'xmp');
+  const checks = main.map(t => {
+    const node = toggleNode(t);
+    if (t.id !== 'xmp' || !xp.length) return node;
+    const box = h('div', { class: 'checks subchecks' }, xp.map(toggleNode));
+    const det = h('details', { class: 'xmpprops' }, h('summary', {}, 'O quitar solo algunas propiedades del XMP (' + xp.length + ')'), box);
+    toggleEls.xmp.addEventListener('change', () => { for (const s of xp) { toggleEls[s.id].disabled = toggleEls.xmp.checked; } det.classList.toggle('off', toggleEls.xmp.checked); });
+    return [node, det];
+  }).flat();
   form.append(h('fieldset', { class: 'group' }, h('legend', {}, 'Datos ocultos que puedes quitar'),
-    m.toggles.length ? h('div', { class: 'checks' }, m.toggles.map(toggleNode)) : h('p', { class: 'empty-note' }, 'No hay datos ocultos adicionales que quitar.')));
+    m.toggles.length ? h('div', { class: 'checks' }, checks) : h('p', { class: 'empty-note' }, 'No hay datos ocultos adicionales que quitar.')));
   if (m.kind === 'Documento PDF') form.append(protectFieldset());
 }
 
@@ -5604,7 +5794,7 @@ function collect() {
       changes[f.id] = cleanText(raw).trim();
     }
   }
-  for (const t of S.model.toggles) if (toggleEls[t.id] && toggleEls[t.id].checked) toggles[t.id] = true;
+  for (const t of S.model.toggles) if (toggleEls[t.id] && toggleEls[t.id].checked && !toggleEls[t.id].disabled) toggles[t.id] = true;
   return { changes, toggles, errors };
 }
 function collectProtect() {
@@ -5668,7 +5858,7 @@ async function runPreview() {
 }
 
 form.addEventListener('input', e => {
-  if (S && S.model.autoToggle && !S.autoDone && e.target.closest('.field')) {
+  if (S && S.model.autoToggle && !S.autoDone && e.target.closest('.field') && !e.target.closest('.addfield')) {
     const cb = toggleEls[S.model.autoToggle];
     if (cb) { cb.checked = true; S.autoDone = true; }
   }
@@ -5693,6 +5883,7 @@ $('#cancel').addEventListener('click', () => {
 $('#wipe').addEventListener('click', () => {
   for (const f of S.model.fields) fieldEls[f.id].value = '';
   for (const t of S.model.toggles) { toggleEls[t.id].checked = true; for (const id of t.disables || []) if (fieldEls[id]) fieldEls[id].disabled = true; }
+  if (toggleEls.xmp) toggleEls.xmp.dispatchEvent(new Event('change'));
   S.autoDone = true;
   refresh();
   statusEl.textContent += ' · Ojo: un archivo sin ningún dato también se nota; revisa los «Rastros de origen» abajo.';
@@ -6362,6 +6553,20 @@ function toolEdit(box) {
   }
   let tick = 0; view.addEventListener('scroll', () => { if (!tick) tick = requestAnimationFrame(() => { tick = 0; refresh(); }); }, { passive: true });
   view.addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); } }, { passive: false });
+  /* clic derecho (o botón central) mantenido + arrastrar = mover el documento hacia donde quieras */
+  let pan = null;
+  view.addEventListener('pointerdown', e => {
+    if ((e.button !== 2 && e.button !== 1) || e.pointerType !== 'mouse' || e.target.closest('textarea')) return;
+    e.preventDefault(); pan = { x: e.clientX, y: e.clientY, l: view.scrollLeft, t: view.scrollTop, moved: false }; view.setPointerCapture(e.pointerId); view.classList.add('panning');
+  });
+  view.addEventListener('pointermove', e => {
+    if (!pan) return; const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) pan.moved = true;
+    view.scrollLeft = pan.l - dx; view.scrollTop = pan.t - dy;
+  });
+  const endPan = () => { if (!pan) return; view.classList.remove('panning'); const m = pan.moved; pan = null; if (m) view._noMenu = Date.now(); };
+  view.addEventListener('pointerup', endPan); view.addEventListener('pointercancel', endPan);
+  view.addEventListener('contextmenu', e => { if (pan || (view._noMenu && Date.now() - view._noMenu < 400)) e.preventDefault(); });
   if (globalThis.ResizeObserver) new ResizeObserver(() => { if (pages.length && Math.abs(view.clientWidth - lastW) > 4) layoutAll(); }).observe(view);
 
   dlBtn.onclick = guard(dlBtn, async () => {
@@ -7121,53 +7326,77 @@ window.Visor = (() => {
   };
   const size = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(2) + ' GB';
   const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
-  const IC = { metadata: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6', tools: 'M12 3 3 8l9 5 9-5zM3 13l9 5 9-5', quality: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6', batch: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4', hash: 'M4 9h16M4 15h16M10 3 8 21M16 3l-2 18' };
+  const IC = { metadata: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6', tools: 'M12 3 3 8l9 5 9-5zM3 13l9 5 9-5', quality: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6', batch: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4', hash: 'M4 9h16M4 15h16M10 3 8 21M16 3l-2 18', markdown: 'M3 6h18v12H3zM6 15V9l2.5 3L11 9v6M15 9v6M13 13l2 2 2-2' };
   const icon = id => { const i = h('i', { class: 'ico', 'aria-hidden': 'true' }); i.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + (IC[id] || 'M5 12h14M12 5l7 7-7 7') + '"/></svg>'; return i; };
-  /* «trabajando» = ya se eligió una acción: la lista de archivos se pliega y las acciones pasan a ser navegación */
+  /* Estado: «vista abierta» = la acción que se está mostrando y con qué archivos (open).
+     La selección de la bandeja es otra cosa: solo decide qué acciones se ofrecen para lo siguiente.
+     Así, marcar o desmarcar archivos nunca cierra ni cambia lo que estás viendo. */
+  let open = null;                        // { a, ids: [id…] }
+  let hostId = null, entering = false, wasWorking = false, busy = 0;
+  const H1 = $('header h1'), LEDE = $('header .lede'), HOME = { h1: H1.textContent, lede: LEDE.textContent, title: document.title };
+  const navIds = ['#m-meta', '#m-tools', '#m-qual', '#m-batch'];
+
+  /* botón «Volver» en la cabecera: cierra la vista y deja tus archivos en la bandeja */
+  const BACK = h('button', { type: 'button', class: 'sh-back', id: 'sh-back', title: 'Volver a tus archivos', 'aria-label': 'Volver a tus archivos', hidden: true, onclick: () => close() });
+  BACK.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>Volver</span>';
+  H1.before(BACK);
+
   const setCollapsed = c => { $('#shell').classList.toggle('collapsed', c); $('#sh-toggle').setAttribute('aria-expanded', String(!c)); };
+  const isActive = a => typeof a.isActive === 'function' ? !!a.isActive() : (a.render ? body.classList.contains('mode-host') && hostId === a.id : false);
   function syncWorking() {
-    const w = !!document.querySelector('#sh-actions .sh-act[aria-pressed="true"]');
+    if (open && !busy && !isActive(open.a)) open = null;     // el motor se cerró por su cuenta
+    const w = !!open;
     body.classList.toggle('is-working', w);
+    BACK.hidden = !w;
     if (w && !wasWorking) setCollapsed(true); else if (!w) setCollapsed(false);
     wasWorking = w;
   }
 
-  const H1 = $('header h1'), LEDE = $('header .lede'), HOME = { h1: H1.textContent, lede: LEDE.textContent, title: document.title };
-  const navIds = ['#m-meta', '#m-tools', '#m-qual', '#m-batch'];
-  let hostId = null, entering = false, wasWorking = false;
+  /* ¿se puede cerrar lo abierto? (cambios sin guardar). files = solo esos archivos; sin files = toda la vista */
+  function canLeave(files) {
+    if (!open || typeof open.a.confirmLeave !== 'function') return true;
+    try { return open.a.confirmLeave(files) !== false; } catch (e) { console.error(e); return true; }
+  }
 
   function setHeading(a) {
     H1.textContent = a.title || a.label;
     const l = a.lede || a.desc; if (l) LEDE.textContent = l;
     document.title = (a.title || a.label) + ' — sin conexión';
   }
-  function goHome() {
-    $('#m-meta').click();
+  /* cierra la vista abierta (sin preguntar si force) y vuelve a la bandeja, o al inicio si no hay archivos */
+  function close(force) {
+    if (!force && !canLeave()) return false;
+    open = null; hostId = null;
+    entering = true; $('#m-meta').click(); entering = false;
+    body.classList.remove('mode-host'); $('#host-body').replaceChildren(); $('#alert').replaceChildren();
     try { show('intro'); } catch (e) { /* el visor de metadatos aún no mostró nada */ }
     H1.textContent = HOME.h1; LEDE.textContent = HOME.lede; document.title = HOME.title;
+    render(); syncWorking();
+    return true;
   }
+  const goHome = () => close(true);
   /* al usar cualquier botón interno de modo, la pantalla genérica se cierra */
   navIds.forEach(s => $(s).addEventListener('click', () => { if (!entering) { body.classList.remove('mode-host'); hostId = null; } refreshActive(); }));
 
-  const isActive = a => typeof a.isActive === 'function' ? !!a.isActive() : (a.render ? body.classList.contains('mode-host') && hostId === a.id : false);
-
-  async function run(a, entries) {
+  async function run(a, entries, opts = {}) {
+    if (!opts.keep && open && !canLeave()) return;
     const files = entries.map(e => e.file);
     const ctx = { entries, workspace: V.workspace, host: $('#host-body'), shell };
+    open = { a, ids: entries.map(e => e.id) }; busy++;
     try {
       if (a.render) {
         entering = true; $('#m-meta').click(); entering = false;
         body.classList.add('mode-host'); hostId = a.id; setHeading(a);
         ctx.host.replaceChildren(); await a.render(ctx.host, files, ctx);
       } else {
-        hostId = null; await a.run(files, ctx); if (a.title) setHeading(a);
+        hostId = null; body.classList.remove('mode-host'); await a.run(files, ctx); if (a.title) setHeading(a);
       }
     } catch (e) {
       console.error('[Visor] acción', a.id, e);
-      const al = $('#alert'); body.classList.remove('mode-host');
+      const al = $('#alert'); body.classList.remove('mode-host'); open = null;
       al.replaceChildren(h('p', { class: 'alert err', text: 'No pude abrir «' + a.label + '»: ' + (e.message || e) }));
-    }
-    refreshActive();
+    } finally { busy--; }
+    render(); refreshActive();
   }
 
   /* un archivo suelto se abre solo; con varios, la persona elige qué hacer */
@@ -7177,11 +7406,29 @@ window.Visor = (() => {
     if (es.length === 1) {
       const ok = V.actions.forSelection(es).filter(a => a.auto !== false);
       const a = ok.find(isActive) || ok[0];
-      if (a) await run(a, es);
+      if (a && (!open || canLeave())) await run(a, es, { keep: true });
     } else { const s = $('#shell'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' }); }
   }
-  const shell = { ingest, run, goHome, pick: (a, es) => run(a, es || V.workspace.selected()) };
+  const shell = { ingest, run, goHome, close, pick: (a, es) => run(a, es || V.workspace.selected()) };
   V.shell = shell;
+
+  /* si quitas de la bandeja archivos que están abiertos, la vista se ajusta (o se cierra) */
+  function syncOpen() {
+    if (!open) return;
+    const all = V.workspace.entries, left = all.filter(e => open.ids.includes(e.id));
+    if (left.length === open.ids.length) return;
+    if (!all.length || !left.length) { resetEngines(); close(true); return; }
+    const a = open.a;
+    if (typeof a.update === 'function') { open.ids = left.map(e => e.id); a.update(left.map(e => e.file), left); }
+    else if (a.accepts(left)) run(a, left, { keep: true });
+    else close(true);
+  }
+  function resetEngines() { try { window.__batch.set([]); window.__tools.set([]); window.__qual.clear(); } catch (e) { console.error(e); } }
+  function removeEntry(e) {
+    if (open && open.ids.includes(e.id) && !canLeave([e.file])) return;
+    V.workspace.remove(e.id);
+    if (!V.workspace.selected().length && V.workspace.entries.length) V.workspace.selectAll();   // que nunca quede todo desmarcado sin motivo
+  }
 
   /* ---- dibujo ---- */
   function render() {
@@ -7189,43 +7436,46 @@ window.Visor = (() => {
     body.classList.toggle('has-files', es.length > 0);
     $('#shell').hidden = !es.length;
     $('#sh-title').textContent = es.length ? 'Tus archivos (' + es.length + ')' : 'Tus archivos';
-    $('#sh-all').hidden = es.length < 2 || sel.length === es.length;
+    const allOn = es.length > 0 && sel.length === es.length;
+    const sa = $('#sh-all'); sa.hidden = es.length < 2; sa.textContent = allOn ? 'Desmarcar todos' : 'Marcar todos';
     $('#sh-files').replaceChildren(...es.map(e => {
-      const on = V.workspace.isSelected(e.id);
-      return h('li', { class: 'sh-file' + (on ? ' on' : '') },
-        h('input', { type: 'checkbox', checked: on, 'aria-label': 'Seleccionar ' + e.name, onchange: () => V.workspace.toggle(e.id) }),
-        h('button', { type: 'button', class: 'nm', title: 'Usar solo este archivo', text: e.name, onclick: () => V.workspace.select([e.id]) }),
-        h('span', { class: 'meta' }, h('span', { class: 'kd', text: V.kinds.label(e.kind) }), h('span', { class: 'sz', text: size(e.size) })),
-        h('button', { type: 'button', class: 'x', 'aria-label': 'Quitar ' + e.name + ' de la lista', title: 'Quitar de la lista', onclick: () => V.workspace.remove(e.id) }, '✕'));
+      const on = V.workspace.isSelected(e.id), shown = !!open && open.ids.includes(e.id);
+      return h('li', { class: 'sh-file' + (on ? ' on' : '') + (shown ? ' shown' : '') },
+        h('input', { type: 'checkbox', checked: on, 'aria-label': 'Marcar ' + e.name, onchange: () => V.workspace.toggle(e.id) }),
+        h('button', { type: 'button', class: 'nm', title: on ? 'Desmarcar' : 'Marcar', text: e.name, onclick: () => V.workspace.toggle(e.id) }),
+        h('span', { class: 'meta' }, h('span', { class: 'kd', text: V.kinds.label(e.kind) }), h('span', { class: 'sz', text: size(e.size) }), shown ? h('span', { class: 'op', text: 'abierto' }) : null),
+        h('button', { type: 'button', class: 'x', 'aria-label': 'Quitar ' + e.name + ' de la lista', title: 'Quitar de la lista', onclick: () => removeEntry(e) }, '✕'));
     }));
     const apps = sel.length ? V.actions.forSelection(sel) : [];
-    $('#sh-hint').textContent = !es.length ? '' : !sel.length ? 'Marca al menos un archivo para ver qué puedes hacer con él.'
-      : apps.length ? '¿Qué quieres hacer con ' + (sel.length === 1 ? 'este archivo' : 'estos ' + sel.length + ' archivos') + '?'
-      : 'Ninguna función aplica a esta mezcla de archivos. Marca menos archivos o de un solo tipo.';
-    $('#sh-actions').replaceChildren(...apps.map(a => h('button', { type: 'button', class: 'sh-act', 'data-id': a.id, 'aria-pressed': String(isActive(a)), onclick: () => run(a, V.workspace.selected()) },
+    $('#sh-hint').textContent = !es.length ? '' : !sel.length ? 'Marca uno o más archivos para ver qué puedes hacer con ellos.'
+      : apps.length ? (open ? 'Con lo marcado puedes:' : '¿Qué quieres hacer con ' + (sel.length === 1 ? 'este archivo' : 'estos ' + sel.length + ' archivos') + '?')
+      : 'Ninguna función sirve para esta mezcla de archivos. Marca menos, o de un solo tipo.';
+    $('#sh-actions').replaceChildren(...apps.map(a => h('button', { type: 'button', class: 'sh-act', 'data-id': a.id, 'aria-pressed': String(isOpen(a, sel)), onclick: () => run(a, V.workspace.selected()) },
       icon(a.id), h('div', { class: 'tx' }, h('b', { text: a.label }), a.desc ? h('small', { text: a.desc }) : null), h('i', { class: 'go', 'aria-hidden': 'true' }))));
-    const ss = $('#sh-sum'); if (ss) ss.textContent = sel.length ? sel[0].name + (sel.length > 1 ? ' y ' + (sel.length - 1) + ' más' : '') : '';
+    const ss = $('#sh-sum'); if (ss) ss.textContent = open ? plural(open.ids.length, 'archivo abierto', 'archivos abiertos') + ' · ' + plural(sel.length, 'marcado', 'marcados') : sel.length ? sel[0].name + (sel.length > 1 ? ' y ' + (sel.length - 1) + ' más' : '') : '';
   }
+  /* una tarjeta se resalta solo si es la vista abierta y con los mismos archivos que están marcados */
+  const isOpen = (a, sel) => !!open && open.a.id === a.id && isActive(a) && sel.length === open.ids.length && sel.every(e => open.ids.includes(e.id));
   function refreshActive() {
-    document.querySelectorAll('#sh-actions .sh-act').forEach(b => { const a = V.actions.get(b.dataset.id); b.setAttribute('aria-pressed', String(!!a && isActive(a))); });
+    const sel = V.workspace.selected();
+    document.querySelectorAll('#sh-actions .sh-act').forEach(b => { const a = V.actions.get(b.dataset.id); b.setAttribute('aria-pressed', String(!!a && isOpen(a, sel))); });
     syncWorking();
   }
   function renderCaps() {
     $('#caps').replaceChildren(...V.actions.list().map(a => h('li', null, h('b', { text: a.label }), a.desc ? h('span', { text: a.desc }) : null)));
   }
-  V.on('change', () => { render(); syncWorking(); }); V.on('actions', () => { renderCaps(); render(); syncWorking(); });
+  V.on('change', () => { syncOpen(); render(); refreshActive(); }); V.on('actions', () => { renderCaps(); render(); syncWorking(); });
   $('#sh-toggle').addEventListener('click', () => setCollapsed(!$('#shell').classList.contains('collapsed')));
   new MutationObserver(refreshActive).observe(body, { attributes: true, attributeFilter: ['class'] });
   const work = $('#work'); if (work) new MutationObserver(refreshActive).observe(work, { attributes: true, attributeFilter: ['hidden'] });
 
   /* ---- botones del shell ---- */
   $('#sh-add').addEventListener('click', () => $('#file').click());
-  $('#sh-all').addEventListener('click', () => V.workspace.selectAll());
+  $('#sh-all').addEventListener('click', () => { const es = V.workspace.entries; if (V.workspace.selected().length === es.length) V.workspace.select([]); else V.workspace.selectAll(); });
   $('#sh-clear').addEventListener('click', () => {
-    if (typeof confirmDiscard === 'function' && !confirmDiscard()) return;
-    V.workspace.clear();
-    try { window.__batch.set([]); window.__tools.set([]); window.__qual.clear(); } catch (e) { console.error(e); }
-    goHome(); render();
+    if (!canLeave()) return;
+    open = null;   // ya se preguntó: no volver a preguntar al cerrar
+    V.workspace.clear(); resetEngines(); close(true);
   });
 
   /* ---- aviso visual al arrastrar archivos sobre la página ---- */
@@ -7269,8 +7519,8 @@ Visor.actions.register({
     (Visor.is(es[0], 'image') && /^(jpe?g|png|webp|gif)$/.test(Visor.ext(es[0].name))) ||
     (Visor.is(es[0], 'video') && /^(mp4|m4v|mov)$/.test(Visor.ext(es[0].name)))),
   isActive: () => !/\bmode-(tools|quality|batch|host)\b/.test(document.body.className) && !document.querySelector('#work').hidden,
+  confirmLeave: () => typeof confirmDiscard !== 'function' || confirmDiscard(),   // cambios sin descargar
   run([file]) {
-    if (typeof confirmDiscard === 'function' && !confirmDiscard()) return;
     document.querySelector('#m-meta').click();
     return openFile(file);
   },
@@ -7332,7 +7582,7 @@ Visor.actions.register({
 Visor.actions.register({
   id: 'batch', order: 40,
   label: 'Limpiar en lote', desc: 'Quita los metadatos de todos los marcados y los baja en un ZIP.',
-  accepts: es => es.length > 0 && es.every(e => e.kind !== 'other'),
+  accepts: es => es.length > 0 && es.every(e => e.kind !== 'other' && e.kind !== 'markdown'),
   isActive: () => document.body.classList.contains('mode-batch'),
   run(files) {
     document.querySelector('#m-batch').click();
@@ -7368,6 +7618,617 @@ Visor.actions.register({
     }
   },
 });
+</script>
+<script>/* Acción: leer archivos Markdown (.md) con formato. Todo local: el texto se escapa
+   y solo se generan etiquetas seguras; las imágenes externas no se cargan (la página no se conecta). */
+(() => {
+  'use strict';
+  Visor.kinds.register({ id: 'markdown', label: 'Markdown', order: 60,
+    test: f => f.type === 'text/markdown' || /^(md|markdown|mdown|mkd|mkdn|mdwn)$/.test(Visor.ext(f.name)) });
+
+  /* ---------- lectura: detecta UTF-8 / UTF-16 y, si no, Windows-1252 (tildes y eñes bien) ---------- */
+  async function readText(file) {
+    const b = new Uint8Array(await file.arrayBuffer());
+    if (b[0] === 0xFF && b[1] === 0xFE) return { text: new TextDecoder('utf-16le').decode(b.subarray(2)), enc: 'UTF-16' };
+    if (b[0] === 0xFE && b[1] === 0xFF) return { text: new TextDecoder('utf-16be').decode(b.subarray(2)), enc: 'UTF-16' };
+    try { return { text: new TextDecoder('utf-8', { fatal: true }).decode(b), enc: 'UTF-8' }; }
+    catch (e) { return { text: new TextDecoder('windows-1252').decode(b), enc: 'Windows-1252' }; }
+  }
+
+  /* ---------- utilidades ---------- */
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const slug = s => 'md-' + (s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/<[^>]*>/g, '').replace(/&[a-z#0-9]+;/g, '').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-') || 'seccion');
+  function urlKind(u) {
+    const s = u.replace(/[\u0000-\u0020]/g, '');
+    if (/^#/.test(s)) return 'anchor';
+    if (/^(https?:|mailto:)/i.test(s)) return 'web';
+    if (/^data:image\/(png|jpe?g|gif|webp);base64,/i.test(s)) return 'data';
+    if (/^[a-z][a-z0-9+.-]*:/i.test(s)) return 'bad';
+    return 'relative';
+  }
+
+  /* ---------- en línea ---------- */
+  function inline(src) {
+    const hold = [];
+    const put = html => '\u0000' + (hold.push(html) - 1) + '\u0000';
+    let s = src;
+    s = s.replace(/\\([\\`*_{}\[\]()#+\-.!|~<>])/g, (m, c) => put(esc(c)));                 // escapes con barra
+    s = s.replace(/(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/g, (m, t, c) => put('<code>' + esc(c.replace(/^ (.+) $/, '$1')) + '</code>'));
+    s = s.replace(/<!--[\s\S]*?-->/g, '');                                                       // comentarios HTML
+    s = s.replace(/<((?:https?:\/\/|mailto:)[^\s>]+)>/gi, (m, u) => put(link(u, esc(u))));
+    s = s.replace(/!\[([^\]]*)\]\(\s*<?((?:[^\s()<>]|\([^\s()]*\))+)>?(?:\s+["'(]([^"')]*)["')])?\s*\)/g, (m, alt, u, t) => put(image(alt, u, t)));
+    s = s.replace(/\[((?:[^\[\]]|\[[^\]]*\])*)\]\(\s*<?((?:[^\s()<>]|\([^\s()]*\))*)>?(?:\s+["'(]([^"')]*)["')])?\s*\)/g, (m, txt, u, t) => put(link(u, inline(txt), t)));
+    s = s.replace(/\bhttps?:\/\/[^\s<>\u0000]*[^\s<>\u0000.,;:!?)\]'"*_]/g, u => put(link(u, esc(u))));
+    s = s.replace(/<br\s*\/?>/gi, () => put('<br>'));
+    s = esc(s);
+    s = s.replace(/(\*\*|__)(?=\S)([\s\S]*?\S)\1/g, '<strong>$2</strong>');
+    s = s.replace(/\*(?=[^\s*])([^*]*?[^\s*])\*/g, '<em>$1</em>').replace(/\*(?=[^\s*])([^*])\*/g, '<em>$1</em>');
+    s = s.replace(/(^|[^\w])_(?=\S)([^_]*?\S)_(?!\w)/g, '$1<em>$2</em>');
+    s = s.replace(/~~(?=\S)([\s\S]*?\S)~~/g, '<del>$1</del>');
+    s = s.replace(/==(?=\S)([^=]*?\S)==/g, '<mark>$1</mark>');
+    s = s.replace(/( {2,}|\\)\n/g, '<br>\n');
+    for (let i = 0; i < 3 && /\u0000\d+\u0000/.test(s); i++) s = s.replace(/\u0000(\d+)\u0000/g, (m, i) => hold[+i]);
+    return s;
+  }
+  function link(u, html, title) {
+    const k = urlKind(u), t = title ? ' title="' + esc(title) + '"' : '';
+    if (k === 'web') return '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"' + t + '>' + html + '</a>';
+    if (k === 'anchor') return '<a href="' + esc(u) + '" data-anchor' + t + '>' + html + '</a>';
+    return '<span class="md-deadlink" title="' + esc('Enlace a «' + u + '» (no disponible aquí)') + '">' + html + '</span>';
+  }
+  function image(alt, u, title) {
+    if (urlKind(u) === 'data') return '<img src="' + esc(u) + '" alt="' + esc(alt) + '"' + (title ? ' title="' + esc(title) + '"' : '') + '>';
+    return '<span class="md-imgoff" title="' + esc(u) + '">Imagen: ' + esc(alt || u) + ' <small>(no se carga: la página no se conecta a internet)</small></span>';
+  }
+
+  /* ---------- bloques ---------- */
+  const RX = {
+    fence: /^ {0,3}(`{3,}|~{3,})\s*([^`\s]*)[^`]*$/,
+    head: /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/,
+    hr: /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/,
+    quote: /^ {0,3}> ?/,
+    item: /^( *)([-*+]|\d{1,9}[.)])(?:[ \t]+(.*)|$)/,
+    tdelim: /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/,
+    html: /^ {0,3}<\/?(div|p|details|summary|center|span|section|article|table|img|a|h[1-6]|br|hr)\b[^>]*>\s*$/i,
+  };
+  const isBlank = l => !l.trim();
+  const startsBlock = l => RX.fence.test(l) || RX.head.test(l) || RX.hr.test(l) || RX.quote.test(l) || RX.item.test(l);
+  const cells = row => {
+    let r = row.trim(); if (r.startsWith('|')) r = r.slice(1); if (r.endsWith('|') && !r.endsWith('\\|')) r = r.slice(0, -1);
+    const out = []; let cur = '', code = false;
+    for (let i = 0; i < r.length; i++) {
+      const c = r[i];
+      if (c === '\\' && r[i + 1] === '|') { cur += '|'; i++; continue; }
+      if (c === '`') code = !code;
+      if (c === '|' && !code) { out.push(cur.trim()); cur = ''; } else cur += c;
+    }
+    out.push(cur.trim()); return out;
+  };
+
+  function blocks(lines, tight) {
+    let out = '', i = 0;
+    const para = t => tight ? inline(t) + '\n' : '<p>' + inline(t) + '</p>\n';
+    while (i < lines.length) {
+      const l = lines[i];
+      if (isBlank(l)) { i++; continue; }
+      let m;
+      if ((m = l.match(RX.fence))) {                                                   // ``` código ```
+        const f = m[1], lang = m[2], ind = l.match(/^ */)[0].length, code = []; i++;
+        while (i < lines.length && !new RegExp('^ {0,3}' + f[0] + '{' + f.length + ',}\\s*$').test(lines[i])) code.push(lines[i++].replace(new RegExp('^ {0,' + ind + '}'), ''));
+        i++;
+        out += '<pre class="md-code"' + (lang ? ' data-lang="' + esc(lang) + '"' : '') + '><code>' + esc(code.join('\n')) + '</code></pre>\n';
+        continue;
+      }
+      if ((m = l.match(RX.head))) { const t = (m[2] || '').trim(), n = m[1].length; out += '<h' + n + ' id="' + slug(t) + '">' + inline(t) + '</h' + n + '>\n'; i++; continue; }
+      if (RX.hr.test(l)) { out += '<hr>\n'; i++; continue; }
+      if (RX.quote.test(l)) {                                                           // > cita
+        const q = [];
+        while (i < lines.length && !isBlank(lines[i]) && (RX.quote.test(lines[i]) || (q.length && !startsBlock(lines[i])))) q.push(lines[i++].replace(RX.quote, ''));
+        const callout = q[0] && q[0].match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/i);
+        if (callout) { q.shift(); const lab = { NOTE: 'Nota', TIP: 'Consejo', IMPORTANT: 'Importante', WARNING: 'Atención', CAUTION: 'Cuidado' }[callout[1].toUpperCase()]; out += '<blockquote class="md-callout md-' + callout[1].toLowerCase() + '"><p class="md-callout-t">' + lab + '</p>' + blocks(q) + '</blockquote>\n'; }
+        else out += '<blockquote>' + blocks(q) + '</blockquote>\n';
+        continue;
+      }
+      if ((m = l.match(RX.item))) { const r = list(lines, i); out += r.html; i = r.end; continue; }
+      if (/^( {4}|\t)/.test(l)) {                                                       // código con sangría
+        const code = [];
+        while (i < lines.length && (/^( {4}|\t)/.test(lines[i]) || isBlank(lines[i]))) code.push(lines[i++].replace(/^( {4}|\t)/, ''));
+        while (code.length && isBlank(code[code.length - 1])) code.pop();
+        out += '<pre class="md-code"><code>' + esc(code.join('\n')) + '</code></pre>\n'; continue;
+      }
+      if (l.includes('|') && i + 1 < lines.length && RX.tdelim.test(lines[i + 1]) && lines[i + 1].includes('-')) {   // tabla
+        const head = cells(l), al = cells(lines[i + 1]).map(c => /^:-+:$/.test(c) ? 'center' : /-+:$/.test(c) ? 'right' : /^:-/.test(c) ? 'left' : '');
+        const st = j => al[j] ? ' style="text-align:' + al[j] + '"' : '';
+        let t = '<div class="md-tablewrap"><table><thead><tr>' + head.map((c, j) => '<th' + st(j) + '>' + inline(c) + '</th>').join('') + '</tr></thead><tbody>';
+        i += 2;
+        while (i < lines.length && !isBlank(lines[i]) && lines[i].includes('|')) { const r = cells(lines[i++]); t += '<tr>' + head.map((_, j) => '<td' + st(j) + '>' + inline(r[j] || '') + '</td>').join('') + '</tr>'; }
+        out += t + '</tbody></table></div>\n'; continue;
+      }
+      if (RX.html.test(l)) { i++; continue; }                                           // etiqueta HTML suelta: se omite
+      const p = [l]; i++;                                                               // párrafo
+      while (i < lines.length && !isBlank(lines[i]) && !startsBlock(lines[i]) && !(lines[i].includes('|') && lines[i + 1] && RX.tdelim.test(lines[i + 1]))) {
+        if (/^ {0,3}=+\s*$/.test(lines[i])) { out += '<h1 id="' + slug(p.join(' ')) + '">' + inline(p.join('\n')) + '</h1>\n'; p.length = 0; i++; break; }
+        p.push(lines[i++]);
+      }
+      if (p.length && i < lines.length && /^ {0,3}-+\s*$/.test(lines[i]) && !isBlank(p[p.length - 1])) { out += '<h2 id="' + slug(p.join(' ')) + '">' + inline(p.join('\n')) + '</h2>\n'; i++; continue; }
+      if (p.length) out += para(p.join('\n').replace(/^ +/gm, ''));
+    }
+    return out;
+  }
+
+  function list(lines, i) {
+    const first = lines[i].match(RX.item), base = first[1].length, ordered = /\d/.test(first[2]), start = ordered ? parseInt(first[2], 10) : 1;
+    const items = []; let loose = false, sawBlank = false;
+    while (i < lines.length) {
+      const m = lines[i].match(RX.item);
+      if (!m || m[1].length > base + 1 || /\d/.test(m[2]) !== ordered) break;
+      const content = m[1].length + m[2].length + 1, cut = Math.min(content, base + 2);
+      const body = [m[3] || '']; i++;
+      while (i < lines.length) {
+        const l = lines[i];
+        if (isBlank(l)) { body.push(''); i++; continue; }
+        const ind = l.match(/^ */)[0].length;
+        if (ind >= cut) { body.push(l.slice(Math.min(ind, content))); i++; continue; }
+        if (!isBlank(body[body.length - 1]) && !startsBlock(l)) { body.push(l.trim()); i++; continue; }   // continuación perezosa
+        break;
+      }
+      while (body.length && isBlank(body[body.length - 1])) { body.pop(); sawBlank = true; }
+      if (body.some((b, j) => isBlank(b) && j > 0 && !RX.item.test(body[j + 1] || '') && !/^\s/.test(body[j + 1] || ''))) loose = true;
+      items.push(body);
+      const nx = i < lines.length && lines[i].match(RX.item);
+      if (sawBlank && nx && nx[1].length <= base + 1 && /\d/.test(nx[2]) === ordered) loose = true;
+      sawBlank = false;
+      if (i < lines.length && !RX.item.test(lines[i])) break;
+    }
+    const tag = ordered ? 'ol' : 'ul';
+    let html = '<' + tag + (ordered && start !== 1 ? ' start="' + start + '"' : '') + '>';
+    for (const body of items) {
+      const task = body[0].match(/^\[([ xX])\]\s+(.*)$/);
+      if (task) body[0] = task[2];
+      html += '<li' + (task ? ' class="md-task"' : '') + '>' + (task ? '<input type="checkbox" disabled' + (task[1] !== ' ' ? ' checked' : '') + '> ' : '') + blocks(body, !loose) + '</li>';
+    }
+    return { html: html + '</' + tag + '>\n', end: i };
+  }
+
+  /* ---------- encabezado YAML (front matter): metadatos que el archivo lleva escondidos ---------- */
+  function splitFront(text) {
+    const m = text.match(/^---[ \t]*\n([\s\S]*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)/);
+    if (!m) return { front: null, body: text };
+    const pairs = [];
+    for (const l of m[1].split('\n')) { const p = l.match(/^([A-Za-z0-9_\-. ]+):\s*(.*)$/); if (p) pairs.push([p[1].trim(), p[2].replace(/^["']|["']$/g, '')]); else if (pairs.length && l.trim()) pairs[pairs.length - 1][1] += (pairs[pairs.length - 1][1] ? ' ' : '') + l.trim().replace(/^- /, '· '); }
+    return { front: { raw: m[1], pairs }, body: text.slice(m[0].length) };
+  }
+
+  function render(text) {
+    const lines = text.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n');
+    return blocks(lines);
+  }
+  window.__md = { render, readText };
+  let live = null;   // la vista abierta: sabe si hay cambios y cómo quitar archivos   // por si otra función lo quiere usar
+
+  /* ---------- acción ---------- */
+  Visor.actions.register({
+    id: 'markdown', order: 15,
+    label: 'Leer y editar Markdown', desc: 'Muestra el .md con formato y edítalo con vista previa al lado.',
+    title: 'Markdown',
+    lede: 'Lee y edita tus archivos .md con formato, sin conexión. Si el archivo trae un encabezado con datos (autor, fecha…), también lo verás.',
+    accepts: es => Visor.all(es, 'markdown'),
+    confirmLeave: files => !live || !live.dirty(files) || confirm(files ? 'Ese archivo tiene cambios sin guardar. ¿Quitarlo y descartarlos?' : 'Tienes cambios sin guardar en el Markdown. ¿Descartarlos?'),
+    update: files => live && live.update(files),
+    async render(host, files) {
+      const t = (tag, props, ...kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); e.append(...kids); return e; };
+      let docs = files.map(f => ({ f, text: null, orig: null, enc: '', handle: null }));   // cada archivo guarda sus cambios
+      let mode = 'view', cur = null;
+      const dirty = files => document.body.contains(bar) && docs.some(d => d.text != null && d.text !== d.orig && (!files || files.includes(d.f)));
+      if (!window.__mdUnload) { window.__mdUnload = true; addEventListener('beforeunload', e => { if (window.__mdDirty && window.__mdDirty()) { e.preventDefault(); e.returnValue = ''; } }); }
+      window.__mdDirty = dirty;
+
+      /* barra: archivo, modo y guardar */
+      const bar = t('div', { className: 'md-bar' });
+      const pick = files.length > 1 ? t('select') : null;
+      if (pick) { pick.setAttribute('aria-label', 'Archivo'); files.forEach((f, i) => pick.append(new Option(f.name, i))); pick.onchange = () => show(docs[+pick.value]); bar.append(pick); }
+      const mb = (txt, m) => { const b = t('button', { type: 'button', className: 'btn', textContent: txt }); b.onclick = () => setMode(m); b.dataset.m = m; return b; };
+      const tog = t('div', { className: 'btns md-tog' }, mb('Con formato', 'view'), mb('Editar', 'edit'), mb('Texto original', 'src'));
+      const bSave = t('button', { type: 'button', className: 'btn primary', textContent: 'Descargar .md' });
+      const bReset = t('button', { type: 'button', className: 'btn', textContent: 'Deshacer cambios' });
+      const acts = t('div', { className: 'btns md-acts' }, bSave, bReset);
+      bar.append(tog, acts);
+      const info = t('p', { className: 'md-info' }), front = t('div'), page = t('div', { className: 'tpanel md-page' });
+      host.append(bar, info, front, page);
+
+      /* editor: barra de formato + texto + vista previa al lado */
+      const ta = t('textarea', { className: 'md-ta', spellcheck: true });
+      ta.setAttribute('aria-label', 'Texto Markdown');
+      const prev = t('article', { className: 'md-body md-prev' });
+      const fmt = [['B', 'Negrita', () => wrap('**', '**', 'texto')], ['I', 'Cursiva', () => wrap('*', '*', 'texto')], ['H', 'Título', () => prefix('## ')],
+        ['•', 'Lista', () => prefix('- ')], ['1.', 'Lista numerada', () => prefix('1. ')], ['☐', 'Tarea', () => prefix('- [ ] ')], ['❝', 'Cita', () => prefix('> ')],
+        ['</>', 'Código', () => ta.value.slice(ta.selectionStart, ta.selectionEnd).includes('\n') ? wrap('```\n', '\n```', 'código') : wrap('`', '`', 'código')],
+        ['🔗', 'Enlace', () => wrap('[', '](https://)', 'texto')], ['▦', 'Tabla', () => insert('\n| Columna | Columna |\n|---|---|\n| dato | dato |\n')]];
+      const tools = t('div', { className: 'md-tools' }, ...fmt.map(([l, ti, fn]) => { const b = t('button', { type: 'button', textContent: l, title: ti }); b.setAttribute('aria-label', ti); b.onclick = () => { fn(); ta.focus(); }; return b; }));
+      const editor = t('div', { className: 'md-edit' }, t('div', { className: 'md-edcol' }, tools, ta), t('div', { className: 'md-prevcol' }, t('div', { className: 'md-prevlbl', textContent: 'Vista previa' }), prev));
+
+      function edit(start, end, txt, selFrom, selTo) {
+        ta.focus(); ta.setSelectionRange(start, end);
+        if (!document.execCommand || !document.execCommand('insertText', false, txt)) ta.setRangeText(txt, start, end, 'end');   // execCommand conserva Ctrl+Z
+        ta.setSelectionRange(selFrom, selTo); changed();
+      }
+      function wrap(a, b, ph) {
+        const s = ta.selectionStart, e = ta.selectionEnd, sel = ta.value.slice(s, e) || ph;
+        edit(s, e, a + sel + b, s + a.length, s + a.length + sel.length);
+      }
+      function prefix(p) {
+        const v = ta.value, s = v.lastIndexOf('\n', ta.selectionStart - 1) + 1, e0 = v.indexOf('\n', ta.selectionEnd), e = e0 < 0 ? v.length : e0;
+        const block = v.slice(s, e).split('\n').map((l, i) => p === '1. ' ? (i + 1) + '. ' + l : l.startsWith(p) ? l.slice(p.length) : p + l).join('\n');
+        edit(s, e, block, s, s + block.length);
+      }
+      function insert(txt) { const s = ta.selectionStart; edit(s, ta.selectionEnd, txt, s + txt.length, s + txt.length); }
+      ta.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+          const k = e.key.toLowerCase();
+          if (k === 'b') { e.preventDefault(); wrap('**', '**', 'texto'); } else if (k === 'i') { e.preventDefault(); wrap('*', '*', 'texto'); }
+          else if (k === 'k') { e.preventDefault(); wrap('[', '](https://)', 'texto'); }
+        } else if (e.key === 'Tab' && !e.shiftKey && !e.altKey) { e.preventDefault(); insert('    '); }
+        else if (e.key === 'Enter' && !e.shiftKey) {                       // continúa la lista al pulsar Intro
+          const v = ta.value, s = v.lastIndexOf('\n', ta.selectionStart - 1) + 1, line = v.slice(s, ta.selectionStart);
+          const m = line.match(/^(\s*)([-*+] \[[ xX]\] |[-*+] |(\d+)([.)]) |> )(.*)$/);
+          if (!m || ta.selectionStart !== ta.selectionEnd) return;
+          e.preventDefault();
+          if (!m[5].trim()) { edit(s, ta.selectionStart, '', s, s); return; }   // ítem vacío: termina la lista
+          const next = m[3] ? (+m[3] + 1) + m[4] + ' ' : m[2].replace(/\[[xX]\]/, '[ ]');
+          insert('\n' + m[1] + next);
+        }
+      });
+      let timer = 0;
+      function changed() {
+        cur.text = ta.value; status();
+        clearTimeout(timer); timer = setTimeout(() => { prev.innerHTML = render(splitFront(cur.text.replace(/\r\n?/g, '\n')).body) || '<p class="md-empty">Escribe a la izquierda para ver el resultado.</p>'; }, 150);
+      }
+      ta.addEventListener('input', changed);
+      window.__mdSave = () => host.contains(bar) && save();
+      if (!window.__mdKeys) { window.__mdKeys = true; addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.classList.contains('mode-host') && document.querySelector('#host-body .md-bar')) { e.preventDefault(); window.__mdSave(); } }); }
+
+      /* guardar: en Chrome/Edge con selector de archivo (puede sobrescribir el original); si no, descarga */
+      async function save() {
+        if (!cur) return;
+        const blob = new Blob([cur.text], { type: 'text/markdown;charset=utf-8' });
+        if (window.showSaveFilePicker) {
+          try {
+            cur.handle = cur.handle || await showSaveFilePicker({ suggestedName: cur.f.name, types: [{ description: 'Markdown', accept: { 'text/markdown': ['.md', '.markdown'] } }] });
+            const w = await cur.handle.createWritable(); await w.write(blob); await w.close();
+            cur.orig = cur.text; status('Guardado en «' + cur.handle.name + '».'); return;
+          } catch (e) { if (e && e.name === 'AbortError') return; cur.handle = null; }
+        }
+        const url = URL.createObjectURL(blob), a = t('a', { href: url, download: cur.f.name });
+        document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+        cur.orig = cur.text; status('Descargado como «' + cur.f.name + '» (UTF-8).');
+      }
+      bSave.onclick = save;
+      bReset.onclick = () => { if (!cur || cur.text === cur.orig || !confirm('¿Volver al texto como estaba al abrirlo o guardarlo por última vez?')) return; cur.text = cur.orig; if (mode === 'edit') { ta.value = cur.text; changed(); } draw(); };
+
+      function status(msg) {
+        if (!cur) return;
+        const ch = cur.text !== cur.orig, words = (splitFront(cur.text).body.match(/[\p{L}\p{N}]+/gu) || []).length;
+        bReset.disabled = !ch;
+        info.textContent = msg || (cur.f.name + ' · ' + words.toLocaleString('es') + ' palabras · ' + (ch ? 'cambios sin guardar' : 'codificación ' + cur.enc + (cur.enc === 'Windows-1252' ? ' (se guardará en UTF-8)' : '')));
+        info.classList.toggle('md-dirty', ch && !msg);
+      }
+
+      function setMode(m) { mode = m; tog.querySelectorAll('.btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m))); draw(); }
+
+      function drawFront(parts) {
+        front.replaceChildren();
+        const fm = parts.front; if (!fm || mode === 'edit') return;
+        const tb = t('tbody');
+        (fm.pairs.length ? fm.pairs : [['(sin formato)', fm.raw]]).forEach(([k, v]) => tb.append(t('tr', null, t('th', { textContent: k }), t('td', { textContent: v }))));
+        const clean = t('button', { type: 'button', className: 'btn', textContent: 'Quitar encabezado' });
+        clean.onclick = () => { cur.text = parts.body.replace(/^\n+/, ''); status(); draw(); };
+        front.append(t('div', { className: 'tpanel md-front' }, t('h2', { textContent: 'Datos del encabezado' }),
+          t('p', { className: 'md-info', textContent: 'Este archivo empieza con un bloque de datos (front matter) que no se ve al leerlo, pero viaja con él. Puedes cambiarlo en «Editar» o quitarlo.' }),
+          t('table', { className: 'hashtable' }, tb), t('div', { className: 'btns', style: 'margin-top:12px' }, clean)));
+      }
+      function draw() {
+        if (!cur) return;
+        const parts = splitFront(cur.text.replace(/\r\n?/g, '\n'));
+        drawFront(parts); page.classList.toggle('editing', mode === 'edit');
+        if (mode === 'edit') { if (ta.value !== cur.text) ta.value = cur.text; page.replaceChildren(editor); prev.innerHTML = render(parts.body) || '<p class="md-empty">Escribe a la izquierda para ver el resultado.</p>'; return; }
+        if (mode === 'src') { page.replaceChildren(t('pre', { className: 'md-src', textContent: cur.text })); return; }
+        page.innerHTML = '<article class="md-body">' + (render(parts.body) || '<p class="md-empty">El archivo está vacío.</p>') + '</article>';
+      }
+      page.addEventListener('click', e => {
+        const a = e.target.closest && e.target.closest('a[data-anchor]'); if (!a) return;
+        e.preventDefault();
+        const box = a.closest('.md-body') || page, h = a.getAttribute('href').slice(1);
+        const el = box.querySelector('#' + CSS.escape(slug(decodeURIComponent(h).replace(/-/g, ' ')))) || box.querySelector('#' + CSS.escape('md-' + h.toLowerCase()));
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      async function show(d) {
+        cur = d; info.textContent = 'Leyendo…'; front.replaceChildren(); page.replaceChildren();
+        try {
+          if (d.text == null) {
+            if (d.f.size > 25 * 2 ** 20) throw new Error('es demasiado grande para mostrarlo (más de 25 MB).');
+            const r = await readText(d.f); d.text = d.orig = r.text; d.enc = r.enc;
+          }
+          ta.value = d.text; status(); draw();
+        } catch (e) { info.textContent = ''; page.replaceChildren(t('p', { className: 'alert err', textContent: 'No pude leer «' + d.f.name + '»: ' + (e.message || e) })); }
+      }
+      function update(fs) {                         // quitaron archivos de la bandeja
+        docs = docs.filter(d => fs.includes(d.f)); if (!docs.length) return;
+        if (pick) { pick.replaceChildren(...docs.map((d, i) => new Option(d.f.name, i))); pick.hidden = docs.length < 2; }
+        if (!docs.includes(cur)) show(docs[0]); else if (pick) pick.value = String(docs.indexOf(cur));
+      }
+      live = { dirty, update };
+      setMode('view'); await show(docs[0]);
+    },
+  });
+})();
+</script>
+<script>/* Acción: convertir video a MP4 (H.264 + AAC) conservando la calidad.
+   Analiza el archivo con ffprobe y elige la estrategia menos destructiva:
+     1) remux:  solo cambia el contenedor (video y audio se copian bit a bit);
+     2) audio:  video copiado, solo el audio pasa a AAC;
+     3) completo: recodifica a H.264 (CRF 18) + AAC, con resolución, FPS, proporción y orientación originales.
+   Motor: FFmpeg compilado a WebAssembly (docs/ffmpeg/), cargado bajo demanda y ejecutado en un Web Worker.
+   Todo ocurre en el navegador; el archivo original solo se lee. */
+(() => {
+  'use strict';
+  const CORE_URL = 'ffmpeg/ffmpeg-core.js', WASM_URL = 'ffmpeg/ffmpeg-core.wasm', WASM_BYTES = 32232419;   // solo para la barra de descarga; si cambias el motor, actualízalo
+  const EXTS = /\.(wmv|asf|avi|mkv|mov|mp4|m4v|webm|flv|f4v|3gp|3g2|mpe?g|m2ts|mts|ts|vob|ogv|divx|mxf)$/i;
+  const BIG_FILE = 600 * 2 ** 20;            // por encima de esto no se usa faststart (reescribe todo el MP4 en memoria)
+
+  /* ---------- 1. Worker (se serializa con toString: no puede usar nada de fuera) ---------- */
+  function workerMain() {
+    let core = null, logs = [], inPath = '/in/input';
+    const post = (m, tr) => self.postMessage(m, tr || []);
+    const lines = t => logs.filter(m => m.type === t).map(m => m.message);
+    self.onmessage = async ({ data: d }) => {
+      try {
+        if (d.type === 'load') {
+          importScripts(d.coreURL);
+          core = await self.createFFmpegCore({ wasmBinary: d.wasm, mainScriptUrlOrBlob: d.coreURL + '#' + btoa(JSON.stringify({ wasmURL: d.coreURL.replace(/\.js$/, '.wasm'), workerURL: '' })) });
+          core.setLogger(m => { logs.push(m); if (logs.length > 600) logs.splice(0, 200); });
+          core.setProgress(p => post({ type: 'progress', p: p.progress }));
+          post({ type: 'loaded' });
+        } else if (d.type === 'open') {
+          try {                                            // sin copiar el archivo a memoria
+            core.FS.mkdir('/in');
+            core.FS.mount(core.FS.filesystems.WORKERFS, { blobs: [{ name: 'input', data: d.file }] }, '/in'); inPath = '/in/input';
+          } catch (e) {                                    // alternativa: copia en memoria
+            inPath = '/input'; core.FS.writeFile(inPath, new Uint8Array(await d.file.arrayBuffer()));
+          }
+          post({ type: 'opened' });
+        } else if (d.type === 'probe') {
+          logs = []; core.setTimeout(-1);
+          core.ffprobe('-v', 'error', '-show_format', '-show_streams', '-of', 'json', inPath);
+          const ret = core.ret; core.reset();
+          post({ type: 'probed', ret, out: lines('stdout').join('\n'), err: lines('stderr').slice(-8) });
+        } else if (d.type === 'run') {
+          logs = []; core.setTimeout(-1);
+          core.exec('-hide_banner', '-y', ...d.args.map(a => a === '$IN' ? inPath : a), 'out.mp4');
+          const ret = core.ret; core.reset();
+          if (ret === 0) { const data = core.FS.readFile('out.mp4'); try { core.FS.unlink('out.mp4'); } catch (e) {} post({ type: 'done', data }, [data.buffer]); }
+          else { try { core.FS.unlink('out.mp4'); } catch (e) {} post({ type: 'failed', ret, err: lines('stderr').slice(-10) }); }
+        }
+      } catch (e) { post({ type: 'error', message: String((e && e.message) || e) }); }
+    };
+  }
+
+  /* ---------- 2. Motor: un worker a la vez, una petición a la vez ---------- */
+  const Engine = (() => {
+    let w = null, cur = null, onProg = null, busy = false;
+    const send = (msg, transfer) => new Promise((res, rej) => { cur = { res, rej }; w.postMessage(msg, transfer || []); });
+    async function download(onPct) {                       // el motor pesa ~32 MB; la primera vez se baja, luego sale del caché
+      const r = await fetch(WASM_URL);
+      if (!r.ok) throw new Error('No pude cargar el motor de conversión (' + r.status + ').');
+      const rd = r.body && r.body.getReader();
+      if (!rd) return new Uint8Array(await r.arrayBuffer());
+      const parts = []; let n = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; onPct(Math.min(1, n / WASM_BYTES)); }
+      const out = new Uint8Array(n); let o = 0;                // tamaño exacto: WebAssembly no admite bytes sobrantes
+      for (const c of parts) { out.set(c, o); o += c.length; }
+      return out;
+    }
+    return {
+      get busy() { return busy; },
+      get alive() { return !!w; },
+      dispose() { if (w) { w.onmessage = w.onerror = null; w.terminate(); w = null; } if (cur) { cur.rej(new Error('cancelado')); cur = null; } busy = false; },
+      async load(onPct) {
+        this.dispose();
+        const bin = await download(onPct);
+        const url = URL.createObjectURL(new Blob(['(' + workerMain.toString() + ')()'], { type: 'text/javascript' }));
+        w = new Worker(url); URL.revokeObjectURL(url);
+        w.onmessage = ({ data: d }) => {
+          if (d.type === 'progress') { if (onProg) onProg(d.p); return; }
+          const c = cur; cur = null; if (!c) return;
+          d.type === 'error' ? c.rej(new Error(d.message)) : c.res(d);
+        };
+        w.onerror = e => { const c = cur; cur = null; if (c) c.rej(new Error(e.message || 'El motor se detuvo.')); };
+        await send({ type: 'load', coreURL: new URL(CORE_URL, location.href).href, wasm: bin.buffer }, [bin.buffer]);
+      },
+      open: file => send({ type: 'open', file }),
+      probe: () => send({ type: 'probe' }),
+      async run(args, onProgress) { busy = true; onProg = onProgress; try { return await send({ type: 'run', args }); } finally { busy = false; onProg = null; } },
+    };
+  })();
+
+  /* ---------- 3. Análisis: interpreta la salida de ffprobe ---------- */
+  const num = x => { x = parseFloat(x); return isFinite(x) ? x : 0; };
+  const ratio = s => { const m = /^(\d+)\/(\d+)$/.exec(s || ''); return m && +m[2] ? +m[1] / +m[2] : num(s); };
+  function parseProbe(j) {
+    const f = j.format || {}, S = j.streams || [];
+    const v = S.find(s => s.codec_type === 'video' && !(s.disposition && s.disposition.attached_pic));
+    const a = S.find(s => s.codec_type === 'audio');
+    if (!v) return null;
+    const side = (v.side_data_list || []).find(x => x.rotation != null);
+    const rot = side ? ((Math.round(-side.rotation) % 360) + 360) % 360 : ((Math.round(num(v.tags && v.tags.rotate)) % 360) + 360) % 360;
+    const abr = a ? num(a.bit_rate) : 0, tot = num(f.bit_rate), dur = num(f.duration) || num(v.duration);
+    const m = /(\d+)(?:le|be)?$/.exec(v.pix_fmt || '');
+    return {
+      container: f.format_name || '', size: num(f.size), duration: dur,
+      v: { codec: v.codec_name, profile: v.profile, w: v.width, h: v.height, rot, pix: v.pix_fmt || '', bits: num(v.bits_per_raw_sample) || (/(10|12|14|16)(le|be)/.test(v.pix_fmt || '') ? +m[1] : 8),
+           fps: ratio(v.avg_frame_rate) || ratio(v.r_frame_rate), br: num(v.bit_rate) || (tot ? Math.max(0, tot - abr) : 0),
+           transfer: v.color_transfer || '', primaries: v.color_primaries || '' },
+      a: a ? { codec: a.codec_name, ch: a.channels || 2, rate: num(a.sample_rate), br: abr, layout: a.channel_layout || '' } : null,
+    };
+  }
+
+  /* ---------- 4. Estrategia ---------- */
+  const NAMES = { h264: 'H.264 (AVC)', hevc: 'H.265 (HEVC)', wmv1: 'WMV 7', wmv2: 'WMV 8', wmv3: 'WMV 9', vc1: 'VC-1', msmpeg4v3: 'MS MPEG-4 v3', msmpeg4v2: 'MS MPEG-4 v2', mpeg4: 'MPEG-4 Parte 2', mpeg2video: 'MPEG-2', vp8: 'VP8', vp9: 'VP9', av1: 'AV1', theora: 'Theora', mjpeg: 'Motion JPEG', h263: 'H.263', flv1: 'Sorenson (FLV)',
+    aac: 'AAC', mp3: 'MP3', wmav1: 'WMA 1', wmav2: 'WMA 2', wmapro: 'WMA Pro', ac3: 'Dolby AC-3', eac3: 'Dolby E-AC-3', opus: 'Opus', vorbis: 'Vorbis', flac: 'FLAC', mp2: 'MP2', amr_nb: 'AMR', alac: 'ALAC' };
+  const CONT = { asf: 'WMV / ASF', avi: 'AVI', flv: 'FLV', mpegts: 'MPEG-TS', mpeg: 'MPEG-PS', ogg: 'Ogg', 'matroska,webm': 'Matroska / WebM', 'mov,mp4,m4a,3gp,3g2,mj2': 'MP4 / MOV / 3GP' };
+  const codecName = c => NAMES[c] || (/^pcm_/.test(c || '') ? 'PCM (sin compresión)' : (c || 'desconocido'));
+  const odd = n => n % 2 === 1;
+
+  function plan(info, opts = {}) {
+    const { v, a } = info;
+    const vCopy = !opts.forceVideo && ((v.codec === 'h264' && /^yuvj?420p$/.test(v.pix)) || (v.codec === 'hevc' && /^yuv420p(10le)?$/.test(v.pix)));
+    const aCopy = !a || a.codec === 'aac' || a.codec === 'mp3';
+    const notes = [];
+    const args = ['-i', '$IN', '-map', '0:v:0', ...(a ? ['-map', '0:a:0?'] : []), '-sn', '-dn', '-map_chapters', '-1'];
+    if (vCopy) args.push('-c:v', 'copy', ...(v.codec === 'hevc' ? ['-tag:v', 'hvc1'] : []));
+    else {
+      args.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', '-profile:v', 'high');
+      if (odd(v.w) || odd(v.h)) { args.push('-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2'); notes.push('El ancho o el alto es impar; H.264 necesita medidas pares, así que se recorta 1 píxel en ese lado.'); }
+    }
+    if (!a) args.push('-an');
+    else if (aCopy) args.push('-c:a', 'copy');
+    else {
+      const ch = a.ch || 2, lo = ch === 1 ? 96e3 : ch === 2 ? 128e3 : 64e3 * ch, hi = ch === 1 ? 160e3 : ch === 2 ? 256e3 : 96e3 * ch;
+      args.push('-c:a', 'aac', '-b:a', String(Math.round(Math.min(hi, Math.max(lo, a.br || 192e3 * ch / 2)) / 1000) * 1000));
+    }
+    if (info.size <= BIG_FILE) args.push('-movflags', '+faststart');
+    else notes.push('El archivo es muy grande: se omite la optimización para streaming (faststart) para no agotar la memoria.');
+
+    const hdr = /smpte2084|arib-std-b67/.test(v.transfer);
+    if (!vCopy && hdr) notes.push('El video es HDR. Al recodificar a H.264 de 8 bits los colores pueden verse apagados.');
+    if (!vCopy && v.bits > 8) notes.push('El video es de ' + v.bits + ' bits; se reduce a 8 bits para que lo reproduzca cualquier app.');
+    if (!vCopy && v.w * v.h > 1920 * 1080) notes.push('Resolución superior a Full HD: recodificar en el navegador puede tardar mucho y usar bastante memoria.');
+    if (vCopy && v.codec === 'hevc') notes.push('H.265 se copia tal cual. Si alguna app no lo reconoce, usa «Forzar H.264».');
+    if (info.incomplete) notes.push('El archivo parece incompleto o dañado: la conversión puede fallar o quedar cortada.');
+    const mode = vCopy && aCopy ? 'remux' : vCopy ? 'audio' : 'full';
+    const why = vCopy || opts.forceVideo ? '' : (v.codec === 'h264' || v.codec === 'hevc')
+      ? 'El video es ' + codecName(v.codec) + ' en formato ' + (v.pix || 'desconocido') + ', un perfil que muchas apps (Telegram incluido) no reproducen bien, así que se recodifica a H.264 estándar de 8 bits.'
+      : 'El video está en ' + codecName(v.codec) + ', un códec que no se puede guardar en un MP4 compatible, así que hay que recodificarlo.';
+    const summary = {
+      remux: 'Solo se cambia el contenedor a MP4: el video y el audio se copian tal cual, sin recodificar. No hay pérdida de calidad y es muy rápido.',
+      audio: 'El video se copia sin tocarlo (sin pérdida). Solo el audio (' + codecName(a && a.codec) + ') se pasa a AAC, que es el que MP4 admite.',
+      full: (opts.forceVideo ? 'Recodificación forzada a H.264. ' : why + ' ') + 'Se usa H.264 con CRF 18 (calidad visual casi idéntica) y se mantienen resolución, FPS, proporción y orientación.' + (aCopy ? ' El audio se copia sin tocar.' : ' El audio se pasa a AAC.') + ' Toda recodificación introduce una pérdida pequeña, inevitable en este caso.',
+    }[mode];
+    return { mode, args, notes, summary, reencodes: mode !== 'remux', outV: vCopy ? 'copia' : 'H.264', outA: !a ? '—' : aCopy ? 'copia' : 'AAC' };
+  }
+
+  /* ---------- 5. Utilidades de presentación ---------- */
+  const fmtBytes = n => n >= 2 ** 30 ? (n / 2 ** 30).toFixed(2) + ' GB' : n >= 2 ** 20 ? (n / 2 ** 20).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  const fmtBr = b => b ? (b >= 1e6 ? (b / 1e6).toFixed(2) + ' Mb/s' : Math.round(b / 1e3) + ' kb/s') : 'no informado';
+  const fmtDur = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
+  const outName = name => name.replace(/\.[^.]+$/, '') + (/\.mp4$/i.test(name) ? '-convertido' : '') + '.mp4';
+  function friendly(e, log) {
+    const t = (e && e.message || String(e)) + ' ' + (log || []).join(' ');
+    if (/cancelado/.test(t)) return null;
+    if (/Invalid data found|moov atom not found|could not find codec|Cannot determine format|ended prematurely|Invalid argument.*input/i.test(t)) return 'El archivo parece dañado o incompleto, y no se pudo leer lo suficiente para convertirlo.';
+    if (/out of memory|OOM|Cannot enlarge|Memory\.grow|memory access out of bounds|RangeError|allocation failed/i.test(t))     // «Aborted()» aparece en cualquier fallo de FFmpeg: no indica falta de memoria return 'Se agotó la memoria del navegador con este archivo. Prueba con un computador, cierra otras pestañas, o usa un archivo más corto.';
+    if (/Failed to fetch|NetworkError|cargar el motor|404/i.test(t)) return 'No pude cargar el motor de conversión. Abre la página desde su dirección web (no como archivo local) y comprueba tu conexión la primera vez.';
+    return 'No se pudo convertir: ' + ((log && log.length ? log[log.length - 1] : '') || e.message || e);
+  }
+
+  /* ---------- 6. Pantalla ---------- */
+  let session = 0, current = null;                          // current = { file, url } del trabajo abierto
+  Visor.on('change', () => { if (current && !Engine.busy && !Visor.workspace.entries.some(e => e.file === current.file)) { Engine.dispose(); current = null; } });
+
+  Visor.actions.register({
+    id: 'video-mp4', order: 25,
+    label: 'Convertir a MP4', desc: 'Analiza el video y lo pasa a MP4 sin perder calidad cuando es posible.',
+    title: 'Convertir a MP4',
+    lede: 'Elige la mejor forma de convertirlo: primero intenta solo cambiar el contenedor (sin recodificar); si no se puede, usa H.264 y AAC con alta calidad.',
+    accepts: es => es.length === 1 && (Visor.is(es[0], 'video') || EXTS.test(es[0].name)),
+    confirmLeave: () => !Engine.busy || confirm('Hay una conversión en curso. Si sales, se cancela. ¿Salir?'),
+    async render(host, files) {
+      const file = files[0], my = ++session, live = () => my === session && host.isConnected;
+      if (current && current.url) URL.revokeObjectURL(current.url);
+      Engine.dispose(); current = { file, url: null };
+      const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+      const panel = el('div', null, 'tpanel vc'), status = el('p', '', 'vc-status'), bar = el('progress', null, 'vc-bar'), body = el('div'), btns = el('div', null, 'btns'), out = el('div');
+      status.setAttribute('aria-live', 'polite'); bar.max = 1; bar.hidden = true; btns.style.marginTop = '14px';
+      panel.append(el('h2', file.name), status, bar, body, btns, out); host.append(panel);
+      const say = (t, p) => { status.textContent = t; status.className = 'vc-status'; if (p == null) bar.hidden = true; else { bar.hidden = false; p < 0 ? bar.removeAttribute('value') : (bar.value = p); } };
+      const fail = (m) => { bar.hidden = true; status.className = 'alert err'; status.textContent = m; };
+      const button = (label, fn, primary) => { const b = el('button', label, 'btn' + (primary ? ' primary' : '')); b.type = 'button'; b.onclick = fn; return b; };
+
+      let info = null, pl = null;
+      async function start() {
+        btns.replaceChildren(); body.replaceChildren(); out.replaceChildren();
+        try {
+          say('Preparando el motor' + (Engine.alive ? '…' : ' (≈32 MB; solo se descarga la primera vez)…'), 0);
+          await Engine.load(p => live() && say('Descargando el motor… ' + Math.round(p * 100) + ' %', p));
+          if (!live()) return Engine.dispose();
+          say('Analizando el archivo…', -1);
+          await Engine.open(file);
+          const pr = await Engine.probe();
+          let j = null; try { j = JSON.parse(pr.out); } catch (e) { /* salida vacía */ }
+          if (!live()) return;
+          info = j && parseProbe(j); if (info && pr.ret) info.incomplete = true;
+          if (!info) return fail(pr.ret ? 'El archivo parece dañado o no es un video que se pueda leer.' : 'Este archivo no contiene una pista de video.');
+          showPlan();
+        } catch (e) { console.error('[convertir-video]', e); if (live()) { const m = friendly(e); if (m) fail(m); Engine.dispose(); btns.replaceChildren(button('Reintentar', start)); } }
+      }
+      function showPlan(force) {
+        pl = plan(info, { forceVideo: force });
+        const v = info.v, a = info.a, rows = [
+          ['Contenedor', CONT[info.container] || info.container || '—'],
+          ['Video', codecName(v.codec) + (v.profile ? ' · ' + v.profile : '')],
+          ['Resolución', v.w + ' × ' + v.h + (v.rot ? ' (girado ' + v.rot + '°)' : '')],
+          ['FPS', v.fps ? +v.fps.toFixed(3) + ' fps' : 'no informado'],
+          ['Bitrate de video', fmtBr(v.br)],
+          ['Color', v.bits + ' bits' + (v.pix ? ' · ' + v.pix : '')],
+          ['Audio', a ? codecName(a.codec) + ' · ' + (a.ch === 1 ? 'mono' : a.ch === 2 ? 'estéreo' : a.ch + ' canales') + (a.rate ? ' · ' + Math.round(a.rate / 1000 * 10) / 10 + ' kHz' : '') : 'sin audio'],
+          ['Bitrate de audio', a ? fmtBr(a.br) : '—'],
+          ['Duración · tamaño', (info.duration ? fmtDur(info.duration) : '—') + ' · ' + fmtBytes(file.size)],
+        ];
+        const dl = el('dl', null, 'vc-info'); rows.forEach(([k, t]) => dl.append(el('dt', k), el('dd', t)));
+        const box = el('div', null, 'alert' + (pl.mode === 'full' ? '' : ' ok')); box.style.marginTop = '14px';
+        const st = el('strong', pl.mode === 'remux' ? 'Sin recodificar · sin pérdida' : pl.mode === 'audio' ? 'Video intacto · solo cambia el audio' : 'Se recodifica · pérdida mínima');
+        box.append(st, el('p', pl.summary)); box.lastChild.style.margin = '6px 0 0';
+        pl.notes.forEach(n => { const p = el('p', '• ' + n); p.style.margin = '6px 0 0'; box.append(p); });
+        body.replaceChildren(el('h3', 'Archivo original', 'vc-h'), dl, box);
+        say('Listo para convertir.', null);
+        btns.replaceChildren(button('Convertir a MP4', () => convert(force), true));
+        if (pl.outV === 'copia' && !force) btns.append(button('Forzar H.264', () => showPlan(true)));
+        if (force) btns.append(button('Volver a la opción sin pérdida', () => showPlan(false)));
+      }
+      async function convert(force) {
+        const t0 = Date.now(); let used = pl;
+        btns.replaceChildren(button('Cancelar', () => { Engine.dispose(); say('Conversión cancelada.', null); start(); }));
+        out.replaceChildren();
+        const prog = p => live() && say((used.mode === 'remux' ? 'Copiando… ' : 'Convirtiendo… ') + Math.round(Math.max(0, Math.min(1, p)) * 100) + ' %', Math.max(0, Math.min(1, p)));
+        try {
+          say(pl.mode === 'remux' ? 'Copiando…' : 'Convirtiendo…', -1);
+          let r = await Engine.run(pl.args, prog);
+          if (r.type === 'failed' && !pl.mode.includes('full')) {          // la copia directa falló: se recodifica el video
+            used = plan(info, { forceVideo: true }); say('La copia directa no fue posible; recodificando…', -1);
+            r = await Engine.run(used.args, prog);
+          }
+          if (!live()) return Engine.dispose();
+          if (r.type !== 'done') { const m = friendly(new Error(''), r.err); fail(m); btns.replaceChildren(button('Reintentar', () => convert(force))); return; }
+          const url = URL.createObjectURL(new Blob([r.data], { type: 'video/mp4' })); current.url = url;
+          const name = outName(file.name);
+          const a = el('a', 'Descargar ' + name, 'btn primary'); a.href = url; a.download = name; a.style.display = 'inline-flex'; a.style.alignItems = 'center'; a.style.textDecoration = 'none';
+          const rep = used.mode === 'remux' ? 'Sin recodificar: calidad idéntica.' : used.mode === 'audio' ? 'Video sin cambios; audio convertido a AAC.' : 'Recodificado a H.264 (CRF 18) + AAC.';
+          say('Listo en ' + fmtDur((Date.now() - t0) / 1000) + '. ' + rep + ' Tamaño: ' + fmtBytes(r.data.length) + ' (original: ' + fmtBytes(file.size) + '). El original no se modificó.', null);
+          status.className = 'alert ok';
+          btns.replaceChildren(a, button('Convertir otra vez', () => { current.url = null; URL.revokeObjectURL(url); showPlan(force); }));
+          Engine.dispose();                                                  // libera la memoria de WebAssembly
+        } catch (e) {
+          if (!live()) return;
+          console.error('[convertir-video]', e); const m = friendly(e);
+          if (m) { Engine.dispose(); fail(m); btns.replaceChildren(button('Reintentar', start)); }      // «cancelado» no entra aquí
+        }
+      }
+      await start();
+    },
+  });
+
+  Visor.videoConv = { parseProbe, plan, outName };           // para pruebas
+})();
 </script>
 <script type="module" id="pdfjs-lib">
 /**

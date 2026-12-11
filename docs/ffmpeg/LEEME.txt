@@ -1,0 +1,6 @@
+Motor de conversión de video de "Sin rastro".
+Archivos: ffmpeg-core.js y ffmpeg-core.wasm = @ffmpeg/core 0.12.10 (un solo hilo), sin modificar.
+Licencia: GPL-2.0-or-later (incluye x264, x265 y otras librerías).
+Fuente y scripts de compilación: https://github.com/ffmpegwasm/ffmpeg.wasm (v0.12.10)
+FFmpeg: https://ffmpeg.org   x264: https://www.videolan.org/developers/x264.html
+Se descarga solo cuando se usa "Convertir a MP4"; nunca recibe tus archivos por la red.

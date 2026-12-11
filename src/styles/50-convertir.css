@@ -1,0 +1,9 @@
+/* Convertir a MP4 */
+.vc-status{margin:0 0 10px;color:var(--muted)}
+.vc-status.alert{color:inherit}
+.vc-bar{display:block;width:100%;height:10px;margin:0 0 14px;accent-color:var(--accent)}
+.vc-h{font:600 .9375rem/1.3 var(--font-ui);margin:14px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.vc-info{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.vc-info dt{color:var(--muted)}
+.vc-info dd{margin:0;overflow-wrap:anywhere}
+@media(max-width:480px){.vc-info{grid-template-columns:1fr;gap:0}.vc-info dt{margin-top:8px;font-size:.875rem}}
