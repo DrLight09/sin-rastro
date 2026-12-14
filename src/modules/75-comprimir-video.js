@@ -31,7 +31,72 @@
     return { args, vRate, copy };
   }
 
-  let session = 0, urls = [];
+  /* Comparador con divisor (mismos estilos que «Comparar»). El original se mantiene dentro del tramo
+     from…from+len, así que los dos videos tienen la misma barra. */
+  function compare(el, origUrl, compUrl, from, len) {
+    const vid = src => { const e = el('video'); e.muted = true; e.playsInline = true; e.preload = 'auto'; e.src = src; return e; };
+    const a = vid(origUrl), b = vid(compUrl), stage = el('div', null, 'qstage'), inner = el('div', null, 'qinner'), top = el('div', null, 'qtop'), line = el('i', null, 'qline');
+    top.append(a); inner.append(b, top, line); stage.append(inner);
+    const range = (label, max, value) => { const l = el('label', label, 'vc-range'), i = el('input'); i.type = 'range'; i.min = 0; i.max = max; i.step = 0.01; i.value = value; l.append(i); return [l, i]; };
+    const [timeL, time] = range('Momento (5 segundos)', len, 0), [cutL, cut] = range('Divisor: original a la izquierda, comprimido a la derecha', 100, 50);
+    const zoom = el('select'); [1, 2, 4].forEach(z => { const o = el('option', 'Zoom ' + z + '×'); o.value = z; zoom.append(o); });
+    const clock = el('span');
+    const divide = () => { const z = +zoom.value, edge = (stage.scrollLeft + stage.clientWidth * cut.value / 100) / (stage.clientWidth * z || 1) * 100; top.style.clipPath = 'inset(0 ' + (100 - edge) + '% 0 0)'; line.style.left = edge + '%'; };
+    const show = t => { time.value = t; clock.textContent = t.toFixed(1) + ' / ' + len.toFixed(1) + ' s'; };
+    const go = t => { a.currentTime = from + t; b.currentTime = t; show(t); };
+    const play = el('button', 'Reproducir ambos', 'btn'); play.type = 'button';
+    const stop = () => { a.pause(); b.pause(); play.textContent = 'Reproducir ambos'; };
+    const tick = () => {
+      if (b.paused || !b.isConnected) return stop();
+      const t = b.currentTime;
+      if (t >= len - 0.05) { stop(); return show(len); }
+      if (Math.abs(a.currentTime - from - t) > 0.15) a.currentTime = from + t;
+      show(t); requestAnimationFrame(tick);
+    };
+    play.onclick = () => { if (!b.paused) return stop(); go(+time.value >= len - 0.1 ? 0 : +time.value); Promise.all([a.play(), b.play()]).then(() => { play.textContent = 'Pausar'; tick(); }).catch(stop); };
+    time.oninput = () => { stop(); go(+time.value); };
+    cut.oninput = stage.onscroll = divide;
+    zoom.onchange = () => { inner.style.width = inner.style.height = zoom.value * 100 + '%'; divide(); };
+    b.onloadedmetadata = () => { stage.style.aspectRatio = b.videoWidth + ' / ' + b.videoHeight; go(0); divide(); };
+    a.onloadedmetadata = () => go(+time.value);
+    a.onerror = () => { top.hidden = line.hidden = cutL.hidden = true; box.append(el('p', 'Tu navegador no puede reproducir el formato original; solo ves el comprimido.', 'alert')); };
+    const row = el('div', null, 'btns'); row.append(play, zoom, clock);
+    const box = el('div'); box.append(stage, timeL, cutL, row); show(0);
+    return box;
+  }
+
+  /* Lee del índice MP4/MOV cuánto pesa cada cuadro (sin leer el video entero) y ordena los tramos
+     de 5 s por peso: el más pesado, el del medio y uno ligero. Devuelve null en otros formatos. */
+  async function scan(file, dur) {
+    try {
+      const u = (await mp4Mini(file)).mini, dv = new DataView(u.buffer, u.byteOffset, u.byteLength);
+      const kids = b => mp4Boxes(u, b.start + b.hs, b.end), find = (b, t) => kids(b).find(x => x.type === t);
+      const moov = mp4Boxes(u, 0, u.length).find(b => b.type === 'moov');
+      for (const tr of kids(moov).filter(b => b.type === 'trak')) {
+        const mdia = find(tr, 'mdia'), hd = find(mdia, 'hdlr');
+        if (fourcc(u, hd.start + hd.hs + 8) !== 'vide') continue;
+        const md = find(mdia, 'mdhd'), stbl = find(find(mdia, 'minf'), 'stbl'), stts = find(stbl, 'stts'), sz = find(stbl, 'stsz');
+        const m = md.start + md.hs, ts = dv.getUint32(m + (u[m] === 1 ? 20 : 12));
+        const q = sz.start + sz.hs + 4, fixed = dv.getUint32(q), count = dv.getUint32(q + 4);
+        const secs = new Float64Array(Math.ceil(dur) + 1);
+        let i = 0, t = 0;
+        for (let e = 0, p = stts.start + stts.hs + 8; e < dv.getUint32(stts.start + stts.hs + 4); e++, p += 8) {
+          const n = dv.getUint32(p), delta = dv.getUint32(p + 4);
+          for (let k = 0; k < n && i < count; k++, i++, t += delta) secs[Math.min(secs.length - 1, Math.floor(t / ts))] += fixed || dv.getUint32(q + 8 + 4 * i);
+        }
+        const wins = [];
+        for (let a = 0; a + SAMPLE <= dur; a++) { let sum = 0; for (let k = 0; k < SAMPLE; k++) sum += secs[a + k]; wins.push([sum, a]); }
+        if (!wins.length || !i) return null;
+        wins.sort((x, y) => x[0] - y[0]);
+        const pick = f => wins[Math.round(f * (wins.length - 1))];
+        const sums = []; wins.forEach(([sum, a]) => { sums[a] = sum; });
+        return { sums, peak: pick(1)[1], mid: pick(0.5)[1], low: pick(0.15)[1], peakRate: pick(1)[0] * 8 / SAMPLE, midRate: pick(0.5)[0] * 8 / SAMPLE };
+      }
+    } catch (e) { console.warn('[comprimir-video] sin índice de cuadros', e); }
+    return null;
+  }
+
+  let session = 0, job = 0, urls = [];
   const freeUrls = () => { urls.forEach(u => URL.revokeObjectURL(u)); urls = []; };
   const mkUrl = b => { const u = URL.createObjectURL(b); urls.push(u); return u; };
 
@@ -89,27 +154,50 @@
       main.append(
         select('level', 'Cuánto comprimir', [['high', 'Sin diferencia visible (recomendado)'], ['mid', 'Equilibrado'], ['small', 'Mucho más liviano (se puede notar)'], ['size', 'Yo elijo el tamaño']]),
         mbL);
-      form.append(main, slowL, adv);
+      const hot = await scan(file, info.duration);
+      if (!live()) return;
+      const at = el('input'), atT = el('span'), atL = el('label', null, 'vc-range');
+      at.type = 'range'; at.min = 0; at.max = Math.max(0, info.duration - SAMPLE); at.step = 1; at.value = hot ? hot.peak : Math.floor(at.max / 2);
+      const atShow = () => { atT.textContent = 'Probar desde ' + C.fmtDur(+at.value) + (hot && +at.value === hot.peak ? ' (el tramo más pesado del original)' : ' (elegido por ti)'); };
+      at.oninput = atShow; atShow(); atL.append(atT, at);
+      if (hot) atL.append(el('small', 'Bitrate del original: ' + (hot.midRate / 1e6).toFixed(1) + ' Mb/s normalmente y ' + (hot.peakRate / 1e6).toFixed(1) + ' Mb/s en el tramo más pesado.'));
+      form.append(main, slowL, adv, atL);
       const sync = () => { mbL.hidden = fields.level.value !== 'size'; out.replaceChildren(); say(note, null); };
       const note = 'Original: ' + C.fmtBytes(file.size) + (info.duration ? ' · ' + C.fmtDur(info.duration) : '') +
         '. Comprimir el video siempre pierde algo de detalle; prueba una muestra antes para compararlo.' +
         (v.bits > 8 || /smpte2084|arib-std-b67/.test(v.transfer) ? ' Aviso: es un video HDR o de 10 bits y saldrá en 8 bits, así que los colores pueden cambiar.' : '');
       form.onchange = sync; sync();
 
-      async function work(isSample) {
+      // bytes del original en un tramo (video + audio); con ellos se sabe cuánto se redujo ese tramo
+      const origBytes = start => hot.sums[Math.floor(start)] + (a && a.br ? a.br / 8 * SAMPLE : 0);
+      async function work(isSample, first) {      // first: muestra ya hecha; entonces solo se promedian 2 tramos más
         const o = { level: fields.level.value, height: +fields.height.value, fps: +fields.fps.value, audio: fields.audio.value, mb: parseFloat(mb.value), slow: slow.checked };
         if (o.level === 'size' && !(o.mb > 0 && info.duration)) return say('Escribe un tamaño en MB (y el video debe informar su duración).', null, 'alert err');
         const pl = plan(info, o);
         if (o.level === 'size' && pl.vRate < 100e3) return say('Ese tamaño es demasiado pequeño para ' + C.fmtDur(info.duration) + ' de video. Pide más MB o reduce el audio.', null, 'alert err');
-        const dur = info.duration, from = isSample ? Math.max(0, dur / 2 - SAMPLE / 2) : 0;
+        const dur = info.duration, from = isSample ? +at.value : 0;
         const args = [...(isSample ? ['-ss', String(from), '-t', String(SAMPLE)] : []), '-i', '$IN', ...pl.args];
-        const t0 = Date.now(); form.disabled = true; out.replaceChildren();
+        const me = ++job; let t0 = Date.now(), timer = 0; form.disabled = true; if (!first) out.replaceChildren();
         const saved = [...btns.childNodes];
-        const restore = () => { form.disabled = false; btns.replaceChildren(...saved); };
-        btns.replaceChildren(button('Cancelar', () => { E.dispose(); restore(); say('Cancelado.', null); }));
+        const restore = () => { clearInterval(timer); form.disabled = false; btns.replaceChildren(...saved); };
+        btns.replaceChildren(button('Cancelar', () => { job++; E.dispose(); restore(); say('Cancelado.', null); }));
         try {
           await ready();
+          if (me !== job || !live()) return E.dispose();
           say(isSample ? 'Creando la muestra…' : 'Comprimiendo…', -1);
+          t0 = Date.now();
+          if (isSample) timer = setInterval(() => say('Comprimiendo solo ' + SAMPLE + ' segundos… llevo ' + C.fmtDur((Date.now() - t0) / 1000), -1), 1000);
+          if (first) {
+            const rates = [first.rate]; let comp = first.rate * SAMPLE, orig = origBytes(first.from);
+            for (const start of [hot.mid, hot.low]) {
+              const x = await E.run(['-ss', String(start), '-t', String(SAMPLE), '-i', '$IN', ...pl.args], () => {});
+              if (me !== job || !live()) return E.dispose();
+              if (x.type !== 'done') { E.dispose(); restore(); return fail(new Error(''), x.err); }
+              rates.push(x.data.length / SAMPLE); comp += x.data.length; orig += origBytes(start);
+            }
+            E.dispose(); restore(); first.button.remove();
+            return say('Peso final estimado: ~' + C.fmtBytes(file.size * comp / orig) + ' (con 3 tramos). Tope pesimista, si todo fuera como el tramo más exigente: ~' + C.fmtBytes(Math.max(...rates) * dur) + '.', null);
+          }
           const r = await E.run(args, p => {
             if (!live()) return E.dispose();
             if (isSample) return;
@@ -123,10 +211,20 @@
           const blob = new Blob([r.data], { type: 'video/mp4' }), url = mkUrl(blob);
           const player = src => { const p = el('video'); p.controls = true; p.playsInline = true; p.src = src; return p; };
           if (isSample) {
-            const len = Math.min(SAMPLE, dur || SAMPLE), est = blob.size * (dur || len) / len;
-            const fig = (t, p) => { const f = el('figure'); f.append(el('figcaption', t), p); return f; };
-            const cmp = el('div', null, 'vc-grid'); cmp.append(fig('Original', player(mkUrl(file) + '#t=' + from + ',' + (from + len))), fig('Comprimido', player(url))); out.append(cmp);
-            say('Tamaño final estimado: ~' + C.fmtBytes(est) + ' (original ' + C.fmtBytes(file.size) + '). Es una estimación a partir de ' + Math.round(len) + ' segundos; míralos en pantalla completa.', null);
+            const len = dur ? Math.min(SAMPLE, dur - from) : SAMPLE, ratio = (dur || len) / len;
+            const est = hot ? file.size * blob.size / origBytes(from) : blob.size * ratio, total = (Date.now() - t0) / 1000 * ratio;
+            out.append(compare(el, mkUrl(file), url, from, len));
+            if (hot && dur >= SAMPLE * 3) {
+              const avg = button('Promediar con 2 tramos más', () => work(true, { rate: blob.size / len, from, button: avg }));
+              out.append(avg);
+            }
+            const rate = n => (n * 8 / 1e6).toFixed(1) + ' Mb/s';
+            say('Peso final estimado: ~' + C.fmtBytes(est) + ' (original ' + C.fmtBytes(file.size) + (dur ? ', de ' + rate(file.size / dur) + ' a ' + rate(blob.size / len) : '') +
+              '). Comprimir todo tardaría ~' + C.fmtEta(total) + '. Es una estimación a partir de un solo tramo.', null);
+            if (total > 1200) {
+              const code = el('code', C.nativeCmd(file, { args: ['-i', '$IN', ...pl.args] }), 'vc-cmd');
+              out.append(el('p', 'Es mucho para el navegador. En un computador con FFmpeg este comando suele ser bastante más rápido:'), code);
+            }
             return;
           }
           if (blob.size >= file.size) return say('El resultado pesa ' + C.fmtBytes(blob.size) + ', no menos que el original: ya estaba bien comprimido. Quédate con el original o elige más compresión.', null, 'alert');
