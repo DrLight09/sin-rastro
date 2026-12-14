@@ -31,37 +31,24 @@
     return { args, vRate, copy };
   }
 
-  /* Comparador con divisor (mismos estilos que «Comparar»). El original se mantiene dentro del tramo
-     from…from+len, así que los dos videos tienen la misma barra. */
-  function compare(el, origUrl, compUrl, from, len) {
-    const vid = src => { const e = el('video'); e.muted = true; e.playsInline = true; e.preload = 'auto'; e.src = src; return e; };
-    const a = vid(origUrl), b = vid(compUrl), stage = el('div', null, 'qstage'), inner = el('div', null, 'qinner'), top = el('div', null, 'qtop'), line = el('i', null, 'qline');
-    top.append(a); inner.append(b, top, line); stage.append(inner);
-    const range = (label, max, value) => { const l = el('label', label, 'vc-range'), i = el('input'); i.type = 'range'; i.min = 0; i.max = max; i.step = 0.01; i.value = value; l.append(i); return [l, i]; };
-    const [timeL, time] = range('Momento (5 segundos)', len, 0), [cutL, cut] = range('Divisor: original a la izquierda, comprimido a la derecha', 100, 50);
-    const zoom = el('select'); [1, 2, 4].forEach(z => { const o = el('option', 'Zoom ' + z + '×'); o.value = z; zoom.append(o); });
-    const clock = el('span');
+  /* Comparador de fotogramas. FFmpeg saca los mismos cuadros (por número, no por tiempo) del original y de
+     la muestra y los apila en una imagen por lado: no depende del reproductor ni se desincroniza. */
+  function compare(el, origUrl, compUrl, n, ratio, step, fps) {
+    const stage = el('div', null, 'qstage'), inner = el('div', null, 'qinner'), top = el('div', null, 'qtop'), line = el('i', null, 'qline');
+    const strip = src => { const i = el('img', null, 'vc-strip'); i.src = src; i.alt = ''; i.style.height = n * 100 + '%'; return i; };
+    const a = strip(origUrl), b = strip(compUrl), under = el('div', null, 'vc-frame');
+    top.classList.add('vc-frame'); top.append(a); under.append(b); inner.append(under, top, line); stage.append(inner); stage.style.aspectRatio = ratio;
+    const cut = el('input'); cut.type = 'range'; cut.min = 0; cut.max = 100; cut.value = 50;
+    const cutL = el('label', 'Divisor: original a la izquierda, comprimido a la derecha', 'vc-range'); cutL.append(cut);
+    const zoom = el('select'); [1, 2, 4, 8].forEach(z => { const o = el('option', 'Zoom ' + z + '×'); o.value = z; zoom.append(o); });
     const divide = () => { const z = +zoom.value, edge = (stage.scrollLeft + stage.clientWidth * cut.value / 100) / (stage.clientWidth * z || 1) * 100; top.style.clipPath = 'inset(0 ' + (100 - edge) + '% 0 0)'; line.style.left = edge + '%'; };
-    const show = t => { time.value = t; clock.textContent = t.toFixed(1) + ' / ' + len.toFixed(1) + ' s'; };
-    const go = t => { a.currentTime = from + t; b.currentTime = t; show(t); };
-    const play = el('button', 'Reproducir ambos', 'btn'); play.type = 'button';
-    const stop = () => { a.pause(); b.pause(); play.textContent = 'Reproducir ambos'; };
-    const tick = () => {
-      if (b.paused || !b.isConnected) return stop();
-      const t = b.currentTime;
-      if (t >= len - 0.05) { stop(); return show(len); }
-      if (Math.abs(a.currentTime - from - t) > 0.15) a.currentTime = from + t;
-      show(t); requestAnimationFrame(tick);
-    };
-    play.onclick = () => { if (!b.paused) return stop(); go(+time.value >= len - 0.1 ? 0 : +time.value); Promise.all([a.play(), b.play()]).then(() => { play.textContent = 'Pausar'; tick(); }).catch(stop); };
-    time.oninput = () => { stop(); go(+time.value); };
-    cut.oninput = stage.onscroll = divide;
+    cut.oninput = stage.onscroll = divide; b.onload = divide;
     zoom.onchange = () => { inner.style.width = inner.style.height = zoom.value * 100 + '%'; divide(); };
-    b.onloadedmetadata = () => { stage.style.aspectRatio = b.videoWidth + ' / ' + b.videoHeight; go(0); divide(); };
-    a.onloadedmetadata = () => go(+time.value);
-    a.onerror = () => { top.hidden = line.hidden = cutL.hidden = true; box.append(el('p', 'Tu navegador no puede reproducir el formato original; solo ves el comprimido.', 'alert')); };
-    const row = el('div', null, 'btns'); row.append(play, zoom, clock);
-    const box = el('div'); box.append(stage, timeL, cutL, row); show(0);
+    const row = el('div', null, 'btns'), picks = [];
+    const show = k => { a.style.top = b.style.top = -k * 100 + '%'; picks.forEach((x, i) => { x.className = 'btn' + (i === k ? ' primary' : ''); x.setAttribute('aria-pressed', i === k); }); };
+    for (let k = 0; k < n; k++) { const x = el('button', 'Segundo ' + (k * step / fps).toFixed(0)); x.type = 'button'; x.onclick = () => show(k); picks.push(x); row.append(x); }
+    row.append(zoom); show(0);
+    const box = el('div'); box.append(row, stage, cutL);
     return box;
   }
 
@@ -204,6 +191,19 @@
             p = Math.max(0, Math.min(1, p)); const s = (Date.now() - t0) / 1000;
             say('Comprimiendo… ' + Math.round(p * 100) + ' %' + (p > 0.01 && s > 8 ? ' · quedan ~' + C.fmtEta(s * (1 - p) / p) : ''), p);
           });
+          let shots = null;
+          if (isSample && r.type === 'done' && me === job && live()) {
+            const fps = o.fps && (!v.fps || v.fps > o.fps + 0.5) ? o.fps : (v.fps || 30);
+            const n = v.w * v.h > 1920 * 1080 ? 3 : 5, len = dur ? Math.min(SAMPLE, dur - from) : SAMPLE;
+            const step = Math.max(1, Math.floor(len * fps / n));
+            const still = pre => E.run([...pre.input, '-map', '0:v:0', '-an', '-vf', [...pre.vf, 'select=not(mod(n\\,' + step + '))', 'format=rgb24', 'tile=1x' + n].join(','),
+              '-frames:v', '1', '-c:v', 'png', '-compression_level', '1', '-f', 'image2', '-update', '1'], () => {});
+            clearInterval(timer); say('Sacando los fotogramas para comparar…', -1);
+            const x = await still({ input: ['-ss', String(from), '-t', String(SAMPLE), '-i', '$IN'], vf: o.fps && fps === o.fps ? ['fps=' + fps] : [] });
+            await E.load(() => {}); await E.open(new File([r.data], 'muestra.mp4'));
+            const y = await still({ input: ['-i', '$IN'], vf: [] });
+            if (x.type === 'done' && y.type === 'done') shots = { x: x.data, y: y.data, n, step, fps };
+          }
           E.dispose();
           if (!live()) return;
           restore();
@@ -213,14 +213,19 @@
           if (isSample) {
             const len = dur ? Math.min(SAMPLE, dur - from) : SAMPLE, ratio = (dur || len) / len;
             const est = hot ? file.size * blob.size / origBytes(from) : blob.size * ratio, total = (Date.now() - t0) / 1000 * ratio;
-            out.append(compare(el, mkUrl(file), url, from, len));
+            const movie = player(url);
+            if (shots) {
+              const png = d => mkUrl(new Blob([d], { type: 'image/png' }));
+              movie.onloadedmetadata = () => movie.before(compare(el, png(shots.x), png(shots.y), shots.n, movie.videoWidth + ' / ' + movie.videoHeight, shots.step, shots.fps));
+              out.append(el('p', 'Compara la nitidez en los fotogramas. Debajo puedes reproducir la muestra para juzgar el movimiento.'), movie);
+            } else out.append(el('p', 'No pude sacar los fotogramas para comparar (puede faltar memoria). Aquí está la muestra comprimida.', 'alert'), movie);
             if (hot && dur >= SAMPLE * 3) {
               const avg = button('Promediar con 2 tramos más', () => work(true, { rate: blob.size / len, from, button: avg }));
               out.append(avg);
             }
             const rate = n => (n * 8 / 1e6).toFixed(1) + ' Mb/s';
             say('Peso final estimado: ~' + C.fmtBytes(est) + ' (original ' + C.fmtBytes(file.size) + (dur ? ', de ' + rate(file.size / dur) + ' a ' + rate(blob.size / len) : '') +
-              '). Comprimir todo tardaría ~' + C.fmtEta(total) + '. Es una estimación a partir de un solo tramo.', null);
+              '). Comprimir todo tardaría ~' + C.fmtEta(total) + '. Es una estimación a partir de un solo tramo.' + (est >= file.size ? ' Con este ajuste no ahorrarías espacio: elige más compresión o quédate con el original.' : ''), null);
             if (total > 1200) {
               const code = el('code', C.nativeCmd(file, { args: ['-i', '$IN', ...pl.args] }), 'vc-cmd');
               out.append(el('p', 'Es mucho para el navegador. En un computador con FFmpeg este comando suele ser bastante más rápido:'), code);

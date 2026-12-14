@@ -12,3 +12,5 @@
 .vc-range{display:block;margin:10px 0}
 .vc-range input{display:block;width:100%;accent-color:var(--accent)}
 .vc-cmd{display:block;overflow-wrap:anywhere;user-select:all;font-size:.8125rem}
+.vc .vc-frame{position:absolute;inset:0;overflow:hidden}
+.vc .vc-frame .vc-strip{position:absolute;left:0;width:100%;max-width:none;display:block}
