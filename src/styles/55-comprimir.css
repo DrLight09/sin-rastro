@@ -1,0 +1,11 @@
+/* Comprimir video */
+.vc-form{border:0;margin:0 0 14px;padding:0;min-width:0}
+.vc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:0 0 12px}
+.vc-grid label{display:flex;flex-direction:column;gap:4px}
+.vc-grid label[hidden]{display:none}
+.vc-grid select,.vc-grid input{font:inherit;color:inherit;background:transparent;border:1px solid var(--muted);border-radius:8px;padding:8px;min-width:0}
+.vc-grid option{color:#111;background:#fff}
+.vc-form summary{cursor:pointer;margin:10px 0}
+.vc-check{display:block}
+.vc figure{margin:0;min-width:0}
+.vc video{display:block;width:100%;max-height:60vh;margin:4px 0 10px;background:#000;border-radius:8px}

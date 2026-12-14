@@ -174,7 +174,8 @@
     const t = (e && e.message || String(e)) + ' ' + (log || []).join(' ');
     if (/cancelado/.test(t)) return null;
     if (/Invalid data found|moov atom not found|could not find codec|Cannot determine format|ended prematurely|Invalid argument.*input/i.test(t)) return 'El archivo parece dañado o incompleto, y no se pudo leer lo suficiente para convertirlo.';
-    if (/out of memory|OOM|Cannot enlarge|Memory\.grow|memory access out of bounds|RangeError|allocation failed/i.test(t))     // «Aborted()» aparece en cualquier fallo de FFmpeg: no indica falta de memoria return 'Se agotó la memoria del navegador con este archivo. Prueba con un computador, cierra otras pestañas, o usa un archivo más corto.';
+    if (/out of memory|OOM|Cannot enlarge|Memory\.grow|memory access out of bounds|RangeError|allocation failed/i.test(t))     // «Aborted()» aparece en cualquier fallo de FFmpeg: no indica falta de memoria
+      return 'Se agotó la memoria del navegador con este archivo. Prueba con un computador, cierra otras pestañas, o usa un archivo más corto.';
     if (/Failed to fetch|NetworkError|cargar el motor|404/i.test(t)) return 'No pude cargar el motor de conversión. Abre la página desde su dirección web (no como archivo local) y comprueba tu conexión la primera vez.';
     return 'No se pudo convertir: ' + ((log && log.length ? log[log.length - 1] : '') || e.message || e);
   }
@@ -285,5 +286,6 @@
     },
   });
 
-  Visor.videoConv = { parseProbe, plan, outName, nativeCmd };           // para pruebas
+  Visor.videoConv = { parseProbe, plan, outName, nativeCmd,
+    Engine, friendly, fmtBytes, fmtDur, fmtEta };        // los usa 75-comprimir-video; el resto, para pruebas
 })();
