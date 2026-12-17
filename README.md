@@ -7,6 +7,8 @@ Archivos privados, sin conexión. Mira y borra los metadatos ocultos de tus arch
 ## Qué puedes hacer
 
 - **Ver y editar metadatos** de PDF, Word, Excel, PowerPoint, OpenDocument, imágenes (JPG, PNG, WebP, GIF) y video (MP4, MOV): quién lo creó, cuándo, con qué programa, dónde se tomó. En PDF también puedes crear campos propios y quitar propiedades del XMP una a una.
+- **Ver y editar SVG:** vista con zoom y fondos, editor de código con vista previa, editor de elementos (toca una figura y cambia colores y atributos, súbela, bájala, duplícala) y metadatos: programa que lo creó, comentarios, rutas de tu equipo, datos de Inkscape/Illustrator, scripts y EXIF/GPS de fotos incrustadas. Exporta a PNG.
+- **Editar imagen:** recortarla en formas (círculo, corazón, estrella, squircle…), quitar el fondo (con pincel para retocar) y convertirla en un SVG vectorial. Todo local; lo que sale no lleva metadatos.
 - **Leer y editar Markdown (.md):** muestra el archivo con formato, permite editarlo con vista previa (títulos, listas, tablas, código) y su encabezado de datos, si lo tiene.
 - **Herramientas PDF:** unir, ordenar, rotar, dividir, sellar, numerar y firmar.
 - **Convertir video a MP4:** analiza el video (contenedor, códecs, resolución, FPS, bitrates) y elige solo la mejor estrategia: si los códecs ya caben en MP4, solo cambia el contenedor **sin recodificar** (sin pérdida de calidad); si no (por ejemplo WMV), recodifica a H.264 + AAC con alta calidad (CRF 18) conservando resolución, FPS, proporción y orientación. Útil para videos que Telegram no muestra bien.

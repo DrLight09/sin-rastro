@@ -53,6 +53,11 @@ function draw() {
 }
 
 async function clean(it) {
+  if (window.__svg && window.__svg.is(it.file)) {          // SVG: lo limpia el módulo 62-svg.js
+    const r = await window.__svg.clean(it.file);
+    if (r.skip) { it.state = 'skip'; it.msg = 'no tenía metadatos que quitar'; return; }
+    it.out = r.bytes; it.state = 'ok'; it.removed = r.removed; it.left = []; it.msg = r.removed.length + ' ' + (r.removed.length === 1 ? 'cosa quitada' : 'cosas quitadas'); return;
+  }
   const { u8, handler, model } = await analyze(it.file);
   const off = new Set(); for (const t of model.toggles) for (const id of t.disables || []) off.add(id);
   const changes = {}, toggles = {};
