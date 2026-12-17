@@ -1,0 +1,47 @@
+/* Ajustes, lista de archivos oculta y correcciones de desbordamiento (se carga al final) */
+header .hd-btn{flex:none;min-height:38px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;font-size:.875rem}
+header .hd-btn svg{flex:none}
+#cfg-open{margin-left:0}
+#pwa-install{margin-left:auto}
+#sh-hide{display:none}
+body.is-working #sh-hide{display:inline-flex}
+body.hide-install #pwa-install{display:none!important}
+header #sh-hide{margin-left:auto}
+body.is-working header #sh-hide ~ #cfg-open{margin-left:0}
+header:not(:has(#pwa-install:not([hidden]))) #cfg-open{margin-left:auto}
+body.is-working header #sh-hide{margin-left:auto}
+@media(max-width:600px){#sh-hide span{display:none}header .hd-btn{padding:0 9px}}
+.cfg-dlg{max-width:440px}
+.cfg-row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.cfg-row input{flex:none;width:22px;height:22px;margin-top:2px;accent-color:var(--accent)}
+.cfg-row label{display:grid;gap:2px;cursor:pointer}
+.cfg-row small{color:var(--muted);font-size:.875rem;line-height:1.35}
+
+/* lista de archivos oculta (solo mientras hay una vista abierta) */
+body.is-working.tray-hidden #shell .sh-head,body.is-working.tray-hidden #shell .sh-sum,body.is-working.tray-hidden #shell .sh-files,body.is-working.tray-hidden #shell .sh-hint{display:none}
+@media(min-width:1000px){
+  body.is-working.tray-hidden #shell{display:none}
+  body.has-files.is-working.tray-hidden .wrap{grid-template-columns:minmax(0,1fr)}
+  body.has-files.is-working.tray-hidden .wrap>*{grid-column:1}
+  body.has-files.is-working.tray-hidden .actionbar .in{margin-left:auto;margin-right:auto;max-width:1176px;padding-right:0}
+}
+@media(max-width:999px){
+  body.is-working.tray-hidden #shell{background:none;box-shadow:none;padding:0;margin:0}
+}
+
+/* nada debe provocar scroll horizontal en la página */
+html,body{max-width:100%;overflow-x:clip}
+.wrap,#host,#host-body,.tpanel,.svg-body{min-width:0;max-width:100%}
+.tpanel,.svg-facts dd,.svg-r p,.md-info,.alert{overflow-wrap:anywhere}
+
+/* móvil: barras de herramientas compactas para que el contenido quede a la vista */
+@media(max-width:600px){
+  .md-bar{gap:6px;margin-bottom:6px}
+  .md-bar .btn{min-height:38px;padding:0 10px;font-size:.875rem}
+  .md-bar .md-tog{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none}
+  .md-bar .md-tog .btn{flex:1 0 auto}
+  .md-bar .md-acts{margin-left:0;width:100%;gap:6px}
+  .md-bar .md-acts .btn{flex:1 1 auto}
+  .svg-vtools .btn{min-height:36px;padding:0 10px}
+  .svg-stage{padding:8px}
+}

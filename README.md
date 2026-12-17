@@ -16,6 +16,10 @@ Archivos privados, sin conexión. Mira y borra los metadatos ocultos de tus arch
 - **Limpiar en lote:** quita los metadatos de muchos archivos y descárgalos en un ZIP.
 - **Huella SHA-256:** identifica archivos idénticos aunque tengan distinto nombre.
 
+## Ajustes
+
+El botón ⚙ de arriba permite ocultar «Instalar app», decidir si al subir un archivo se abre sola la primera acción (apagado por defecto) y ocultar la lista de archivos mientras editas (también con el botón «Ocultar archivos»). Solo se recuerdan estas preferencias de pantalla en tu navegador; tus archivos nunca se guardan.
+
 ## Privacidad
 
 Todo ocurre en tu navegador. La página solo puede pedir sus propios archivos (la política de seguridad bloquea cualquier otro sitio), no guarda nada y no sube tus archivos a ningún sitio. Puedes comprobarlo: abre las herramientas de desarrollo → pestaña Red. La única petición que verás es, la primera vez que uses el conversor de video, la descarga del motor (`ffmpeg/ffmpeg-core.wasm`, ≈32 MB) desde esta misma página; después queda en la caché de la app y funciona sin conexión. Al cerrar o recargar la pestaña, todo desaparece.
@@ -33,3 +37,17 @@ Instalarla solo guarda la propia página en tu dispositivo; tus archivos nunca s
 ## Licencias de terceros
 
 Ver [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+## Mejorar calidad y conservar fecha/metadatos
+
+- **Editar imagen → Mejorar calidad**: ampliar ×2/×3/×4 (Lanczos), quitar ruido de luz y de color, nitidez, claridad, exposición, sombras/luces, contraste, balance de blancos, viveza y saturación, con presets y vista previa antes/después al 100 %. No usa IA: son algoritmos clásicos que corren en un Worker local.
+- **Guardar con los metadatos del original** (`src/core/17-guardar.js`): copia EXIF (fecha, cámara, GPS) a JPG/PNG/WebP. Las galerías ordenan por la fecha EXIF, así que la imagen queda en la misma posición. Opcional: entregar en .zip, que sí conserva la fecha de modificación (ajuste «Descargar en un .zip con la fecha original»).
+- Limitación: una página web no puede cambiar la fecha de modificación de un archivo descargado; por eso se usan EXIF y .zip.
+
+## Editor SVG: nodos, optimizador y variantes (guía v4.1)
+
+- **Nodos**: arrastra vértices y puntos de control, doble clic/Supr borra, insertar nodo, X/Y exactos; limpieza (micro-escalones de 1 px, puntos colineales, enteros) y suavizado de curvas pixeladas (RDP + Bézier) con detector. Cuadrícula 1x1 desde 400 % de zoom.
+- **Optimizar**: estilos a atributos, fondos a `<rect>`, comandos compactos y decimales, datos sobrantes; muestra ahorro y diferencia visual.
+- **Variantes**: encajar en 180/400, `currentColor`, variante invertida e igualar geometría con un maestro.
+- Código ↔ dibujo se resaltan al pasar el cursor; al descargar/copiar se asegura el `xmlns` y se quitan clases `sc-…`.
+- Archivos: `src/modules/61-svg-geo.js` (geometría), `63-svg-tabs.js` (pestañas).

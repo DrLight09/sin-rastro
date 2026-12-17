@@ -2725,7 +2725,8 @@ $('#dl').addEventListener('click', async () => {
     if (bad.length) throw new Error('La comprobación final detectó que no se aplicó: ' + bad.join('; ') + '. No descargué nada para no darte un archivo a medias.');
     const ext = extOf(S.file.name), base = S.file.name.replace(/\.[^.]+$/, '');
     const name = `${base}-editado${ext ? '.' + ext : ''}`;
-    download(out.bytes, name, MIME[ext] || 'application/octet-stream');
+    if (window.Visor && Visor.save) await Visor.save(new Blob([out.bytes], { type: MIME[ext] || 'application/octet-stream' }), name, { src: S.file });   // con el ajuste «.zip con la fecha original», conserva la fecha del archivo
+    else download(out.bytes, name, MIME[ext] || 'application/octet-stream');
     const report = await buildReport({ name: S.file.name, outName: name, changes, toggles, chk, inBytes: S.base.u8, outBytes: out.bytes });
     S.dirty = false;
     const nowProtected = protect.enabled && protect.password;

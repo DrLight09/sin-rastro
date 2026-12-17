@@ -1,0 +1,405 @@
+/* Pestañas nuevas del editor SVG: Nodos (editor de vértices + limpieza), Optimizar y Variantes.
+   Reciben del editor un «contexto» (c) con lo que necesitan; no tocan nada más. Todo ocurre en tu navegador. */
+(() => {
+  'use strict';
+  const G = () => window.__svgGeo;
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const SHAPES = 'path,polygon,polyline';
+  const kbs = n => n < 1024 ? n + ' B' : (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB';
+  const f4 = v => String(+v.toFixed(4));
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const SKIP = new Set(['defs', 'style', 'title', 'desc', 'metadata', 'script', 'linearGradient', 'radialGradient', 'clipPath', 'mask', 'filter', 'pattern', 'symbol', 'marker']);
+
+  function labelOf(el, i, n) {
+    const id = el.getAttribute('id'), fill = el.getAttribute('fill');
+    return el.localName + ' ' + (i + 1) + (id ? ' #' + id : '') + (n != null ? ' · ' + n + ' nodos' : '') + (fill && fill !== 'none' ? ' · ' + fill : '');
+  }
+  function readSegs(el) {
+    const g = G();
+    return el.localName === 'path' ? g.parsePath(el.getAttribute('d') || '') : g.pointsToSegs(g.parsePoints(el.getAttribute('points') || ''), el.localName === 'polygon');
+  }
+  function writeSegs(el, segs, prec = 3) {
+    const g = G();
+    if (el.localName === 'path') el.setAttribute('d', g.stringify(segs, { prec })); else el.setAttribute('points', g.segsToPoints(segs, prec));
+  }
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+
+  /* ================= NODOS ================= */
+  function drawNodes(c) {
+    const g = G(), t = c.t, cur = c.cur, p = c.parsed();
+    if (p.err) { c.body.replaceChildren(c.errorBox(p)); return; }
+    const doc = p.doc, root = doc.documentElement;
+    const shapes = () => [...root.querySelectorAll(SHAPES)];
+    if (!shapes().length) { c.body.replaceChildren(t('div', { class: 'tpanel' }, t('p', { class: 'alert warn', text: 'Este SVG no tiene trazados (path, polygon o polyline) cuyos nodos se puedan editar. Las formas básicas (rect, circle…) se editan en «Elementos».' }))); return; }
+    let sel = null, segs = null, selSeg = -1, readErr = '', cl = null, drag = null, lastTap = { i: -1, t: 0 };
+    const O = { merge: 1.5, collinear: true, snap: false, smooth: false, tol: 1, scope: 'sel', dragSnap: false };
+    const load = el => { sel = el; segs = null; selSeg = -1; readErr = ''; if (!el) return; try { segs = readSegs(el); } catch (e) { readErr = e.message; } };
+    load(shapes()[Math.min(cur.nsel || 0, shapes().length - 1)]);
+
+    const v = c.viewer({ onLayout: place });
+    const ovl = document.createElementNS(SVGNS, 'svg'); ovl.setAttribute('class', 'svg-nodes-ovl'); v.inner.append(ovl);
+    const picker = t('select', { 'aria-label': 'Trazado a editar', class: 'svg-npick' }), insp = t('div', { class: 'svg-ninsp' }), cleanBox = t('div', { class: 'svg-nclean' }), jagBox = t('div');
+    const hint = t('p', { class: 'md-info', text: 'Toca un trazado para elegirlo. Arrastra sus nodos para moverlos; doble clic (o Supr) borra el nodo; «Insertar» agrega uno a mitad del tramo siguiente.' });
+
+    function fillPicker() {
+      const all = shapes(); picker.replaceChildren(...all.map((el, i) => { let n = null; if (all.length <= 300) { try { n = g.nodeCount(readSegs(el)); } catch (_) { n = '?'; } } return new Option(labelOf(el, i, n), i); }));
+      picker.value = String(Math.max(0, all.indexOf(sel)));
+    }
+    picker.onchange = () => { choose(shapes()[+picker.value]); };
+    function choose(el) { load(el); cur.nsel = Math.max(0, shapes().indexOf(el)); picker.value = String(cur.nsel); place(); inspector(); }
+    function paint() {
+      cl = c.inlineClone(doc); v.set(cl.host, c.intrinsic(root));
+      cl.host.addEventListener('click', e => {
+        let n = e.composedPath()[0]; while (n && !cl.rev.has(n)) n = n.parentNode;
+        let o = n && cl.rev.get(n); while (o && !(o.matches && o.matches(SHAPES))) o = o.parentElement;
+        if (o) choose(o);
+      });
+    }
+    const toLocal = (x, y) => { const el = cl.map.get(sel), m = el && el.getScreenCTM(); if (!m) return null; const q = new DOMPoint(x, y).matrixTransform(m.inverse()); return [q.x, q.y]; };
+    const nodeSegs = () => segs ? segs.map((s, i) => [s, i]).filter(([s]) => s.c !== 'Z') : [];
+
+    function place() {
+      ovl.replaceChildren(); if (!cl || !sel || !segs) return;
+      const el = cl.map.get(sel), m = el && el.getScreenCTM(); if (!m) return;
+      const b = v.inner.getBoundingClientRect(), P = (x, y) => [m.a * x + m.c * y + m.e - b.left, m.b * x + m.d * y + m.f - b.top];
+      const ns = nodeSegs(); if (ns.length > 3000) { ovl.append(Object.assign(document.createElementNS(SVGNS, 'text'), { textContent: 'Demasiados nodos para dibujarlos (' + ns.length + '): usa la limpieza.' })); return; }
+      const mk = (tag, at) => { const e = document.createElementNS(SVGNS, tag); for (const k in at) e.setAttribute(k, at[k]); ovl.append(e); return e; };
+      let prev = null;
+      segs.forEach((s, i) => {
+        if (s.c === 'Z') return;
+        const e = g.endOf(s), showCtl = i === selSeg || i === selSeg + 1;
+        if (showCtl && prev) {
+          if (s.c === 'C') { const a = P(s.p[0], s.p[1]), z = P(s.p[2], s.p[3]), pe = P(prev[0], prev[1]), ee = P(e[0], e[1]); mk('line', { x1: pe[0], y1: pe[1], x2: a[0], y2: a[1], class: 'ctl-l' }); mk('line', { x1: ee[0], y1: ee[1], x2: z[0], y2: z[1], class: 'ctl-l' }); ctl(a, i, 0); ctl(z, i, 2); }
+          if (s.c === 'Q') { const a = P(s.p[0], s.p[1]), pe = P(prev[0], prev[1]), ee = P(e[0], e[1]); mk('line', { x1: pe[0], y1: pe[1], x2: a[0], y2: a[1], class: 'ctl-l' }); mk('line', { x1: ee[0], y1: ee[1], x2: a[0], y2: a[1], class: 'ctl-l' }); ctl(a, i, 0); }
+        }
+        prev = e;
+      });
+      function ctl(pt, i, k) { const h = mk('rect', { x: pt[0] - 4, y: pt[1] - 4, width: 8, height: 8, class: 'ctl-h', transform: 'rotate(45 ' + pt[0] + ' ' + pt[1] + ')' }); h.addEventListener('pointerdown', ev => startDrag(ev, i, 'c', k)); }
+      segs.forEach((s, i) => {
+        if (s.c === 'Z') return; const e = g.endOf(s), pt = P(e[0], e[1]);
+        const h = mk('circle', { cx: pt[0], cy: pt[1], r: i === selSeg ? 6.5 : 5, class: 'nd-h' + (i === selSeg ? ' on' : '') + (s.c === 'M' ? ' first' : '') });
+        h.addEventListener('pointerdown', ev => {
+          const now = Date.now();                                                        // doble toque/clic = borrar (place() rehace los círculos, así que no sirve el evento dblclick)
+          if (lastTap.i === i && now - lastTap.t < 380) { ev.preventDefault(); ev.stopPropagation(); lastTap = { i: -1, t: 0 }; delSeg(i); return; }
+          lastTap = { i, t: now }; startDrag(ev, i, 'n');
+        });
+      });
+    }
+
+    /* ---- arrastrar ---- */
+    function startDrag(ev, i, kind, k) {
+      if (ev.button && ev.button !== 0) return;
+      ev.stopPropagation(); ev.preventDefault();
+      const base = clone(segs), p0 = toLocal(ev.clientX, ev.clientY); if (!p0) return;
+      const pos = kind === 'n' ? g.endOf(base[i]) : [base[i].p[k], base[i].p[k + 1]], off = [pos[0] - p0[0], pos[1] - p0[1]];
+      selSeg = i; drag = { moved: false }; inspector();
+      const subOf = idx => { let a = idx; while (a > 0 && base[a].c !== 'M') a--; let b = idx; while (b + 1 < base.length && base[b + 1].c !== 'M') b++; return [a, b]; };
+      const mv = e2 => {
+        const q = toLocal(e2.clientX, e2.clientY); if (!q) return;
+        let nx = q[0] + off[0], ny = q[1] + off[1]; if (O.dragSnap) { nx = Math.round(nx); ny = Math.round(ny); }
+        if (!drag.moved && Math.hypot(e2.clientX - ev.clientX, e2.clientY - ev.clientY) < 3) return;
+        drag.moved = true; segs = clone(base);
+        if (kind === 'c') { segs[i].p[k] = nx; segs[i].p[k + 1] = ny; }
+        else {
+          const dx = nx - pos[0], dy = ny - pos[1], [a, b] = subOf(i), todo = [i];
+          const orig = g.endOf(base[i]); const first = a, last = b;                         // un nodo que coincide con el inicio del subtrazado se mueve junto
+          if (i === first && base[last].c !== 'Z') { const e = g.endOf(base[last]); if (last !== first && Math.hypot(e[0] - orig[0], e[1] - orig[1]) < 1e-9) todo.push(last); }
+          if (i === last && last !== first) { const e = g.endOf(base[first]); if (Math.hypot(e[0] - orig[0], e[1] - orig[1]) < 1e-9) todo.push(first); }
+          if (base[last].c === 'Z' && i === last - 1 && last - 1 !== first) { const e = g.endOf(base[first]); if (Math.hypot(e[0] - orig[0], e[1] - orig[1]) < 1e-9) todo.push(first); }
+          for (const j of new Set(todo)) {
+            const s = segs[j], n = s.p.length; s.p[n - 2] += dx; s.p[n - 1] += dy;
+            if (s.c === 'C') { s.p[2] += dx; s.p[3] += dy; }
+            const nx2 = segs[j + 1]; if (nx2 && nx2.c === 'C') { nx2.p[0] += dx; nx2.p[1] += dy; }
+          }
+        }
+        const el = cl.map.get(sel); if (el) writeSegs(el, segs, 3);
+        place();
+      };
+      const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (drag && drag.moved) { writeSegs(sel, segs); commit(false); } drag = null; place(); inspector(); };
+      addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+      place();
+    }
+
+    /* ---- guardar cambios en el SVG ---- */
+    function commit(repaint) {
+      c.setText(c.ser(doc, cur.text), { doc });
+      if (repaint) { paint(); }
+      c.status(); fillPicker();
+    }
+    function delSeg(i) {
+      const s = segs[i]; if (!s || s.c === 'Z') return;
+      const total = nodeSegs().length;
+      if (sel.localName === 'polygon' && total <= 3) { c.flash('warn', 'Un polígono necesita al menos 3 nodos.'); return; }
+      if (total <= 2 && sel.localName !== 'path') { c.flash('warn', 'Quedarían menos de 2 nodos.'); return; }
+      if (s.c === 'M') { const nx = segs[i + 1]; if (nx && nx.c !== 'Z' && nx.c !== 'M') segs.splice(i, 2, { c: 'M', p: g.endOf(nx) }); else segs.splice(i, 1); }
+      else segs.splice(i, 1);
+      segs = segs.filter((q, idx, a) => !(q.c === 'M' && (!a[idx + 1] || a[idx + 1].c === 'M' || a[idx + 1].c === 'Z')) && !(q.c === 'Z' && a[idx - 1] && a[idx - 1].c === 'Z'));
+      if (!segs.length) { c.flash('warn', 'Borraste todos los nodos; usa «Deshacer» para recuperarlos.'); }
+      writeSegs(sel, segs); selSeg = Math.min(i, segs.length - 1); if (segs[selSeg] && segs[selSeg].c === 'Z') selSeg--; commit(true); place(); inspector();
+    }
+    function insertAfter() {
+      const i = selSeg, s = segs[i], nx = segs[i + 1]; if (!s || s.c === 'Z') { c.flash('warn', 'Elige primero un nodo.'); return; }
+      const a = g.endOf(s);
+      if (!nx || nx.c === 'M') { c.flash('warn', 'Ese nodo es el final del trazado: no hay tramo siguiente.'); return; }
+      if (nx.c === 'Z') { let j = i; while (j > 0 && segs[j].c !== 'M') j--; segs.splice(i + 1, 0, { c: 'L', p: mid(a, g.endOf(segs[j])) }); }
+      else if (nx.c === 'L') { segs.splice(i + 1, 0, { c: 'L', p: mid(a, nx.p) }); }
+      else if (nx.c === 'C') {
+        const [p0, p1, p2, p3] = [a, [nx.p[0], nx.p[1]], [nx.p[2], nx.p[3]], [nx.p[4], nx.p[5]]], a1 = mid(p0, p1), b1 = mid(p1, p2), c1 = mid(p2, p3), a2 = mid(a1, b1), b2 = mid(b1, c1), m = mid(a2, b2);
+        segs.splice(i + 1, 1, { c: 'C', p: [...a1, ...a2, ...m] }, { c: 'C', p: [...b2, ...c1, ...p3] });
+      } else if (nx.c === 'Q') {
+        const [p0, p1, p2] = [a, [nx.p[0], nx.p[1]], [nx.p[2], nx.p[3]]], a1 = mid(p0, p1), b1 = mid(p1, p2), m = mid(a1, b1);
+        segs.splice(i + 1, 1, { c: 'Q', p: [...a1, ...m] }, { c: 'Q', p: [...b1, ...p2] });
+      } else { c.flash('warn', 'No sé partir un arco (A) en dos; conviértelo primero.'); return; }
+      writeSegs(sel, segs); selSeg = i + 1; commit(true); place(); inspector();
+    }
+
+    /* ---- panel derecho ---- */
+    function inspector() {
+      const kids = [];
+      if (readErr) kids.push(t('p', { class: 'alert err', text: 'No pude leer este trazado: ' + readErr }));
+      else if (segs) {
+        const ns = nodeSegs(), idx = ns.findIndex(([, i]) => i === selSeg);
+        kids.push(t('p', { class: 'md-info', text: ns.length + ' nodos' + (idx >= 0 ? ' · nodo ' + (idx + 1) + ' seleccionado' : ' · ningún nodo seleccionado') }));
+        if (idx >= 0) {
+          const e = g.endOf(segs[selSeg]), setXY = (k, val) => { if (!isFinite(val)) return; const s = segs[selSeg], n = s.p.length, d = val - s.p[n - 2 + k]; s.p[n - 2 + k] = val; if (s.c === 'C') s.p[2 + k] += d; const nx = segs[selSeg + 1]; if (nx && nx.c === 'C') nx.p[k] += d; writeSegs(sel, segs); commit(true); place(); };
+          const mkIn = (lbl, k) => { const i = t('input', { type: 'number', step: '0.1', value: String(+e[k].toFixed(3)), 'aria-label': lbl }); i.addEventListener('change', () => setXY(k, parseFloat(i.value))); return t('label', { class: 'svg-nxy' }, lbl + ' ', i); };
+          kids.push(t('div', { class: 'svg-nxy-row' }, mkIn('X', 0), mkIn('Y', 1)));
+          kids.push(t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn', text: 'Borrar nodo', onclick: () => delSeg(selSeg) }), t('button', { type: 'button', class: 'btn', text: 'Insertar nodo después', onclick: insertAfter })));
+        }
+        const dsn = t('input', { type: 'checkbox', id: 'nd-snap', checked: O.dragSnap, onchange: () => { O.dragSnap = dsn.checked; } });
+        kids.push(t('label', { class: 'svg-check', htmlFor: 'nd-snap' }, dsn, ' Al arrastrar, pegar a números enteros'));
+      }
+      insp.replaceChildren(...kids);
+    }
+
+    function cleanUi() {
+      const num = (lbl, key, min, max, step, unit) => { const out = t('output', { text: O[key] + unit }), r = t('input', { type: 'range', min, max, step, value: O[key] }); r.addEventListener('input', () => { O[key] = +r.value; out.textContent = O[key] + unit; }); return t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: lbl }), t('span', { class: 'ie-inl' }, r, out)); };
+      const chk = (lbl, key, id) => { const i = t('input', { type: 'checkbox', id, checked: O[key], onchange: () => { O[key] = i.checked; } }); return t('label', { class: 'svg-check', htmlFor: id }, i, ' ' + lbl); };
+      const scope = t('select', { 'aria-label': 'Aplicar a' }, [['sel', 'Solo el trazado elegido'], ['all', 'Todos los trazados del SVG']].map(([k, l]) => new Option(l, k))); scope.value = O.scope; scope.onchange = () => { O.scope = scope.value; };
+      cleanBox.replaceChildren(t('h3', { text: 'Limpieza automática' }),
+        t('p', { class: 'md-info', text: 'Arregla micro-escalones de 1 px en esquinas rectas, quita puntos sobrantes en línea recta y, si quieres, redondea o suaviza.' }),
+        num('Fusionar nodos a menos de', 'merge', 0, 4, .1, ' px'), chk('Quitar puntos colineales', 'collinear', 'nd-col'), chk('Ajustar coordenadas a enteros (cuadrícula)', 'snap', 'nd-snap2'),
+        chk('Suavizar curvas dentadas (RDP + Bézier)', 'smooth', 'nd-smooth'), num('Tolerancia del suavizado', 'tol', .3, 3, .1, ' px'), t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Aplicar a' }), scope),
+        t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn primary', text: 'Limpiar', onclick: () => runClean({}) })));
+    }
+    function runClean(extra, targetsOverride) {
+      const targets = targetsOverride || (O.scope === 'all' ? shapes() : sel ? [sel] : []); let b = 0, a = 0, n = 0, bad = 0;
+      for (const el of targets) {
+        let sg; try { sg = readSegs(el); } catch (_) { bad++; continue; }
+        const before = g.stringify(sg, { prec: 6 }), r = g.cleanSegs(sg, Object.assign({ merge: O.merge, collinear: O.collinear, snap: O.snap, smooth: O.smooth, tol: O.tol }, extra));
+        if (g.stringify(r.segs, { prec: 6 }) === before) continue;
+        writeSegs(el, r.segs); b += r.before; a += r.after; n++;
+      }
+      if (!n) { c.flash('ok', 'No encontré nada que limpiar con esos ajustes' + (bad ? ' (' + bad + ' trazados no se pudieron leer)' : '') + '.'); return; }
+      load(sel); commit(true); inspector(); jag();
+      c.flash('ok', 'Limpieza lista: ' + n + (n === 1 ? ' trazado' : ' trazados') + ', de ' + b.toLocaleString('es') + ' a ' + a.toLocaleString('es') + ' nodos (' + (b - a).toLocaleString('es') + ' menos). Puedes deshacerlo.');
+    }
+    function jag() {
+      const all = shapes(); if (all.length > 400) { jagBox.replaceChildren(); return; }
+      const bad = []; for (const el of all) { try { const r = g.analyze(readSegs(el)); if (r.jagged) bad.push([el, r]); } catch (_) { /* ilegible */ } }
+      if (!bad.length) { jagBox.replaceChildren(); return; }
+      jagBox.replaceChildren(t('div', { class: 'alert warn' }, t('p', { text: (bad.length === 1 ? 'Un trazado parece' : bad.length + ' trazados parecen') + ' una curva pixelada: tiene cientos de tramos rectos de ≈1 unidad en escalera (' + bad.map(([el, r]) => labelOf(el, all.indexOf(el), r.nodes)).slice(0, 3).join('; ') + (bad.length > 3 ? '…' : '') + '). Pesa de más y se ve dentada al escalar.' }),
+        t('button', { type: 'button', class: 'btn primary', text: 'Suavizar ' + (bad.length === 1 ? 'esa curva' : 'esas curvas'), onclick: () => runClean({ smooth: true }, bad.map(x => x[0])) })));
+    }
+
+    const side = t('div', { class: 'svg-nside' }, picker, jagBox, insp, cleanBox, hint);
+    c.body.replaceChildren(t('div', { class: 'tpanel svg-nodes' }, t('div', { class: 'svg-nmain' }, v.el), side));
+    fillPicker(); paint(); inspector(); cleanUi(); jag();
+    const kd = e => {
+      if (!document.body.contains(side)) { document.removeEventListener('keydown', kd); return; }
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName)) return;
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selSeg >= 0) { e.preventDefault(); delSeg(selSeg); }
+    };
+    document.addEventListener('keydown', kd);
+  }
+
+  /* ================= OPTIMIZAR ================= */
+  async function visualDiff(a, b) {
+    const load = txt => new Promise((res, rej) => { const u = URL.createObjectURL(new Blob([txt], { type: 'image/svg+xml' })), im = new Image(); im.onload = () => res([im, u]); im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('no se pudo dibujar')); }; im.src = u; });
+    const [[A, ua], [B, ub]] = await Promise.all([load(a), load(b)]), S = 256, px = im => { const cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, S, S); x.drawImage(im, 0, 0, S, S); return x.getImageData(0, 0, S, S).data; };
+    const da = px(A), db = px(B); URL.revokeObjectURL(ua); URL.revokeObjectURL(ub);
+    let sum = 0, bad = 0; for (let i = 0; i < da.length; i += 4) { const d = (Math.abs(da[i] - db[i]) + Math.abs(da[i + 1] - db[i + 1]) + Math.abs(da[i + 2] - db[i + 2])) / 3; sum += d; if (d > 24) bad++; }
+    return { mean: sum / (S * S) / 255, frac: bad / (S * S) };
+  }
+  function drawOpt(c) {
+    const g = G(), t = c.t, cur = c.cur, p = c.parsed();
+    if (p.err) { c.body.replaceChildren(c.errorBox(p)); return; }
+    const st = cur.optSt || (cur.optSt = { styles: true, rects: true, compact: true, prec: 2, purge: true, ids: true, clean: false, minify: false });
+    const res = t('div', { class: 'svg-optres', 'aria-live': 'polite' }), btn = t('button', { type: 'button', class: 'btn primary', text: 'Aplicar optimización' });
+    const chk = (lbl, key, id, desc) => { const i = t('input', { type: 'checkbox', id, checked: st[key], onchange: () => { st[key] = i.checked; calc(); } }); return t('label', { class: 'svg-check svg-optopt', htmlFor: id }, i, t('span', {}, t('b', { text: lbl }), desc ? t('small', { text: desc }) : null)); };
+    const precSel = t('select', { 'aria-label': 'Decimales' }, [['0', 'Enteros (ajustar a la cuadrícula)'], ['1', '1 decimal'], ['2', '2 decimales (recomendado)'], ['3', '3 decimales'], ['4', '4 decimales']].map(([k, l]) => new Option(l, k))); precSel.value = String(st.prec); precSel.onchange = () => { st.prec = +precSel.value; calc(); };
+    let last = null, tm = 0, seq = 0;
+    function build() {
+      const r = c.parse(cur.text); if (r.err) return null;
+      const log = [];
+      if (st.clean) { let b = 0, a = 0; for (const el of r.doc.documentElement.querySelectorAll(SHAPES)) { try { const sg = readSegs(el), o = g.cleanSegs(sg, { snap: st.prec === 0 }); if (o.after < o.before) { writeSegs(el, o.segs, 6); b += o.before; a += o.after; } } catch (_) { /* se deja igual */ } } if (b > a) log.push('Nodos sobrantes y micro-escalones limpiados (' + (b - a) + ' nodos menos)'); }
+      log.push(...g.optimize(r.doc, { styles: st.styles, rects: st.rects, compact: st.compact, prec: st.prec, purge: st.purge, ids: st.ids }));
+      return { txt: c.format(r.doc, st.minify ? false : null, cur.text), log };
+    }
+    async function calc() {
+      clearTimeout(tm); const my = ++seq; res.replaceChildren(t('p', { class: 'md-info', text: 'Calculando…' }));
+      tm = setTimeout(async () => {
+        const o = build(); if (!o) return; last = o;
+        const b0 = new Blob([cur.text]).size, b1 = new Blob([o.txt]).size;
+        const box = t('div', {}, t('p', { class: 'svg-optsize', text: kbs(b0) + ' → ' + kbs(b1) + (b1 < b0 ? '  (−' + Math.round((1 - b1 / b0) * 100) + ' %)' : '  (sin ahorro)') }), t('ul', { class: 'svg-optlog' }, (o.log.length ? o.log : ['Nada que optimizar con estas opciones.']).map(x => t('li', { text: x }))));
+        const dv = t('p', { class: 'md-info', text: 'Comparando el dibujo antes y después…' }); box.append(dv); res.replaceChildren(box);
+        try { const d = await visualDiff(cur.text, o.txt); if (my !== seq) return; const pc = (d.mean * 100).toFixed(2).replace('.', ','); dv.className = d.frac > .005 ? 'alert warn' : 'md-info'; dv.textContent = d.frac > .005 ? 'Ojo: el dibujo cambió un poco (' + pc + ' % de diferencia). Suele pasar al redondear a enteros; revisa el resultado en «Vista» antes de descargar.' : 'Diferencia visual: ' + pc + ' % (el dibujo se ve igual).'; }
+        catch (_) { if (my === seq) dv.textContent = 'No pude comparar el dibujo (el resultado se aplicó igual si lo confirmas).'; }
+      }, 120);
+    }
+    btn.onclick = () => { if (!last) return; if (last.txt === cur.text) { c.flash('ok', 'Ya estaba optimizado.'); return; } const b0 = new Blob([cur.text]).size; c.setText(last.txt); c.flash('ok', 'SVG optimizado: ' + kbs(b0) + ' → ' + kbs(new Blob([last.txt]).size) + '. Puedes deshacerlo.'); c.redraw(); };
+    c.body.replaceChildren(t('div', { class: 'tpanel svg-opt' },
+      t('p', { class: 'md-info', text: 'Reduce el peso sin cambiar cómo se ve. Verás cuánto ahorras y si el dibujo cambió antes de aplicar.' }),
+      chk('Estilos internos → atributos', 'styles', 'op-st', 'Pasa <style>.st0{fill:…}</style> a fill="…" y quita las clases (evita choques entre varios SVG en la misma página).'),
+      chk('Fondos rectangulares → <rect>', 'rects', 'op-rc', 'Cambia un trazado «M0 0L400 0L400 400L0 400Z» por <rect width height>.'),
+      chk('Compactar comandos y decimales', 'compact', 'op-cp', 'Usa comandos relativos cortos (h, v, c…) y limita los decimales.'), t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Precisión' }), precSel),
+      chk('Quitar datos sobrantes', 'purge', 'op-pg', 'version, x/y, xml:space, enable-background, xmlns sin uso, clases autogeneradas (sc-…).'),
+      chk('Quitar los id que nadie usa', 'ids', 'op-id', 'Desmárcalo si tu página o tu CSS buscan elementos por id.'),
+      chk('Limpiar nodos antes', 'clean', 'op-cl', 'Micro-escalones y puntos en línea recta (ver pestaña «Nodos»).'),
+      chk('Minificar el código al final', 'minify', 'op-mn', 'Sin sangrías ni saltos de línea.'),
+      res, t('div', { class: 'btns' }, btn)));
+    calc();
+  }
+
+  /* ================= VARIANTES ================= */
+  const norm = v => { v = (v || '').trim().toLowerCase(); const m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/.exec(v); return m ? '#' + m[1] + m[1] + m[2] + m[2] + m[3] + m[3] : v; };
+  function bboxIn(el) {
+    const bb = el.getBBox(); let m = null; try { const tl = el.transform && el.transform.baseVal; if (tl && tl.numberOfItems) m = tl.consolidate().matrix; } catch (_) { m = null; }
+    if (!m) return { x: bb.x, y: bb.y, x2: bb.x + bb.width, y2: bb.y + bb.height };
+    const pts = [[bb.x, bb.y], [bb.x + bb.width, bb.y], [bb.x, bb.y + bb.height], [bb.x + bb.width, bb.y + bb.height]].map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]);
+    return { x: Math.min(...pts.map(q => q[0])), y: Math.min(...pts.map(q => q[1])), x2: Math.max(...pts.map(q => q[0])), y2: Math.max(...pts.map(q => q[1])) };
+  }
+  function viewBoxOf(c, root) { const m = (root.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number); if (m.length === 4 && m.every(isFinite) && m[2] > 0 && m[3] > 0) return m; const it = c.intrinsic(root); return [0, 0, it.w, it.h]; }
+  const isShapeEl = e => /^(rect|path|polygon|circle|ellipse)$/.test(e.localName);
+
+  /* mide con un clon invisible; detecta el fondo (primer elemento que cubre casi todo el viewBox) */
+  function measure(c, doc) {
+    const root = doc.documentElement, vb = viewBoxOf(c, root);
+    const content = [...root.children].filter(e => e.namespaceURI === SVGNS && !SKIP.has(e.localName));
+    if (!content.length) throw new Error('El SVG no tiene dibujo que medir.');
+    const wrap = doc.createElementNS(SVGNS, 'g'); content.forEach(e => wrap.append(e)); root.append(wrap);
+    const cl = c.inlineClone(doc), host = cl.host; host.style.cssText = 'position:fixed;left:-99999px;top:0;width:800px;height:800px;visibility:hidden;pointer-events:none'; document.body.append(host);
+    try {
+      const info = content.map(e => { const ce = cl.map.get(e); let b = null; try { b = bboxIn(ce); } catch (_) { b = null; } return { e, b }; });
+      let bg = null; const f = info[0];
+      if (f && f.b && isShapeEl(f.e) && (f.e.getAttribute('fill') || '') !== 'none' && (f.b.x2 - f.b.x) * (f.b.y2 - f.b.y) >= .98 * vb[2] * vb[3] && f.b.x <= vb[0] + .02 * vb[2] && f.b.y <= vb[1] + .02 * vb[3]) bg = f.e;
+      const rest = info.filter(i => i.e !== bg && i.b && isFinite(i.b.x));
+      let sw = 0; for (const e of root.querySelectorAll('*')) { const s = e.getAttribute('stroke'); if (s && s !== 'none') sw = Math.max(sw, parseFloat(e.getAttribute('stroke-width') || '1') / 2 || 0); }
+      if (!rest.length) throw new Error('No encontré un dibujo visible que medir.');
+      const b = { x: Math.min(...rest.map(i => i.b.x)) - sw, y: Math.min(...rest.map(i => i.b.y)) - sw, x2: Math.max(...rest.map(i => i.b.x2)) + sw, y2: Math.max(...rest.map(i => i.b.y2)) + sw };
+      return { root, wrap, bg, b, vb, content };
+    } finally { host.remove(); }
+  }
+  function fitBox(c, o) {
+    const r = c.parse(c.cur.text); if (r.err) throw new Error('Corrige primero el error de sintaxis.');
+    const doc = r.doc, m = measure(c, doc), { root, wrap, bg, b } = m, bw = b.x2 - b.x, bh = b.y2 - b.y;
+    if (!(bw > 0 && bh > 0)) throw new Error('El dibujo no tiene tamaño medible.');
+    const s = o.sym / Math.max(bw, bh), tx = (o.box - bw * s) / 2 - b.x * s, ty = (o.box - bh * s) / 2 - b.y * s;
+    let note = '';
+    if (bg) { bg.remove(); }
+    wrap.setAttribute('transform', 'translate(' + f4(tx) + ' ' + f4(ty) + ')' + (Math.abs(s - 1) > 1e-6 ? ' scale(' + f4(s) + ')' : ''));
+    root.setAttribute('viewBox', '0 0 ' + o.box + ' ' + o.box); root.setAttribute('width', o.box); root.setAttribute('height', o.box); root.removeAttribute('x'); root.removeAttribute('y');
+    if (bg && o.keepBg) {
+      const rect = doc.createElementNS(SVGNS, 'rect'); rect.setAttribute('width', o.box); rect.setAttribute('height', o.box);
+      for (const a of ['fill', 'fill-opacity', 'opacity', 'class', 'style']) if (bg.hasAttribute(a)) rect.setAttribute(a, bg.getAttribute(a));
+      root.insertBefore(rect, wrap); note = 'El fondo se rehízo como <rect> de ' + o.box + '×' + o.box + '. ';
+    } else if (bg) note = 'Se detectó un fondo y se quitó para dejar solo el símbolo. ';
+    else if (o.keepBg) note = 'No encontré un fondo que ajustar (el SVG queda transparente). ';
+    return { txt: c.format(doc, true, c.cur.text), note, scale: s };
+  }
+  function colorsOf(doc) {
+    const n = new Map(); for (const e of doc.documentElement.querySelectorAll('*')) for (const a of ['fill', 'stroke']) { const v = e.getAttribute(a); if (v && v !== 'none' && !/^url\(|^inherit|^currentcolor/i.test(v)) n.set(norm(v), (n.get(norm(v)) || 0) + 1); }
+    return [...n.entries()].sort((a, b) => b[1] - a[1]);
+  }
+  function toCurrentColor(c, color) {
+    const r = c.parse(c.cur.text); if (r.err) throw new Error('Corrige primero el error de sintaxis.'); const root = r.doc.documentElement; let n = 0;
+    if (color === '__default') { if (!root.hasAttribute('fill')) { root.setAttribute('fill', 'currentColor'); n = 1; } }
+    else for (const e of root.querySelectorAll('*')) for (const a of ['fill', 'stroke']) if (norm(e.getAttribute(a)) === color) { e.setAttribute(a, 'currentColor'); n++; }
+    return { txt: c.format(r.doc, true, c.cur.text), n };
+  }
+  function invert(c) {
+    const r = c.parse(c.cur.text); if (r.err) throw new Error('Corrige primero el error de sintaxis.'); const doc = r.doc, root = doc.documentElement;
+    const m = measure(c, doc); if (!m.bg) throw new Error('No encontré un fondo (un primer elemento que cubra todo el dibujo); no hay dos colores que intercambiar.');
+    for (const e of [...m.wrap.children]) root.insertBefore(e, m.wrap); m.wrap.remove(); if (m.bg.parentNode !== root) root.insertBefore(m.bg, root.firstChild);
+    const A = norm(m.bg.getAttribute('fill') || '#000000'), others = colorsOf(doc).filter(([k]) => k !== A);
+    const B = others.length ? others[0][0] : '#000000', implicit = !others.length;
+    if (A === B) throw new Error('El fondo y el símbolo ya tienen el mismo color.');
+    let n = 0;
+    for (const e of root.querySelectorAll('*')) {
+      for (const a of ['fill', 'stroke', 'stop-color']) { const v = norm(e.getAttribute(a)); if (v === A) { e.setAttribute(a, B); n++; } else if (v === B) { e.setAttribute(a, A); n++; } }
+      if (implicit && e !== m.bg && isShapeEl(e) && !e.hasAttribute('fill') && !e.closest('defs')) { e.setAttribute('fill', A); n++; }
+    }
+    return { txt: c.format(doc, true, c.cur.text), n, A, B };
+  }
+  function renameVariant(name) {
+    if (/claro/i.test(name)) return name.replace(/claro/i, m => m === m.toUpperCase() ? 'OSCURO' : m[0] === 'C' ? 'Oscuro' : 'oscuro');
+    if (/oscuro/i.test(name)) return name.replace(/oscuro/i, m => m === m.toUpperCase() ? 'CLARO' : m[0] === 'O' ? 'Claro' : 'claro');
+    return name.replace(/(\.svgz?)?$/i, '-invertido.svg').replace(/\.svg-invertido/, '-invertido');
+  }
+
+  async function syncGeometry(c, master, sec) {
+    const g = G(), ps = () => parseFor(master), report = [];
+    async function parseFor(d) { if (d.text == null) { const r = await c.readSvg(d.f); d.text = d.orig = r.text; d.enc = r.enc; d.gz = r.gz; } return c.parse(d.text); }
+    const M = await ps(); if (M.err) throw new Error('El maestro tiene un error de sintaxis.');
+    const mRoot = M.doc.documentElement, mShapes = [...mRoot.querySelectorAll('path,polygon')];
+    if (!mShapes.length) throw new Error('El maestro no tiene capas (path o polygon).');
+    for (const d of sec) {
+      const S = await parseFor(d); if (S.err) { report.push([d, 'tiene un error de sintaxis; se saltó']); continue; }
+      const root = S.doc.documentElement, sh = [...root.querySelectorAll('path,polygon')];
+      if (sh.length !== mShapes.length) { report.push([d, 'tiene ' + sh.length + ' capas y el maestro ' + mShapes.length + '; no se tocó']); continue; }
+      if (sh.some((e, i) => e.localName !== mShapes[i].localName)) { report.push([d, 'sus capas no son del mismo tipo (path / polygon) que las del maestro; no se tocó']); continue; }
+      for (const a of ['viewBox', 'width', 'height']) { if (mRoot.hasAttribute(a)) root.setAttribute(a, mRoot.getAttribute(a)); else root.removeAttribute(a); }
+      sh.forEach((e, i) => { const k = e.localName === 'path' ? 'd' : 'points'; e.setAttribute(k, mShapes[i].getAttribute(k)); });
+      const txt = c.format(S.doc, true, d.text); c.applyTo(d, txt); report.push([d, 'sincronizado (' + sh.length + ' capas; colores intactos)']);
+    }
+    return report;
+  }
+
+  function drawVar(c) {
+    const t = c.t, cur = c.cur, p = c.parsed();
+    if (p.err) { c.body.replaceChildren(c.errorBox(p)); return; }
+    const out = t('div', { 'aria-live': 'polite' }), say = (k, x, extra) => out.replaceChildren(t('div', { class: 'alert ' + k }, t('p', { text: x }), extra || null));
+    const run = fn => { try { fn(); } catch (e) { say('err', e.message || String(e)); } };
+    const card = (title, desc, ...kids) => t('section', { class: 'svg-vcard' }, t('h3', { text: title }), t('p', { class: 'md-info', text: desc }), ...kids);
+
+    /* 1) encajar en caja estándar */
+    const mode = t('select', { 'aria-label': 'Caja' }, [['iso', 'Isotipo / ícono aislado · 180 × 180'], ['logo', 'Logo con fondo · 400 × 400 (símbolo de 180 centrado)'], ['custom', 'Personalizado…']].map(([k, l]) => new Option(l, k)));
+    const box = t('input', { type: 'number', min: 8, max: 4096, value: 256, 'aria-label': 'Lado de la caja' }), sym = t('input', { type: 'number', min: 4, max: 4096, value: 180, 'aria-label': 'Lado del símbolo' });
+    const cust = t('div', { class: 'svg-nxy-row', hidden: true }, t('label', { class: 'svg-nxy' }, 'Caja ', box), t('label', { class: 'svg-nxy' }, 'Símbolo ', sym)); mode.onchange = () => { cust.hidden = mode.value !== 'custom'; };
+    const fit = card('Centrar y escalar en una caja estándar', 'Mide el dibujo y lo escala sin deformarlo, centrado en un lienzo cuadrado (viewBox y tamaño incluidos). Si hay un fondo que cubre todo, en «Logo» se rehace del tamaño de la caja.', t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Tipo' }), mode), cust,
+      t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn primary', text: 'Encajar en la caja', onclick: () => run(() => {
+        const o = mode.value === 'iso' ? { box: 180, sym: 180, keepBg: false } : mode.value === 'logo' ? { box: 400, sym: 180, keepBg: true } : { box: +box.value, sym: Math.min(+sym.value, +box.value), keepBg: true };
+        if (!(o.box > 0 && o.sym > 0)) throw new Error('Pon medidas válidas.');
+        const r = fitBox(c, o); c.setText(r.txt); c.redraw(); c.flash('ok', r.note + 'Listo: ' + o.box + ' × ' + o.box + ', símbolo de ' + o.sym + ' (escala ' + f4(r.scale) + '). Puedes deshacerlo.');
+      }) })));
+
+    /* 2) currentColor */
+    const cols = colorsOf(p.doc), colSel = t('select', { 'aria-label': 'Color a convertir' }, (cols.length ? cols.map(([k, n]) => new Option(k + ' (' + n + ')', k)) : [new Option('Sin color declarado (negro por defecto)', '__default')]));
+    const cc = card('Color adaptable (currentColor)', 'En íconos sin fondo, deja que el color lo ponga el CSS de tu página (propiedad color). Elige qué color pasa a currentColor.', t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Color' }), colSel),
+      t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn', text: 'Usar currentColor', onclick: () => run(() => { const r = toCurrentColor(c, colSel.value); if (!r.n) throw new Error('No cambié nada.'); c.setText(r.txt); c.redraw(); c.flash('ok', 'Listo: ' + r.n + ' relleno(s) ahora usan currentColor.'); }) })));
+
+    /* 3) variante invertida */
+    const inv = card('Generar variante invertida', 'Duplica el logo e intercambia el color del fondo y el del símbolo. El original no cambia.',
+      t('div', { class: 'btns' },
+        t('button', { type: 'button', class: 'btn', text: 'Crear y añadir a mis archivos', onclick: () => run(() => { const r = invert(c), name = renameVariant(cur.f.name), file = new File([r.txt], name, { type: 'image/svg+xml' }); Visor.shell.ingest([file]); say('ok', 'Creé «' + name + '» (' + r.A + ' ⇄ ' + r.B + ') y quedó en tu bandeja; márcalo para abrirlo.'); }) }),
+        t('button', { type: 'button', class: 'btn', text: 'Descargarla', onclick: () => run(() => { const r = invert(c), name = renameVariant(cur.f.name); const a = t('a', { href: URL.createObjectURL(new Blob([r.txt], { type: 'image/svg+xml' })), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say('ok', 'Descargada «' + name + '» (' + r.A + ' ⇄ ' + r.B + ').'); }) })));
+
+    /* 4) sincronizar con un maestro */
+    const docs = c.docs; let syncCard = null;
+    if (docs.length > 1) {
+      const ms = t('select', { 'aria-label': 'SVG maestro' }, docs.map((d, i) => new Option(d.f.name, i))); ms.value = String(docs.indexOf(cur));
+      const checks = t('div', { class: 'svg-vchecks' });
+      const fillChecks = () => { checks.replaceChildren(...docs.filter(d => d !== docs[+ms.value]).map(d => { const i = t('input', { type: 'checkbox', checked: true, 'data-i': docs.indexOf(d) }); return t('label', { class: 'svg-check' }, i, ' ' + d.f.name); })); };
+      ms.onchange = fillChecks; fillChecks();
+      syncCard = card('Igualar geometría con un maestro', 'Copia el viewBox, el tamaño y las rutas (d / points) del SVG maestro a los demás, capa por capa, y conserva los colores de cada uno. Todos deben tener la misma cantidad de capas.', t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Maestro' }), ms), checks,
+        t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn primary', text: 'Sincronizar', onclick: async () => {
+          const master = docs[+ms.value], sec = [...checks.querySelectorAll('input:checked')].map(i => docs[+i.dataset.i]); if (!sec.length) { say('warn', 'Marca al menos un SVG para sincronizar.'); return; }
+          try { const rep = await syncGeometry(c, master, sec); c.status(); say(rep.some(r => /sincronizado/.test(r[1])) ? 'ok' : 'warn', 'Resultado con «' + master.f.name + '» como maestro:', t('ul', { class: 'svg-optlog' }, rep.map(([d, x]) => t('li', { text: d.f.name + ': ' + x })))); } catch (e) { say('err', e.message || String(e)); }
+        } })));
+    } else syncCard = card('Igualar geometría con un maestro', 'Abre dos o más SVG a la vez (márcalos en la bandeja y elige «Ver y editar SVG») para copiar la geometría de uno a los demás.');
+
+    c.body.replaceChildren(t('div', { class: 'tpanel svg-var' }, fit, cc, inv, syncCard, out));
+  }
+
+  window.__svgTabs = { nodes: drawNodes, opt: drawOpt, var: drawVar };
+})();

@@ -96,7 +96,7 @@
   async function ingest(files) {
     files = [...files].filter(Boolean); if (!files.length) return;
     const es = V.workspace.add(files);
-    if (es.length === 1) {
+    if (es.length === 1 && V.prefs && V.prefs.get('autoOpen')) {      // por defecto NO se abre nada solo: la persona elige
       const ok = V.actions.forSelection(es).filter(a => a.auto !== false);
       const a = ok.find(isActive) || ok[0];
       if (a && (!open || canLeave())) await run(a, es, { keep: true });

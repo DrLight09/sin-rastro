@@ -78,9 +78,9 @@ async function deliver() {
   const done = items.filter(i => i.out);
   if (!done.length) return;
   const used = new Set(), named = done.map(it => { let [b, e] = dot(it.file.name), n = b + '-limpio' + e, k = 2; while (used.has(n)) n = b + '-limpio-' + k++ + e; used.add(n); return [it, n]; });
-  if (named.length === 1) { const [it, n] = named[0]; return download(it.out, n, MIME[extOf(n)] || 'application/octet-stream'); }
+  if (named.length === 1) { const [it, n] = named[0]; if (window.Visor && Visor.save) return Visor.save(new Blob([it.out], { type: MIME[extOf(n)] || 'application/octet-stream' }), n, { src: it.file }); return download(it.out, n, MIME[extOf(n)] || 'application/octet-stream'); }
   const zip = new JSZip(), rep = ['Informe de limpieza', '====================', ''];
-  for (const [it, n] of named) { zip.file(n, it.out); rep.push(`${it.file.name} → ${n}`, ...it.removed.map(r => '  - ' + r), ...(it.left.length ? ['  ! No se pudo quitar: ' + it.left.join('; ')] : []), ''); }
+  for (const [it, n] of named) { zip.file(n, it.out, it.file.lastModified && window.Visor && Visor.zipDate ? { date: Visor.zipDate(it.file.lastModified) } : undefined); rep.push(`${it.file.name} → ${n}`, ...it.removed.map(r => '  - ' + r), ...(it.left.length ? ['  ! No se pudo quitar: ' + it.left.join('; ')] : []), ''); }
   for (const it of items.filter(i => i.state !== 'ok')) rep.push(`${it.file.name}: ${LABEL[it.state]}${it.msg ? ' (' + it.msg + ')' : ''}`);
   zip.file('informe.txt', rep.join('\n'));
   download(await zip.generateAsync({ type: 'blob', compression: 'STORE' }), 'archivos-limpios.zip', 'application/zip');

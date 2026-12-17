@@ -32,7 +32,7 @@
       if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k === 'style') e.style.cssText = v;
       else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k in e) e[k] = v; else e.setAttribute(k, v);
     }
-    for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+    for (const c of kids.flat(Infinity)) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
     return e;
   };
 
@@ -310,7 +310,7 @@
     async render(host, files) {
       let docs = files.map(f => ({ f, text: null, orig: null, enc: '', gz: false, handle: null, hist: [], doc: null, err: null, pt: null, sel: [], collapsed: null, url: null, urlText: null, blobs: [] }));
       let tab = 'view', cur = null, note = '';
-      const view = { zoom: 'fit', bg: 'checker' };
+      const view = { zoom: 'fit', bg: 'checker', x: 0, y: 0, grid: true };
       const dirty = files => document.body.contains(bar) && docs.some(d => d.text != null && d.text !== d.orig && (!files || files.includes(d.f)));
       if (!window.__svgUnload) { window.__svgUnload = true; addEventListener('beforeunload', e => { if (window.__svgDirty && window.__svgDirty()) { e.preventDefault(); e.returnValue = ''; } }); }
       window.__svgDirty = dirty;
@@ -319,7 +319,7 @@
       const bar = t('div', { class: 'md-bar svg-bar' });
       const pick = files.length > 1 ? t('select', { 'aria-label': 'Archivo' }) : null;
       if (pick) { files.forEach((f, i) => pick.append(new Option(f.name, i))); pick.onchange = () => show(docs[+pick.value]); bar.append(pick); }
-      const TABS = [['view', 'Vista'], ['code', 'Código'], ['tree', 'Elementos'], ['meta', 'Metadatos']];
+      const TABS = [['view', 'Vista'], ['code', 'Código'], ['tree', 'Elementos'], ['nodes', 'Nodos'], ['opt', 'Optimizar'], ['var', 'Variantes'], ['meta', 'Metadatos']];
       const tog = t('div', { class: 'btns md-tog' }, TABS.map(([id, txt]) => t('button', { type: 'button', class: 'btn', 'data-m': id, text: txt, onclick: () => setTab(id) })));
       const bSave = t('button', { type: 'button', class: 'btn primary', text: 'Descargar SVG', onclick: () => save() });
       const bPng = t('button', { type: 'button', class: 'btn', text: 'Descargar PNG', onclick: () => pngDialog() });
@@ -329,6 +329,21 @@
       bar.append(tog, t('div', { class: 'btns md-acts' }, bSave, bPng, bCopy, bUndo, bReset));
       const info = t('p', { class: 'md-info' }), msg = t('div', { 'aria-live': 'polite' }), body = t('div', { class: 'svg-body' });
       host.append(bar, info, msg, body);
+
+
+      /* ----- lo que las pestañas Nodos / Optimizar / Variantes necesitan del editor ----- */
+      const ctx = {
+        t, kb, NS, parse, ser, intrinsic, inlineClone, readSvg,
+        get cur() { return cur; }, get docs() { return docs; }, get body() { return body; },
+        parsed: () => parsed(), setText: (x, o) => setText(x, o), status: m => status(m), flash: (k, x) => flash(k, x), redraw: () => redraw(),
+        viewer: o => viewer(o), errorBox: pp => errorBox(pp),
+        format(doc, pretty, orig) {                                         // pretty: true = con sangrías · false = minificado · null = tal cual lo serializa el navegador
+          if (pretty === null) return ser(doc, orig);
+          const m = /^\uFEFF?\s*(<\?xml\b[^>]*\?>)/.exec(orig || ''), head = m ? fixDecl(m[1]) + '\n' : '';
+          return head + reformat(doc, pretty ? '  ' : null) + '\n';
+        },
+        applyTo(d, txt) { const keep = cur; cur = d; setText(txt); cur = keep; status(); },
+      };
 
       /* ----- estado del archivo abierto ----- */
       function parsed() {
@@ -359,25 +374,41 @@
       function restore() { if (cur.text === cur.orig || !confirm('¿Volver al SVG como estaba al abrirlo o guardarlo por última vez?')) return; cur.hist.push(cur.text); cur.text = cur.orig; flash('ok', 'SVG restaurado.'); status(); redraw(); }
 
       /* ----- guardar, copiar, PNG ----- */
+      /* al descargar o copiar: asegura el xmlns y quita clases autogeneradas (sc-…) que no usa ningún <style> */
+      function sanitize() {
+        if (!cur) return; const G = window.__svgGeo; let out = cur.text, notes = [], r = parse(out);
+        if (r.err && /Falta xmlns/.test(r.err.msg) && G) { out = G.fixXmlns(out); notes.push('agregué el xmlns que faltaba'); r = parse(out); }
+        if (!r.err) {
+          const root = r.doc.documentElement, css = [...root.getElementsByTagNameNS(NS.svg, 'style')].map(e => e.textContent).join(' '); let n = 0;
+          for (const e of [root, ...root.querySelectorAll('*')]) {
+            const c = e.getAttribute('class'); if (c == null) continue;
+            const keep = c.split(/\s+/).filter(x => x && !(/^(sc-|css-|svelte-|jsx-|emotion-)/.test(x) && !css.includes('.' + x)));
+            if (keep.join(' ') !== c.trim()) { n++; if (keep.length) e.setAttribute('class', keep.join(' ')); else e.removeAttribute('class'); }
+          }
+          if (n) { out = ser(r.doc, out); notes.push('quité clases autogeneradas'); }
+        }
+        if (out !== cur.text) { setText(out); if (notes.length) flash('ok', 'Antes de salir: ' + notes.join(' y ') + '.'); }
+      }
       async function save() {
-        if (!cur) return;
+        if (!cur) return; sanitize();
         let data = new Blob([fixDecl(cur.text)], { type: 'image/svg+xml;charset=utf-8' }), name = cur.f.name;
         if (cur.gz) {
           if (typeof CompressionStream !== 'function') { flash('err', 'Este navegador no puede comprimir .svgz.'); return; }
           data = new Blob([await new Response(data.stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()], { type: 'image/svg+xml' });
         }
-        if (window.showSaveFilePicker) {
+        if (window.showSaveFilePicker && !(Visor.prefs && Visor.prefs.get('zipDate'))) {
           try {
             cur.handle = cur.handle || await showSaveFilePicker({ suggestedName: name, types: [{ description: 'SVG', accept: { 'image/svg+xml': ['.svg', '.svgz'] } }] });
             const w = await cur.handle.createWritable(); await w.write(data); await w.close();
             cur.orig = cur.text; status('Guardado en «' + cur.handle.name + '».'); return;
           } catch (e) { if (e && e.name === 'AbortError') return; cur.handle = null; }
         }
-        const url = URL.createObjectURL(data), a = t('a', { href: url, download: name });
-        document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+        const how = await Visor.save(data, name, { src: cur.f });
+        name = how === 'zip' ? name + ' (en .zip con su fecha original)' : name;
         cur.orig = cur.text; status('Descargado como «' + name + '» (UTF-8).');
       }
       async function copy() {
+        sanitize();
         try { await navigator.clipboard.writeText(cur.text); }
         catch (e) { const ta = t('textarea', { value: cur.text, style: 'position:fixed;opacity:0' }); document.body.append(ta); ta.select(); const ok = document.execCommand && document.execCommand('copy'); ta.remove(); if (!ok) { flash('err', 'No pude copiar. Selecciona el código en «Código» y cópialo a mano.'); return; } }
         flash('ok', 'Código copiado.');
@@ -424,6 +455,17 @@
         const holder = t('div', { class: 'svg-holder' }), inner = t('div', { class: 'svg-inner' }, holder), stage = t('div', { class: 'svg-stage bg-' + view.bg }, inner);
         const label = t('span', { class: 'svg-zl', 'aria-live': 'polite' });
         let node = null, intr = null;
+        const gridEl = t('div', { class: 'svg-grid', hidden: true, 'aria-hidden': 'true' }); inner.append(gridEl);
+        /* cuadrícula de 1×1 unidades del dibujo: aparece sola cuando el zoom pasa de 400 % */
+        const gridUpdate = () => {
+          gridEl.hidden = true; if (!node || !view.grid || !cur) return;
+          const pp = parsed(); if (!pp.doc) return;
+          const m = (pp.doc.documentElement.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number), vb = m.length === 4 && m.every(isFinite) && m[2] > 0 ? m : [0, 0, intr.w, intr.h];
+          const ppu = scale() * intr.w / vb[2]; if (!(ppu >= 4)) return;
+          const r = node.getBoundingClientRect(), b = inner.getBoundingClientRect();
+          gridEl.style.cssText = 'left:' + (r.left - b.left) + 'px;top:' + (r.top - b.top) + 'px;width:' + r.width + 'px;height:' + r.height + 'px;background-size:' + ppu + 'px ' + ppu + 'px;background-position:' + (-vb[0] * ppu) + 'px ' + (-vb[1] * ppu) + 'px';
+          gridEl.hidden = false;
+        };
         const scale = () => {
           if (view.zoom !== 'fit') return view.zoom;
           const aw = Math.max(80, (stage.clientWidth || 560) - 32), ah = Math.max(200, Math.min(innerHeight * 0.7, opts.maxH || 9999));
@@ -432,22 +474,54 @@
         const layout = () => {
           if (!node) return;
           const s = scale(); node.style.width = intr.w * s + 'px'; node.style.height = intr.h * s + 'px';
-          label.textContent = Math.round(s * 100) + ' %'; if (opts.onLayout) opts.onLayout();
+          label.textContent = Math.round(s * 100) + ' %'; inner.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px)'; gridUpdate(); if (opts.onLayout) opts.onLayout();
         };
         const zb = (txt, ti, fn) => t('button', { type: 'button', class: 'btn', text: txt, title: ti, 'aria-label': ti, onclick: fn });
-        const zoomBy = f => { view.zoom = Math.min(32, Math.max(0.05, scale() * f)); layout(); };
+        /* zoom hacia un punto (cx, cy = posición del puntero); sin punto, hacia el centro del dibujo */
+        const zoomBy = (f, cx, cy) => {
+          const s0 = scale(), s1 = Math.min(32, Math.max(0.05, s0 * f)), k = s1 / s0, ir = inner.getBoundingClientRect(), mx = ir.left + ir.width / 2 - view.x, my = ir.top + ir.height / 2 - view.y;
+          if (cx != null) { view.x = (cx - mx) - ((cx - mx) - view.x) * k; view.y = (cy - my) - ((cy - my) - view.y) * k; }
+          view.zoom = s1; layout();
+        };
         const bg = t('select', { 'aria-label': 'Fondo', onchange: () => { view.bg = bg.value; stage.className = 'svg-stage bg-' + view.bg; } },
           [['checker', 'Fondo: cuadros'], ['light', 'Fondo: claro'], ['dark', 'Fondo: oscuro'], ['mid', 'Fondo: gris']].map(([v, l]) => new Option(l, v)));
         bg.value = view.bg;
-        const tools = t('div', { class: 'svg-vtools' }, zb('−', 'Alejar', () => zoomBy(1 / 1.25)), zb('Ajustar', 'Ajustar al espacio', () => { view.zoom = 'fit'; layout(); }),
-          zb('100 %', 'Tamaño real', () => { view.zoom = 1; layout(); }), zb('+', 'Acercar', () => zoomBy(1.25)), label, bg);
+        const tools = t('div', { class: 'svg-vtools' }, zb('−', 'Alejar', () => zoomBy(1 / 1.25)), zb('Ajustar', 'Ajustar al espacio y centrar', () => { view.zoom = 'fit'; view.x = view.y = 0; layout(); }),
+          zb('100 %', 'Tamaño real', () => { view.zoom = 1; layout(); }), zb('+', 'Acercar', () => zoomBy(1.25)), label, bg, (() => { const gi = t('input', { type: 'checkbox', checked: view.grid, onchange: () => { view.grid = gi.checked; layout(); } }); return t('label', { class: 'svg-gridck', title: 'Cuadrícula de 1×1 unidades (se ve al pasar de 400 %)' }, gi, ' Cuadrícula'); })(), t('span', { class: 'svg-hint', text: 'Arrastra para mover · rueda para acercar' }));
         if (typeof ResizeObserver === 'function') { let w = 0; new ResizeObserver(() => { if (stage.clientWidth !== w) { w = stage.clientWidth; if (view.zoom === 'fit') layout(); } }).observe(stage); }
+        /* la manito: arrastrar con el botón izquierdo (o un dedo) mueve el dibujo; dos dedos acercan. Un toque sin arrastrar sigue siendo un clic. */
+        const ptrs = new Map(); let drag = null, pinch = null, suppress = false;
+        stage.addEventListener('pointerdown', e => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, on: false };
+          else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: scale() }; drag = null; }
+        });
+        stage.addEventListener('pointermove', e => {
+          if (!ptrs.has(e.pointerId)) return;
+          ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; view.zoom = Math.min(32, Math.max(0.05, pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d)); suppress = true; layout(); return; }
+          if (!drag) return;
+          const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+          if (!drag.on && Math.hypot(dx, dy) > 4) { drag.on = true; try { stage.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ } stage.classList.add('panning'); }
+          if (drag.on) { view.x = drag.vx + dx; view.y = drag.vy + dy; inner.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px)'; }
+        });
+        const up = e => {
+          ptrs.delete(e.pointerId);
+          if (drag && drag.on) suppress = true;
+          if (suppress) setTimeout(() => { suppress = false; }, 0);
+          stage.classList.remove('panning'); drag = null; if (ptrs.size < 2) pinch = null;
+        };
+        stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+        stage.addEventListener('click', e => { if (suppress) { e.stopPropagation(); e.preventDefault(); } }, true);
+        stage.addEventListener('wheel', e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX, e.clientY); }, { passive: false });
         return { el: t('div', { class: 'svg-viewer' }, tools, stage), stage, inner, holder, layout, set(n, i) { node = n; intr = i; holder.replaceChildren(n); layout(); }, get scale() { return scale(); } };
       }
       function errorBox(p) {
         const e = p.err;
         return t('div', { class: 'tpanel svg-errbox' }, t('h2', { text: 'Este SVG tiene un error de sintaxis' }),
           t('p', { text: (e.line ? 'Línea ' + e.line + (e.col ? ', columna ' + e.col : '') + ': ' : '') + e.msg }),
+          /Falta xmlns/.test(e.msg) && window.__svgGeo ? t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn primary', text: 'Agregar el xmlns que falta', onclick: () => { setText(window.__svgGeo.fixXmlns(cur.text)); flash('ok', 'Agregué xmlns="http://www.w3.org/2000/svg".'); redraw(); } })) : null,
           tab === 'code' ? null : t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn primary', text: 'Corregirlo en «Código»', onclick: () => { setTab('code'); jump(e.line, e.col); } })));
       }
 
@@ -469,6 +543,22 @@
       const shorten = txt => { cur.blobs = []; return txt.replace(BIG, (m, a, b) => { cur.blobs.push(b); return a + '⟦imagen incrustada ' + cur.blobs.length + ' · ' + kb(Math.round(b.length * 3 / 4)) + '⟧'; }); };
       const expand = txt => txt.replace(/⟦imagen incrustada (\d+) · [^⟧]*⟧/g, (m, n) => cur.blobs[n - 1] != null ? cur.blobs[n - 1] : m);
       let ta = null, gut = null, errLine = null, codePrev = null, cTimer = 0;
+      let codeCl = null, tags = null, hlEl = null, band = null, hoverIdx = -1;
+      /* resaltado en los dos sentidos: el código ↔ el dibujo */
+      const LH = 20, PADT = 12;
+      const lineAtY = y => Math.floor((y - ta.getBoundingClientRect().top - PADT + ta.scrollTop) / LH) + 1;
+      const tagAtLine = line => { if (!tags) return -1; let best = -1; for (let i = 0; i < tags.length; i++) { if (tags[i].line > line) break; if (line <= tags[i].end) best = i; } return best; };
+      function hlPlace() {
+        if (!hlEl) return; hlEl.hidden = true;
+        const el = codeCl && hoverIdx >= 0 && codeCl.cl.map.get(codeCl.els[hoverIdx]); if (!el) return;
+        const r = el.getBoundingClientRect(), b = codePrev.inner.getBoundingClientRect(); if (!r.width && !r.height) return;
+        hlEl.style.cssText = 'left:' + (r.left - b.left) + 'px;top:' + (r.top - b.top) + 'px;width:' + Math.max(r.width, 2) + 'px;height:' + Math.max(r.height, 2) + 'px'; hlEl.hidden = false;
+      }
+      function bandPlace(idx) {
+        if (!band) return; if (idx < 0 || !tags || !tags[idx]) { band.hidden = true; return; }
+        const tg = tags[idx]; band.style.top = (PADT + (tg.line - 1) * LH - ta.scrollTop) + 'px'; band.style.height = ((tg.end - tg.line + 1) * LH) + 'px'; band.hidden = false;
+      }
+      function setHover(idx, fromCanvas) { hoverIdx = idx; hlPlace(); bandPlace(fromCanvas ? idx : -1); }
       function jump(line, col) {
         if (!ta || !line) return;
         const lines = ta.value.split('\n'); let pos = 0; for (let i = 0; i < Math.min(line - 1, lines.length); i++) pos += lines[i].length + 1;
@@ -478,11 +568,22 @@
         ta = t('textarea', { class: 'svg-ta', spellcheck: false, wrap: 'off', autocapitalize: 'off', autocomplete: 'off' }); ta.setAttribute('aria-label', 'Código del SVG');
         gut = t('pre', { class: 'svg-gut', 'aria-hidden': 'true' });
         errLine = t('div', { class: 'svg-codeerr', role: 'status' });
-        codePrev = viewer({ maxH: 520 });
+        codePrev = viewer({ maxH: 520, onLayout: hlPlace }); codeCl = null; tags = null; hoverIdx = -1;
+        hlEl = t('div', { class: 'svg-sel', hidden: true }); codePrev.inner.append(hlEl); band = t('div', { class: 'svg-linehl', hidden: true });
         ta.value = shorten(cur.text);
         let lines = 0;
         const nums = () => { const n = ta.value.split('\n').length; if (n !== lines) { lines = n; gut.textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n'); } };
-        ta.addEventListener('scroll', () => { gut.scrollTop = ta.scrollTop; });
+        ta.addEventListener('scroll', () => { gut.scrollTop = ta.scrollTop; if (band && !band.hidden) bandPlace(hoverIdx); });
+        const caretIdx = () => tagAtLine(ta.value.slice(0, ta.selectionStart).split('\n').length);
+        ta.addEventListener('mousemove', e => { const i = tagAtLine(lineAtY(e.clientY)); if (i !== hoverIdx) setHover(i, false); });
+        ta.addEventListener('mouseleave', () => setHover(caretIdx(), false));
+        ta.addEventListener('keyup', () => setHover(caretIdx(), false)); ta.addEventListener('click', () => setHover(caretIdx(), false));
+        codePrev.stage.addEventListener('mousemove', e => {
+          if (!codeCl) return; let n = e.composedPath()[0]; while (n && !codeCl.cl.rev.has(n)) n = n.parentNode;
+          const i = n ? codeCl.els.indexOf(codeCl.cl.rev.get(n)) : -1; if (i !== hoverIdx) setHover(i, true);
+        });
+        codePrev.stage.addEventListener('mouseleave', () => setHover(-1, true));
+        codePrev.stage.addEventListener('click', e => { if (hoverIdx >= 0 && tags && tags[hoverIdx]) jump(tags[hoverIdx].line); });
         ta.addEventListener('input', () => {
           nums(); const x = expand(ta.value); if (x !== cur.text) setText(x, { noHist: true }); clearTimeout(cTimer); cTimer = setTimeout(codeCheck, 250);
         });
@@ -501,7 +602,7 @@
           t('button', { type: 'button', text: 'Embellecer', title: 'Ordenar con sangrías', onclick: () => fmt(true) }),
           t('button', { type: 'button', text: 'Minificar', title: 'Quitar sangrías y espacios sobrantes', onclick: () => fmt(false) }),
           t('button', { type: 'button', text: 'Ir a línea…', onclick: () => { const n = parseInt(prompt('Número de línea:') || '', 10); if (n > 0) jump(n); } }));
-        const ed = t('div', { class: 'svg-ed' }, gut, ta);
+        const ed = t('div', { class: 'svg-ed' }, gut, ta, band);
         const note2 = t('p', { class: 'md-info svg-codenote', hidden: !cur.blobs.length, text: 'Las imágenes incrustadas se muestran abreviadas (⟦…⟧) para que editar sea fluido. Al guardar o copiar se restauran completas; si borras una marca, esa imagen se pierde.' });
         body.replaceChildren(t('div', { class: 'tpanel svg-code' }, t('div', { class: 'svg-codecol' }, bar2, ed, errLine, note2), t('div', { class: 'svg-prevcol' }, t('div', { class: 'md-prevlbl', text: 'Vista previa' }), codePrev.el)));
         nums(); codeCheck(true);
@@ -516,7 +617,11 @@
         errLine.replaceChildren();
         if (p.err) { errLine.append(t('span', { text: (p.err.line ? 'Línea ' + p.err.line + ': ' : '') + p.err.msg }), p.err.line ? t('button', { type: 'button', class: 'btn', text: 'Ir al error', onclick: () => jump(p.err.line, p.err.col) }) : null); errLine.classList.add('bad'); }
         else errLine.classList.remove('bad');
-        if (!p.err) { const img = t('img', { alt: 'Vista previa', draggable: false, src: imgUrl() }); codePrev.set(img, intrinsic(p.doc.documentElement)); }
+        if (!p.err) {
+          const r0 = p.doc.documentElement, cl = inlineClone(p.doc); codeCl = { cl, els: [r0, ...r0.querySelectorAll('*')] };
+          tags = window.__svgGeo ? window.__svgGeo.scanTags(ta.value) : null; if (tags && tags.length !== codeCl.els.length) tags = null;   // si no cuadran, mejor sin resaltado que uno equivocado
+          codePrev.set(cl.host, intrinsic(r0)); hoverIdx = -1; hlPlace();
+        } else { codeCl = null; tags = null; }
         status();
       }
       function fmt(pretty) {
@@ -745,12 +850,13 @@
       function redraw() {
         status(); if (!cur) return;
         clearTimeout(cTimer);
-        if (tab === 'view') drawView(); else if (tab === 'code') drawCode(); else if (tab === 'tree') drawTree(); else drawMeta();
+        if (tab === 'view') drawView(); else if (tab === 'code') drawCode(); else if (tab === 'tree') drawTree(); else if (window.__svgTabs && window.__svgTabs[tab]) window.__svgTabs[tab](ctx); else drawMeta();
       }
       async function show(d) {
-        cur = d; info.textContent = 'Leyendo…'; body.replaceChildren(); flash('', '');
+        cur = d; view.x = view.y = 0; info.textContent = 'Leyendo…'; body.replaceChildren(); flash('', '');
         try {
           if (d.text == null) { const r = await readSvg(d.f); d.text = d.orig = r.text; d.enc = r.enc; d.gz = r.gz; }
+          if (parsed().err && /Falta xmlns/.test(parsed().err.msg) && window.__svgGeo) { d.text = window.__svgGeo.fixXmlns(d.text); d.pt = null; if (!parsed().err) flash('ok', 'Este SVG no traía xmlns="http://www.w3.org/2000/svg" (sin eso el navegador no lo dibuja). Lo agregué; se guardará así.'); }
           if (parsed().err && tab !== 'code') tab = 'code';
           tog.querySelectorAll('.btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === tab))); redraw();
         } catch (e) { info.textContent = ''; body.replaceChildren(t('p', { class: 'alert err', text: 'No pude leer «' + d.f.name + '»: ' + (e.message || e) })); }
