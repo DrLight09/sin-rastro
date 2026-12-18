@@ -1,7 +1,7 @@
 {
   "name": "Sin rastro",
   "short_name": "Sin rastro",
-  "description": "Archivos privados, sin conexión: metadatos, herramientas PDF y calidad. Todo ocurre en tu dispositivo.",
+  "description": "Privacidad para tus archivos, sin conexión: limpia metadatos, edita SVG e imágenes, herramientas PDF, video y proyectos. Todo ocurre en tu dispositivo.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
@@ -11,6 +11,18 @@
   "orientation": "any",
   "background_color": "#f4f6f4",
   "theme_color": "#f4f6f4",
+  "file_handlers": [{
+    "action": "./",
+    "accept": {
+      "application/pdf": [".pdf"],
+      "image/svg+xml": [".svg"],
+      "image/jpeg": [".jpg", ".jpeg"],
+      "image/png": [".png"],
+      "image/webp": [".webp"],
+      "text/markdown": [".md"],
+      "application/zip": [".sinrastro"]
+    }
+  }],
   "categories": ["utilities", "productivity", "security"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

@@ -267,7 +267,7 @@ body:not(.mode-host) #host{display:none}
 .sh-files{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px;max-height:260px;overflow:auto}
 .sh-file{display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;min-height:44px}
 .sh-file.on{border-color:var(--accent);background:var(--tint)}
-.sh-file input{width:20px;height:20px;flex:none;accent-color:var(--accent)}
+.sh-file input{width:24px;height:24px;margin:0 2px;flex:none;accent-color:var(--accent)}
 .sh-file .nm{flex:1;min-width:0;overflow-wrap:anywhere;font:inherit;text-align:left;background:none;border:0;color:inherit;cursor:pointer;padding:4px 0}
 .sh-file .nm:hover{text-decoration:underline}
 .sh-file .kd{flex:none;font-size:.8125rem;font-weight:600;color:var(--muted);border:1px solid var(--line-strong);border-radius:99px;padding:1px 9px}
@@ -303,6 +303,9 @@ body.is-dragging::after{content:"Suelta para añadir los archivos";position:fixe
 @media(max-width:480px){.sh-back span{display:none}.sh-back{padding:0 8px}}
 .sh-file .op{font-size:.75rem;font-weight:700;color:var(--on-accent);background:var(--accent);border-radius:99px;padding:1px 8px}
 .sh-file.shown:not(.on){border-style:dashed;border-color:var(--accent)}
+
+kbd{font:inherit;font-size:.8em;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--surface)}
+.keys-dlg table{border-collapse:collapse;width:100%}.keys-dlg td{padding:6px 4px;border-bottom:1px solid var(--line)}.keys-dlg td:first-child{white-space:nowrap}
 /* ===== Marca y PWA ===== */
 .brand{display:flex;align-items:center;gap:12px;margin:0 0 20px}
 .logo{display:block;width:46px;height:46px;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.18))}
@@ -819,6 +822,25 @@ html,body{max-width:100%;overflow-x:clip}
   .svg-vtools .btn{min-height:36px;padding:0 10px}
   .svg-stage{padding:8px}
 }
+
+/* renombrar en la bandeja */
+.sh-file .ed{border:0;background:transparent;color:var(--muted);cursor:pointer;min-width:30px;min-height:30px;border-radius:6px;font-size:1rem}
+.sh-file .ed:hover{background:var(--tint);color:var(--ink)}
+.sh-file .rn{min-width:0;flex:1;font:inherit;padding:4px 6px;border:1px solid var(--accent);border-radius:6px}
+.sh-file .fr{font-size:.72rem;color:var(--muted);font-style:italic}
+.sh-file input.rn{width:auto;height:auto}
+
+/* proyectos */
+.pj-dlg{max-width:640px;width:calc(100vw - 24px);max-height:92vh;overflow:auto}
+.pj-h{font-size:1rem;margin:14px 0 6px}
+.pj-name{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface,#fff);color:inherit;box-sizing:border-box}
+.pj-files{display:grid;gap:2px;margin:8px 0;max-height:150px;overflow:auto}
+.pj-list{display:grid;gap:8px}
+.pj-row{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:6px}
+.pj-row.on{border-color:var(--accent);background:var(--tint)}
+.pj-row small{color:var(--muted)}
+.pj-ask{margin:8px 0}
+.pj-auto::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-left:6px}
 </style>
 </head>
 <body>
@@ -851,7 +873,7 @@ html,body{max-width:100%;overflow-x:clip}
     <p class="lede">Suelta tus archivos una sola vez. La página detecta qué son y te ofrece solo lo que sirve para ellos: ver y borrar metadatos, editar SVG, recortar imágenes en formas, quitar fondos, convertir a SVG, herramientas PDF, calidad y comparación, limpieza en lote.</p>
     <p class="privacy">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-      <span>Todo ocurre en este navegador. La página solo puede pedir sus propios archivos (ningún otro sitio de internet), así que tus archivos no salen de tu equipo. Tus archivos nunca se guardan: al cerrar o recargar la pestaña, desaparecen.</span>
+      <span>Todo ocurre en este navegador. La página solo puede pedir sus propios archivos (ningún otro sitio de internet), así que tus archivos no salen de tu equipo. Tus archivos no se guardan por sí solos: al cerrar o recargar la pestaña desaparecen, salvo que tú crees un proyecto (opcional, se guarda solo en este navegador o en un archivo .sinrastro que tú descargas).</span>
     </p>
   </header>
 
@@ -888,14 +910,14 @@ html,body{max-width:100%;overflow-x:clip}
     <button type="button" class="drop" id="drop">
       <span class="drop-ico" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span>
       <span class="drop-title"><span class="d-desk">Suelta tus archivos aquí</span><span class="d-touch">Elige tus archivos</span></span>
-      <span class="drop-sub"><span class="d-desk">o <u>búscalos en tu equipo</u></span><span class="d-touch">Toca para abrir tu galería o carpetas</span></span>
-      <span class="drop-types">No hace falta elegir pestaña: después te muestro solo lo que aplica a lo que subiste. · PDF (también con contraseña) · Word · Excel · PowerPoint · OpenDocument · JPG · PNG · WebP · GIF · Video (MP4, MOV)</span>
+      <span class="drop-sub"><span class="d-desk">o <u>búscalos en tu equipo</u> · o pega con <kbd>Ctrl</kbd>+<kbd>V</kbd></span><span class="d-touch">Toca para abrir tu galería o carpetas</span></span>
+      <span class="drop-types">No hace falta elegir pestaña: después te muestro solo lo que aplica a lo que subiste. · PDF (también con contraseña) · Word · Excel · PowerPoint · OpenDocument · SVG · Markdown · JPG · PNG · WebP · GIF · Video (MP4, MOV)</span>
     </button>
-    <p class="intro-priv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Todo ocurre en tu dispositivo. Tus archivos no se suben a ningún sitio ni se guardan.</p>
+    <p class="intro-priv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Todo ocurre en tu dispositivo. Tus archivos no se suben a ningún sitio y solo se guardan si tú creas un proyecto. <button type="button" class="linkbtn" id="intro-proj">Ver mis proyectos</button> · <button type="button" class="linkbtn" id="intro-keys">Atajos de teclado</button></p>
     <ul class="caps" id="caps" aria-label="Qué puedes hacer"></ul>
     <details class="more-info" id="install-help">
       <summary>Instalar como app (funciona sin internet)</summary>
-      <p>En Chrome o Edge, usa el botón «Instalar app» de arriba o el icono de instalar en la barra de direcciones. En Android: menú ⋮ → «Instalar app». En iPhone o iPad (Safari): Compartir → «Añadir a pantalla de inicio». Instalarla solo guarda la propia página en tu dispositivo para abrirla sin conexión; tus archivos nunca se guardan.</p>
+      <p>En Chrome o Edge, usa el botón «Instalar app» de arriba o el icono de instalar en la barra de direcciones. En Android: menú ⋮ → «Instalar app». En iPhone o iPad (Safari): Compartir → «Añadir a pantalla de inicio». Instalarla solo guarda la propia página en tu dispositivo para abrirla sin conexión; tus archivos no se guardan salvo que tú crees un proyecto.</p>
     </details>
     <details class="more-info">
       <summary>¿Qué suelen guardar tus archivos sin que lo notes?</summary>
@@ -7516,12 +7538,23 @@ window.Visor = (() => {
         if (!f) continue;
         const key = f.name + '|' + f.size + '|' + f.lastModified;
         let e = entries.find(x => x.key === key);
-        if (!e) { e = { id: ++seq, file: f, kind: kinds.of(f), name: f.name, size: f.size, key }; entries.push(e); added = true; }
+        if (!e) { e = { id: ++seq, file: f, kind: kinds.of(f), name: f.name, size: f.size, key, from: opts.from || null }; entries.push(e); added = true; }
         out.push(e);
       }
       if (!opts.quiet && out.length) { selected.clear(); out.forEach(e => selected.add(e.id)); emit('change'); }
       else if (added) emit('change');
       return out;
+    },
+    /* cambia el nombre de un archivo de la bandeja (el mismo archivo, con otro nombre; las vistas abiertas lo ven al instante) */
+    rename(id, newName) {
+      const e = entries.find(x => x.id === id); if (!e) return false;
+      let n = String(newName || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim(); if (!n) return false;
+      const oe = ext(e.name); if (oe && !/\.[A-Za-z0-9]{1,8}$/.test(n)) n += '.' + oe;
+      if (n === e.name) return true;
+      if (entries.some(x => x !== e && x.name === n)) return false;
+      try { Object.defineProperty(e.file, 'name', { value: n, configurable: true }); }
+      catch (_) { e.file = new File([e.file], n, { type: e.file.type, lastModified: e.file.lastModified }); }
+      e.name = n; e.key = n + '|' + e.size + '|' + e.file.lastModified; emit('rename', e); emit('change'); return true;
     },
     remove(id) { const i = entries.findIndex(e => e.id === id); if (i < 0) return; entries.splice(i, 1); selected.delete(id); emit('change'); },
     clear() { entries.length = 0; selected.clear(); emit('change'); },
@@ -7657,16 +7690,17 @@ window.Visor = (() => {
   }
 
   /* un archivo suelto se abre solo; con varios, la persona elige qué hacer */
-  async function ingest(files) {
+  async function ingest(files, opts = {}) {
     files = [...files].filter(Boolean); if (!files.length) return;
-    const es = V.workspace.add(files);
+    const es = V.workspace.add(files, { from: opts.from });
+    if (opts.from) { const al = $('#alert'); if (al) al.replaceChildren(h('p', { class: 'alert ok', role: 'status', text: 'Se añadió «' + es[0].name + '» a tu bandeja (creado desde «' + opts.from + '»). El archivo original no cambió.' })); }
     if (es.length === 1 && V.prefs && V.prefs.get('autoOpen')) {      // por defecto NO se abre nada solo: la persona elige
       const ok = V.actions.forSelection(es).filter(a => a.auto !== false);
       const a = ok.find(isActive) || ok[0];
       if (a && (!open || canLeave())) await run(a, es, { keep: true });
     } else { const s = $('#shell'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' }); }
   }
-  const shell = { ingest, run, goHome, close, pick: (a, es) => run(a, es || V.workspace.selected()) };
+  const shell = { ingest, run, goHome, close, pick: (a, es) => run(a, es || V.workspace.selected()), state: () => open ? { action: open.a.id, ids: open.ids.slice() } : null };
   V.shell = shell;
 
   /* si quitas de la bandeja archivos que están abiertos, la vista se ajusta (o se cierra) */
@@ -7688,6 +7722,8 @@ window.Visor = (() => {
   }
 
   /* ---- dibujo ---- */
+  let renaming = null;
+  function startRename(e) { renaming = e.id; render(); const i = $('#sh-files .rn'); if (i) { i.focus(); const d = i.value.lastIndexOf('.'); i.setSelectionRange(0, d > 0 ? d : i.value.length); } }
   function render() {
     const es = V.workspace.entries, sel = V.workspace.selected();
     body.classList.toggle('has-files', es.length > 0);
@@ -7699,8 +7735,9 @@ window.Visor = (() => {
       const on = V.workspace.isSelected(e.id), shown = !!open && open.ids.includes(e.id);
       return h('li', { class: 'sh-file' + (on ? ' on' : '') + (shown ? ' shown' : '') },
         h('input', { type: 'checkbox', checked: on, 'aria-label': 'Marcar ' + e.name, onchange: () => V.workspace.toggle(e.id) }),
-        h('button', { type: 'button', class: 'nm', title: on ? 'Desmarcar' : 'Marcar', text: e.name, onclick: () => V.workspace.toggle(e.id) }),
-        h('span', { class: 'meta' }, h('span', { class: 'kd', text: V.kinds.label(e.kind) }), h('span', { class: 'sz', text: size(e.size) }), shown ? h('span', { class: 'op', text: 'abierto' }) : null),
+        renaming === e.id ? renameBox(e) : h('button', { type: 'button', class: 'nm', title: (on ? 'Desmarcar' : 'Marcar') + ' · doble clic para cambiar el nombre', text: e.name, onclick: () => V.workspace.toggle(e.id), ondblclick: () => startRename(e) }),
+        h('span', { class: 'meta' }, h('span', { class: 'kd', text: V.kinds.label(e.kind) }), h('span', { class: 'sz', text: size(e.size) }), shown ? h('span', { class: 'op', text: 'abierto' }) : null, e.from ? h('span', { class: 'fr', title: 'Archivo creado a partir de «' + e.from + '»', text: 'creado desde ' + e.from }) : null),
+        h('button', { type: 'button', class: 'ed', 'aria-label': 'Cambiar el nombre de ' + e.name, title: 'Cambiar el nombre', onclick: () => startRename(e) }, '✎'),
         h('button', { type: 'button', class: 'x', 'aria-label': 'Quitar ' + e.name + ' de la lista', title: 'Quitar de la lista', onclick: () => removeEntry(e) }, '✕'));
     }));
     const apps = sel.length ? V.actions.forSelection(sel) : [];
@@ -7710,6 +7747,12 @@ window.Visor = (() => {
     $('#sh-actions').replaceChildren(...apps.map(a => h('button', { type: 'button', class: 'sh-act', 'data-id': a.id, 'aria-pressed': String(isOpen(a, sel)), onclick: () => run(a, V.workspace.selected()) },
       icon(a.id), h('div', { class: 'tx' }, h('b', { text: a.label }), a.desc ? h('small', { text: a.desc }) : null), h('i', { class: 'go', 'aria-hidden': 'true' }))));
     const ss = $('#sh-sum'); if (ss) ss.textContent = open ? plural(open.ids.length, 'archivo abierto', 'archivos abiertos') + ' · ' + plural(sel.length, 'marcado', 'marcados') : sel.length ? sel[0].name + (sel.length > 1 ? ' y ' + (sel.length - 1) + ' más' : '') : '';
+  }
+  function renameBox(e) {
+    let done = false;
+    const finish = ok => { if (done) return; done = true; const v = i.value; renaming = null; if (ok && v.trim() && v.trim() !== e.name) { if (!V.workspace.rename(e.id, v)) { const al = $('#alert'); if (al) al.replaceChildren(h('p', { class: 'alert warn', text: 'No pude usar ese nombre (está vacío o ya hay otro archivo con él).' })); } } render(); };
+    const i = h('input', { type: 'text', class: 'rn', value: e.name, 'aria-label': 'Nuevo nombre', onkeydown: ev => { if (ev.key === 'Enter') { ev.preventDefault(); finish(true); } else if (ev.key === 'Escape') { ev.preventDefault(); finish(false); } }, onblur: () => finish(true) });
+    return i;
   }
   /* una tarjeta se resalta solo si es la vista abierta y con los mismos archivos que están marcados */
   const isOpen = (a, sel) => !!open && open.a.id === a.id && isActive(a) && sel.length === open.ids.length && sel.every(e => open.ids.includes(e.id));
@@ -7795,7 +7838,7 @@ window.Visor = (() => {
     const done = t('button', { type: 'button', class: 'btn primary', text: 'Listo', onclick: () => dlg.close() });
     const reset = t('button', { type: 'button', class: 'btn', text: 'Restablecer', onclick: () => { prefs.reset(); dlg.close(); } });
     dlg.append(t('h2', { text: 'Ajustes', style: 'margin:0 0 4px' }),
-      t('p', { class: 'md-info', style: 'margin:0 0 10px', text: 'Solo se recuerdan estas preferencias de pantalla en este navegador. Tus archivos nunca se guardan.' }),
+      t('p', { class: 'md-info', style: 'margin:0 0 10px', text: 'Solo se recuerdan estas preferencias de pantalla en este navegador. Tus archivos solo se guardan si tú creas un proyecto (botón «Proyectos»), y solo en este navegador.' }),
       opt('showInstall', 'Mostrar el botón «Instalar app»', 'Aparece solo si el navegador permite instalarla.'),
       opt('autoOpen', 'Abrir la primera acción al subir un archivo', 'Si está apagado, al subir un archivo eliges tú qué hacer con él.'),
       opt('hideTray', 'Ocultar la lista de archivos mientras edito', 'Deja más espacio para el contenido. También puedes usar el botón «Ocultar archivos» de arriba.'),
@@ -7927,6 +7970,252 @@ window.Visor = (() => {
   }
   Visor.save = save; Visor.zipDate = zipDate;
   Visor.meta = { carry, readTiff };
+})();
+</script>
+<script>/* =====================================================================
+   PROYECTOS — para dejar el trabajo a medias y seguir después.
+   Es OPCIONAL y solo ocurre cuando tú lo pides: la app sigue sin guardar nada por su cuenta.
+   · «En este navegador»: copia los archivos de la bandeja (con las ediciones del editor SVG) en IndexedDB, en este equipo.
+   · «Exportar»: un archivo .sinrastro (un .zip con los archivos y un manifiesto) que guardas donde quieras.
+   · Guardado automático: solo si lo activas, y solo para el proyecto que ya guardaste.
+   No se sube nada a ningún servidor. Cada proyecto se puede ver, renombrar, abrir y borrar.
+   ===================================================================== */
+(() => {
+  'use strict';
+  const V = window.Visor, DBN = 'sinrastro-proyectos', ST = 'p', KEY_ACTIVE = 'sinrastro.proyecto.activo';
+  const t = (tag, props, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k in e) e[k] = v; else e.setAttribute(k, v); }
+    for (const c of kids.flat(Infinity)) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+    return e;
+  };
+  const size = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(2) + ' GB';
+  const when = ms => { try { return new Date(ms).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' }); } catch (_) { return new Date(ms).toISOString(); } };
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const BIG = 100 * 1048576;                                                 // desde aquí, el archivo no se marca solo para guardar
+
+  /* ---------- IndexedDB ---------- */
+  let dbp = null;
+  const db = () => dbp || (dbp = new Promise((ok, no) => {
+    if (!window.indexedDB) { no(new Error('Este navegador no permite guardar proyectos aquí.')); return; }
+    const r = indexedDB.open(DBN, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(ST, { keyPath: 'id' });
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error || new Error('No pude abrir el almacenamiento del navegador.'));
+  }));
+  const tx = async (mode, fn) => { const d = await db(); return new Promise((ok, no) => { const q = d.transaction(ST, mode).objectStore(ST), r = fn(q); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); };
+  const dbAll = () => tx('readonly', q => q.getAll()), dbGet = id => tx('readonly', q => q.get(id)), dbPut = rec => tx('readwrite', q => q.put(rec)), dbDel = id => tx('readwrite', q => q.delete(id));
+  const active = { get id() { try { return localStorage.getItem(KEY_ACTIVE) || ''; } catch (_) { return ''; } }, set id(v) { try { v ? localStorage.setItem(KEY_ACTIVE, v) : localStorage.removeItem(KEY_ACTIVE); } catch (_) { /* sin almacenamiento */ } } };
+
+  /* ---------- foto del trabajo actual ---------- */
+  function snapshot(include) {
+    const es = V.workspace.entries.filter(e => !include || include.has(e.id));
+    const edits = new Map(((window.__svg && window.__svg.edited && window.__svg.edited()) || []).map(x => [x.file, x.text]));
+    const st = V.shell.state && V.shell.state(), svgSt = window.__svg && window.__svg.state && window.__svg.state();
+    const items = es.map(e => {
+      const txt = edits.get(e.file), blob = txt != null ? new Blob([txt], { type: 'image/svg+xml' }) : e.file;
+      return { name: e.name, type: e.file.type || blob.type || '', lastModified: e.file.lastModified, blob, from: e.from || null, edited: txt != null, selected: V.workspace.isSelected(e.id) };
+    });
+    const names = st ? V.workspace.entries.filter(e => st.ids.includes(e.id)).map(e => e.name) : [];
+    return { items, open: st ? { action: st.action, names } : null, tab: svgSt ? svgSt.tab : null, bytes: items.reduce((n, i) => n + i.blob.size, 0) };
+  }
+  const signature = () => { const s = snapshot(); return JSON.stringify([s.items.map(i => [i.name, i.blob.size, i.edited, i.selected, i.lastModified]), s.open, s.tab, ((window.__svg && window.__svg.edited && window.__svg.edited()) || []).map(x => x.text.length + ':' + x.text.slice(-40))]); };
+
+  async function saveProject(name, include, id) {
+    const snap = snapshot(include); if (!snap.items.length) throw new Error('No hay archivos para guardar.');
+    const old = id ? await dbGet(id).catch(() => null) : null, now = Date.now();
+    const rec = { id: old ? old.id : uid(), name: name || (old && old.name) || 'Proyecto', created: old ? old.created : now, updated: now, items: snap.items, open: snap.open, tab: snap.tab, bytes: snap.bytes };
+    await dbPut(rec); active.id = rec.id;
+    if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist(); } catch (_) { /* da igual */ } }
+    return rec;
+  }
+
+  /* ---------- abrir ---------- */
+  async function openProject(rec, mode) {
+    if (mode === 'replace' && V.workspace.entries.length) { document.getElementById('sh-clear').click(); if (V.workspace.entries.length) return false; }   // el botón pregunta si hay cambios sin guardar
+    const files = rec.items.map(i => new File([i.blob], i.name, { type: i.type, lastModified: i.lastModified }));
+    const es = V.workspace.add(files, { quiet: true });
+    es.forEach((e, k) => { if (rec.items[k].from) e.from = rec.items[k].from; });
+    V.workspace.select(es.filter((e, k) => rec.items[k].selected !== false).map(e => e.id));
+    active.id = rec.id;
+    const a = rec.open && V.actions.get(rec.open.action);
+    if (a) {
+      const chosen = es.filter(e => (rec.open.names || []).includes(e.name));
+      if (chosen.length && a.accepts(chosen)) { if (rec.tab && window.__svg) window.__svg.next = { tab: rec.tab }; await V.shell.pick(a, chosen); }
+    }
+    return true;
+  }
+
+  /* ---------- exportar / importar (.sinrastro) ---------- */
+  async function exportRecord(rec) {
+    if (typeof JSZip === 'undefined') throw new Error('Falta la librería para crear el archivo del proyecto.');
+    const z = new JSZip(), man = { app: 'sin-rastro', v: 1, name: rec.name, created: rec.created, updated: rec.updated, open: rec.open, tab: rec.tab, items: [] };
+    rec.items.forEach((i, k) => { const p = 'files/' + String(k + 1).padStart(3, '0') + '-' + i.name.replace(/[\\/:*?"<>|]/g, '_'); z.file(p, i.blob, { binary: true }); man.items.push({ path: p, name: i.name, type: i.type, lastModified: i.lastModified, from: i.from, selected: i.selected }); });
+    z.file('manifest.json', JSON.stringify(man, null, 1));
+    const blob = await z.generateAsync({ type: 'blob', compression: 'STORE' });
+    const name = (rec.name || 'proyecto').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'proyecto';
+    await V.save(new Blob([blob], { type: 'application/octet-stream' }), name + '.sinrastro', {});
+  }
+  async function importFile(f) {
+    if (typeof JSZip === 'undefined') throw new Error('Falta la librería para leer el proyecto.');
+    let z; try { z = await JSZip.loadAsync(f); } catch (_) { throw new Error('«' + f.name + '» no es un proyecto válido (el archivo está dañado o no es de esta app).'); }
+    const mf = z.file('manifest.json'); if (!mf) throw new Error('«' + f.name + '» no es un proyecto de esta app.');
+    const man = JSON.parse(await mf.async('string')); if (man.app !== 'sin-rastro' || man.v !== 1 || !Array.isArray(man.items)) throw new Error('«' + f.name + '» no es un proyecto compatible.');
+    const items = [];
+    for (const i of man.items) { const e = z.file(i.path); if (!e) continue; const b = await e.async('blob'); items.push({ name: String(i.name), type: String(i.type || ''), lastModified: +i.lastModified || Date.now(), blob: new Blob([b], { type: String(i.type || '') }), from: i.from || null, edited: false, selected: i.selected !== false }); }
+    if (!items.length) throw new Error('El proyecto no trae archivos.');
+    const now = Date.now(), rec = { id: uid(), name: String(man.name || f.name.replace(/\.sinrastro$/i, '')), created: +man.created || now, updated: now, items, open: man.open || null, tab: man.tab || null, bytes: items.reduce((n, i) => n + i.blob.size, 0) };
+    await dbPut(rec); return rec;
+  }
+  /* un .sinrastro soltado o subido como archivo normal se importa como proyecto */
+  const ing0 = V.shell.ingest;
+  V.shell.ingest = function (files, o) {
+    const arr = [...files].filter(Boolean), pk = arr.filter(f => /\.sinrastro$/i.test(f.name));
+    if (pk.length) {
+      pk.forEach(async f => { try { const r = await importFile(f); openDialog(); toast('Proyecto «' + r.name + '» importado. Ábrelo desde la lista.'); } catch (e) { toast(e.message || String(e), true); } });
+      const rest = arr.filter(f => !pk.includes(f)); if (!rest.length) return Promise.resolve(); return ing0(rest, o);
+    }
+    return ing0(arr, o);
+  };
+  function toast(msg, bad) { const al = document.getElementById('alert'); if (al) al.replaceChildren(t('p', { class: 'alert ' + (bad ? 'err' : 'ok'), role: 'status', text: msg })); }
+
+  /* ---------- guardado automático (solo si lo activas) ---------- */
+  let lastSig = '', busySave = false;
+  async function autoSave(force) {
+    if (busySave || !(V.prefs && V.prefs.get('autoSave')) || !active.id || !V.workspace.entries.length) return;
+    try { const sig = signature(); if (!force && sig === lastSig) return; busySave = true; await saveProject(null, null, active.id); lastSig = sig; refreshBtn(); } catch (e) { console.warn('[Proyectos] guardado automático', e); } finally { busySave = false; }
+  }
+  setInterval(() => autoSave(false), 4000);
+  /* aviso al cerrar o recargar con trabajo que no está guardado en ningún proyecto (el navegador muestra su propio texto) */
+  addEventListener('beforeunload', ev => {
+    try {
+      if (!V.workspace.entries.length) return;
+      if (V.prefs && V.prefs.get('autoSave') && active.id) return;          // el autoguardado ya lo cubre
+      const conEdicion = window.__svg && window.__svg.edited && window.__svg.edited().length;
+      if (!conEdicion && !active.id) return;                                  // solo molesta si hay ediciones o un proyecto en marcha
+      if (signature() === lastSig) return;                                    // nada nuevo desde el último guardado
+      ev.preventDefault(); ev.returnValue = '';
+    } catch (_) { /* sin aviso */ }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autoSave(true); });
+  addEventListener('pagehide', () => autoSave(true));
+
+  /* ---------- botón y ventana ---------- */
+  const btn = t('button', { type: 'button', class: 'btn hd-btn', id: 'pj-open', title: 'Guardar el trabajo para seguir después', 'aria-label': 'Proyectos', onclick: () => openDialog() });
+  btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Proyectos</span>';
+  function refreshBtn() { const on = !!(V.prefs && V.prefs.get('autoSave') && active.id); btn.classList.toggle('pj-auto', on); btn.title = on ? 'Proyectos · guardado automático activo' : 'Guardar el trabajo para seguir después'; }
+  const cfg = document.getElementById('cfg-open'); if (cfg) cfg.before(btn); else { const hd = document.querySelector('header'); if (hd) hd.append(btn); }
+  refreshBtn();
+
+  async function openDialog() {
+    const dlg = t('dialog', { class: 'pwdlg cfg-dlg pj-dlg', 'aria-label': 'Proyectos' }), listBox = t('div', { class: 'pj-list' }), msg = t('div', { 'aria-live': 'polite' });
+    const say = (x, bad) => msg.replaceChildren(x ? t('p', { class: 'alert ' + (bad ? 'err' : 'ok'), text: x }) : null);
+    const es = V.workspace.entries, checks = new Map();
+    const nameIn = t('input', { type: 'text', class: 'pj-name', placeholder: 'Nombre del proyecto', 'aria-label': 'Nombre del proyecto', value: '' });
+    const activeRec = active.id ? await dbGet(active.id).catch(() => null) : null;
+    nameIn.value = activeRec ? activeRec.name : 'Proyecto ' + new Date().toLocaleDateString('es', { day: 'numeric', month: 'short' });
+    const fileList = t('div', { class: 'pj-files' }, es.map(e => { const c = t('input', { type: 'checkbox', checked: e.size < BIG, id: 'pjf' + e.id }); checks.set(e.id, c); return t('label', { class: 'svg-check', htmlFor: 'pjf' + e.id }, c, ' ' + e.name + ' · ' + size(e.size) + (e.size >= BIG ? ' (grande: no se marca solo)' : '')); }));
+    const inc = () => new Set([...checks].filter(([, c]) => c.checked).map(([id]) => id));
+    const act = (b, fn) => async () => { b.disabled = true; try { await fn(); } catch (e) { say(e.message || String(e), true); } finally { b.disabled = false; } };
+    const bSave = t('button', { type: 'button', class: 'btn primary', text: activeRec ? 'Actualizar «' + activeRec.name + '»' : 'Guardar en este navegador' });
+    bSave.onclick = act(bSave, async () => { const r = await saveProject(nameIn.value.trim(), inc(), activeRec && nameIn.value.trim() === activeRec.name ? activeRec.id : activeRec ? activeRec.id : null); lastSig = signature(); say('Guardado «' + r.name + '» (' + r.items.length + ' archivos, ' + size(r.bytes) + ').'); refreshBtn(); await fill(); });
+    const bNew = t('button', { type: 'button', class: 'btn', text: 'Guardar como proyecto nuevo', hidden: !activeRec });
+    bNew.onclick = act(bNew, async () => { const r = await saveProject(nameIn.value.trim() || 'Proyecto', inc(), null); lastSig = signature(); say('Guardado como proyecto nuevo «' + r.name + '».'); refreshBtn(); await fill(); });
+    const bExp = t('button', { type: 'button', class: 'btn', text: 'Descargar como archivo .sinrastro' });
+    bExp.onclick = act(bExp, async () => { const s = snapshot(inc()); if (!s.items.length) throw new Error('Marca al menos un archivo.'); await exportRecord({ name: nameIn.value.trim() || 'Proyecto', created: Date.now(), updated: Date.now(), items: s.items, open: s.open, tab: s.tab }); say('Descargado. Guárdalo donde quieras y ábrelo después con «Importar».'); });
+    const auto = t('input', { type: 'checkbox', id: 'pj-auto', checked: !!(V.prefs && V.prefs.get('autoSave')), onchange: () => { V.prefs.set('autoSave', auto.checked); refreshBtn(); if (auto.checked && !active.id) say('El guardado automático empieza cuando guardes el proyecto una vez.', false); } });
+    const imp = t('input', { type: 'file', accept: '.sinrastro,.zip', hidden: true, multiple: true });
+    imp.onchange = async () => { for (const f of imp.files) { try { const r = await importFile(f); say('Importado «' + r.name + '».'); } catch (e) { say(e.message || String(e), true); } } imp.value = ''; await fill(); };
+    const usage = t('p', { class: 'md-info pj-usage' });
+    async function fill() {
+      let recs = []; try { recs = (await dbAll()).sort((a, b) => b.updated - a.updated); } catch (e) { listBox.replaceChildren(t('p', { class: 'alert warn', text: (e.message || 'No puedo guardar en este navegador.') + ' Puedes usar «Descargar como archivo .sinrastro».' })); bSave.disabled = bNew.disabled = true; return; }
+      if (!recs.length) listBox.replaceChildren(t('p', { class: 'md-info', text: 'Todavía no guardaste ningún proyecto.' }));
+      else listBox.replaceChildren(...recs.map(r => {
+        const nm = t('input', { type: 'text', class: 'pj-name', value: r.name, 'aria-label': 'Nombre del proyecto' });
+        nm.onchange = async () => { const v = nm.value.trim(); if (!v) { nm.value = r.name; return; } r.name = v; await dbPut(r); say('Renombrado a «' + v + '».'); };
+        const ob = t('button', { type: 'button', class: 'btn primary', text: 'Abrir' });
+        ob.onclick = act(ob, async () => {
+          let mode = 'replace';
+          if (V.workspace.entries.length) { mode = await ask(dlg, 'Ya tienes archivos en la bandeja.', 'Reemplazarlos', 'Añadir a los actuales'); if (!mode) return; }
+          dlg.close(); await openProject(r, mode);
+        });
+        const eb = t('button', { type: 'button', class: 'btn', text: 'Exportar' }); eb.onclick = act(eb, async () => { await exportRecord(r); say('Descargado «' + r.name + '.sinrastro».'); });
+        const db_ = t('button', { type: 'button', class: 'btn', text: 'Borrar' });
+        db_.onclick = act(db_, async () => { if (!confirm('¿Borrar el proyecto «' + r.name + '» de este navegador? No se puede deshacer.')) return; await dbDel(r.id); if (active.id === r.id) { active.id = ''; refreshBtn(); } say('Proyecto borrado.'); await fill(); });
+        return t('div', { class: 'pj-row' + (r.id === active.id ? ' on' : '') }, nm, t('small', { text: r.items.length + (r.items.length === 1 ? ' archivo · ' : ' archivos · ') + size(r.bytes) + ' · guardado ' + when(r.updated) + (r.id === active.id ? ' · proyecto actual' : '') }), t('div', { class: 'btns' }, ob, eb, db_));
+      }));
+      if (navigator.storage && navigator.storage.estimate) { try { const q = await navigator.storage.estimate(); usage.textContent = 'Espacio del navegador usado: ' + size(q.usage || 0) + (q.quota ? ' de unos ' + size(q.quota) : '') + '.'; } catch (_) { /* sin dato */ } }
+    }
+    dlg.append(t('h2', { text: 'Proyectos', style: 'margin:0 0 4px' }),
+      t('p', { class: 'md-info', style: 'margin:0 0 10px', text: 'Guarda lo que tienes en la bandeja (con las ediciones del editor SVG) para seguir otro día. Se guarda solo en este navegador y este equipo; no se sube nada. Tú decides qué guardar y puedes borrarlo cuando quieras.' }),
+      t('h3', { text: 'Guardar lo de ahora', class: 'pj-h' }),
+      es.length ? t('div', {}, nameIn, fileList, t('div', { class: 'btns' }, bSave, bNew, bExp),
+        t('div', { class: 'cfg-row' }, auto, t('label', { htmlFor: 'pj-auto' }, t('b', { text: 'Guardado automático de este proyecto' }), t('small', { text: 'Mientras lo tengas activo, los cambios se guardan solos cada pocos segundos y al cerrar la pestaña. Los cambios del editor de imágenes se guardan al confirmarlos con «Usar para seguir editando».' }))))
+        : t('p', { class: 'md-info', text: 'La bandeja está vacía: sube archivos para poder guardarlos.' }),
+      msg, t('h3', { text: 'Mis proyectos', class: 'pj-h' }), listBox, usage,
+      t('div', { class: 'btns', style: 'margin-top:12px' }, t('button', { type: 'button', class: 'btn', text: 'Importar proyecto…', onclick: () => imp.click() }), imp, t('button', { type: 'button', class: 'btn primary', text: 'Cerrar', onclick: () => dlg.close() })));
+    dlg.addEventListener('close', () => dlg.remove());
+    document.body.append(dlg); dlg.showModal(); fill();
+  }
+  /* pregunta con dos opciones y «Cancelar» dentro de la misma ventana */
+  function ask(dlg, text, a, b) {
+    return new Promise(ok => {
+      const box = t('div', { class: 'alert warn pj-ask' }, t('p', { text }), t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn primary', text: a, onclick: () => { box.remove(); ok('replace'); } }), t('button', { type: 'button', class: 'btn', text: b, onclick: () => { box.remove(); ok('add'); } }), t('button', { type: 'button', class: 'btn', text: 'Cancelar', onclick: () => { box.remove(); ok(null); } })));
+      dlg.querySelector('.pj-list').before(box);
+    });
+  }
+  V.projects = { save: saveProject, list: dbAll, open: openProject, openDialog };
+})();
+</script>
+<script>/* Otras formas de entrada y atajos: pegar (Ctrl+V), abrir desde el sistema (app instalada) y la lista de atajos (tecla «?»).
+   Todo local: nada sale del dispositivo. */
+(() => {
+  const V = window.Visor; if (!V) return;
+  const el = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'text') n.textContent = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (v != null) n.setAttribute(k, v); } n.append(...kids.filter(Boolean)); return n; };
+  const editable = t => t && (/^(TEXTAREA|INPUT|SELECT)$/.test(t.tagName) || t.isContentEditable);
+
+  /* Pegar: capturas, imágenes copiadas o archivos copiados del explorador */
+  addEventListener('paste', e => {
+    if (editable(e.target) && !(e.clipboardData && e.clipboardData.files && e.clipboardData.files.length)) return;   // pegar texto en un campo sigue funcionando
+    const items = [...((e.clipboardData && e.clipboardData.files) || [])]; if (!items.length) return;
+    e.preventDefault();
+    const files = items.map((f, i) => f.name && f.name !== 'image.png' ? f : new File([f], 'captura-' + new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-') + (items.length > 1 ? '-' + (i + 1) : '') + '.' + ((f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')), { type: f.type, lastModified: Date.now() }));
+    V.shell.ingest(files);
+  });
+
+  /* Abrir con… desde el sistema (solo app instalada en Chrome/Edge de escritorio) */
+  if ('launchQueue' in window) {
+    launchQueue.setConsumer(async p => {
+      if (!p.files || !p.files.length) return;
+      try {
+        const fs = await Promise.all(p.files.map(h => h.getFile()));
+        const pk = fs.filter(f => /\.sinrastro$/i.test(f.name)), rest = fs.filter(f => !pk.includes(f));
+        if (pk.length) V.shell.ingest(pk);          // el módulo de proyectos reconoce el .sinrastro
+        if (rest.length) V.shell.ingest(rest);
+      } catch (err) { console.warn('[abrir con]', err); }
+    });
+  }
+
+  /* Atajos */
+  const KEYS = [
+    ['Ctrl + V', 'Pegar una captura o archivos copiados'],
+    ['Ctrl + S', 'Descargar el SVG o Markdown abierto'],
+    ['Ctrl + Z / Ctrl + Y', 'Deshacer / rehacer en el editor SVG (fuera del cuadro de código)'],
+    ['Rueda del ratón', 'Zoom hacia el cursor en el SVG'],
+    ['Doble clic en un nodo', 'Borrar el nodo (editor de nodos)'],
+    ['Doble clic en un nombre', 'Cambiar el nombre del archivo en la bandeja'],
+    ['?', 'Mostrar esta ayuda'],
+  ];
+  function keysDialog() {
+    if (document.querySelector('.keys-dlg')) return;
+    const d = el('dialog', { class: 'pwdlg cfg-dlg keys-dlg', 'aria-label': 'Atajos de teclado' }, el('h2', { text: 'Atajos de teclado' }),
+      el('table', {}, ...KEYS.map(([k, t]) => el('tr', {}, el('td', {}, el('kbd', { text: k })), el('td', { text: t })))),
+      el('div', { class: 'btns', style: 'margin-top:12px' }, el('button', { type: 'button', class: 'btn', text: 'Cerrar', onclick: () => d.close() })));
+    d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
+  }
+  addEventListener('keydown', e => { if (e.key === '?' && !e.ctrlKey && !e.metaKey && !editable(e.target)) { e.preventDefault(); keysDialog(); } });
+  const k = document.getElementById('intro-keys'); if (k) k.addEventListener('click', keysDialog);
+  const pj = document.getElementById('intro-proj'); if (pj) pj.addEventListener('click', () => V.projects && V.projects.openDialog());
+  V.keysDialog = keysDialog;
 })();
 </script>
 <script>/* PWA: registro del service worker (solo en https/http, no en file://), botón «Instalar app» y aviso de actualización. */
@@ -9136,7 +9425,8 @@ Visor.actions.register({
   }
 
   /* ---------- acción ---------- */
-  let live = null;
+  let live = null;                                                       // el editor abierto ahora
+  Visor.on('rename', () => { if (live && live.refresh) live.refresh(); });
   Visor.actions.register({
     id: 'svg', order: 16,
     label: 'Ver y editar SVG', desc: 'Míralo, edita su código, sus elementos y sus metadatos.',
@@ -9148,6 +9438,7 @@ Visor.actions.register({
     async render(host, files) {
       let docs = files.map(f => ({ f, text: null, orig: null, enc: '', gz: false, handle: null, hist: [], doc: null, err: null, pt: null, sel: [], collapsed: null, url: null, urlText: null, blobs: [] }));
       let tab = 'view', cur = null, note = '';
+      if (window.__svg && window.__svg.next) { if (window.__svg.next.tab) tab = window.__svg.next.tab; window.__svg.next = null; }       // al reabrir un proyecto vuelve a la pestaña donde estabas
       const view = { zoom: 'fit', bg: 'checker', x: 0, y: 0, grid: true };
       const dirty = files => document.body.contains(bar) && docs.some(d => d.text != null && d.text !== d.orig && (!files || files.includes(d.f)));
       if (!window.__svgUnload) { window.__svgUnload = true; addEventListener('beforeunload', e => { if (window.__svgDirty && window.__svgDirty()) { e.preventDefault(); e.returnValue = ''; } }); }
@@ -9163,8 +9454,9 @@ Visor.actions.register({
       const bPng = t('button', { type: 'button', class: 'btn', text: 'Descargar PNG', onclick: () => pngDialog() });
       const bCopy = t('button', { type: 'button', class: 'btn', text: 'Copiar código', onclick: () => copy() });
       const bUndo = t('button', { type: 'button', class: 'btn', text: 'Deshacer', onclick: () => undo() });
+      const bRedo = t('button', { type: 'button', class: 'btn', text: 'Rehacer', title: 'Rehacer (Ctrl+Y)', onclick: () => redo() });
       const bReset = t('button', { type: 'button', class: 'btn', text: 'Restaurar original', onclick: () => restore() });
-      bar.append(tog, t('div', { class: 'btns md-acts' }, bSave, bPng, bCopy, bUndo, bReset));
+      bar.append(tog, t('div', { class: 'btns md-acts' }, bSave, bPng, bCopy, bUndo, bRedo, bReset));
       const info = t('p', { class: 'md-info' }), msg = t('div', { 'aria-live': 'polite' }), body = t('div', { class: 'svg-body' });
       host.append(bar, info, msg, body);
 
@@ -9173,7 +9465,7 @@ Visor.actions.register({
       const ctx = {
         t, kb, NS, parse, ser, intrinsic, inlineClone, readSvg,
         get cur() { return cur; }, get docs() { return docs; }, get body() { return body; },
-        parsed: () => parsed(), setText: (x, o) => setText(x, o), status: m => status(m), undo: () => undo(), flash: (k, x) => flash(k, x), redraw: () => redraw(),
+        parsed: () => parsed(), setText: (x, o) => setText(x, o), status: m => status(m), undo: () => undo(), redo: () => redo(), flash: (k, x) => flash(k, x), redraw: () => redraw(),
         viewer: o => viewer(o), errorBox: pp => errorBox(pp),
         format(doc, pretty, orig) {                                         // pretty: true = con sangrías · false = minificado · null = tal cual lo serializa el navegador
           if (pretty === null) return ser(doc, orig);
@@ -9194,7 +9486,7 @@ Visor.actions.register({
       }
       function setText(txt, opts = {}) {                                  // único punto por donde cambia el SVG
         if (txt === cur.text) return;
-        if (!opts.noHist) { cur.hist.push(cur.text); if (cur.hist.length > 60) cur.hist.shift(); }
+        if (!opts.noHist) { cur.hist.push(cur.text); if (cur.hist.length > 60) cur.hist.shift(); if (!opts.redoing) cur.fut = []; }
         cur.text = txt;
         if (opts.doc) { cur.doc = opts.doc; cur.err = null; cur.pt = txt; }
         status();
@@ -9202,13 +9494,14 @@ Visor.actions.register({
       function status(m) {
         if (!cur) return;
         const ch = cur.text !== cur.orig, p = parsed(), it = p.doc ? intrinsic(p.doc.documentElement) : null;
-        bUndo.disabled = !cur.hist.length; bReset.disabled = !ch;
+        bUndo.disabled = !cur.hist.length; bRedo.disabled = !(cur.fut && cur.fut.length); bReset.disabled = !ch;
         info.textContent = m || (cur.f.name + ' · ' + kb(new Blob([cur.text]).size) + (it ? ' · ' + Math.round(it.w * 100) / 100 + ' × ' + Math.round(it.h * 100) / 100 + ' px' + (it.guessed ? ' (tamaño supuesto: el SVG no lo declara)' : '') : '') +
           ' · ' + (cur.err ? 'tiene un error de sintaxis' : ch ? 'cambios sin guardar' : 'codificación ' + cur.enc + (cur.enc !== 'UTF-8' ? ' (se guardará en UTF-8)' : '') + (cur.gz ? ' · comprimido (.svgz)' : '')));
         info.classList.toggle('md-dirty', ch && !m);
       }
       function flash(kind, text) { msg.replaceChildren(text ? t('p', { class: 'alert ' + kind, text }) : ''); }
-      function undo() { if (!cur.hist.length) return; const prev = cur.hist.pop(); setText(prev, { noHist: true }); flash('ok', 'Cambio deshecho.'); redraw(); }
+      function redo() { if (!cur.fut || !cur.fut.length) return; const nx = cur.fut.pop(); cur.hist.push(cur.text); setText(nx, { noHist: true }); flash('ok', 'Cambio rehecho.'); redraw(); }
+      function undo() { if (!cur.hist.length) return; const prev = cur.hist.pop(); (cur.fut = cur.fut || []).push(cur.text); setText(prev, { noHist: true }); flash('ok', 'Cambio deshecho.'); redraw(); }
       function restore() { if (cur.text === cur.orig || !confirm('¿Volver al SVG como estaba al abrirlo o guardarlo por última vez?')) return; cur.hist.push(cur.text); cur.text = cur.orig; flash('ok', 'SVG restaurado.'); status(); redraw(); }
 
       /* ----- guardar, copiar, PNG ----- */
@@ -9290,7 +9583,10 @@ Visor.actions.register({
 
       /* ----- visor con zoom y fondo (lo usan Vista, Código y Elementos) ----- */
       /* barra de la imagen de referencia (la imagen se guarda por archivo abierto, solo en memoria) */
-      function refControls(redo) {
+      const REF_DEF = { opacity: .45, over: true, on: true, fit: 'contain', scale: 1, dx: 0, dy: 0 };
+      const refSave = R => { if (R) cur.refPrefs = { opacity: R.opacity, over: R.over, on: R.on, fit: R.fit, scale: R.scale, dx: R.dx, dy: R.dy }; };
+      function refControls(redo0) {
+        const redo = () => { refSave(cur.ref); redo0(); };
         const R = cur.ref, file = t('input', { type: 'file', accept: 'image/*,.svg', hidden: true, 'aria-label': 'Imagen de referencia' });
         const wrap = t('details', { class: 'svg-refbar' }, t('summary', { text: R ? 'Imagen de referencia: ' + R.name : 'Imagen de referencia (para calcar o comparar)' }));
         const body2 = t('div', { class: 'svg-refbody' });
@@ -9300,7 +9596,7 @@ Visor.actions.register({
           try { await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('no pude abrir esa imagen')); im.src = url; }); }
           catch (e) { URL.revokeObjectURL(url); flash('err', e.message); return; }
           if (cur.ref) URL.revokeObjectURL(cur.ref.url);
-          cur.ref = { url, name: f.name, ar: (im.naturalWidth && im.naturalHeight) ? im.naturalWidth / im.naturalHeight : 1, opacity: .45, over: true, on: true, fit: 'contain', scale: 1, dx: 0, dy: 0 };
+          cur.ref = { url, name: f.name, ar: (im.naturalWidth && im.naturalHeight) ? im.naturalWidth / im.naturalHeight : 1, ...REF_DEF, ...(cur.refPrefs || {}) };      // conserva los ajustes de la referencia anterior (estirar, opacidad, tamaño, posición)
           redraw();
         };
         file.addEventListener('change', () => { load(file.files[0]); file.value = ''; });
@@ -9312,7 +9608,7 @@ Visor.actions.register({
           const fit = t('select', { 'aria-label': 'Ajuste' }, [['contain', 'Mantener proporción'], ['stretch', 'Estirar al tamaño del SVG']].map(([k, l]) => new Option(l, k))); fit.value = R.fit; fit.onchange = () => { R.fit = fit.value; redo(); };
           body2.append(rg('Opacidad', 'opacity', 0, 1, .01, v => Math.round(v * 100) + ' %'), ck('Mostrar la imagen', 'on', 'rf-on'), ck('Dibujarla encima del SVG (si no, queda debajo)', 'over', 'rf-over'), t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Ajuste' }), fit),
             rg('Tamaño', 'scale', .2, 3, .01, v => Math.round(v * 100) + ' %'), rg('Mover →', 'dx', -1, 1, .005, v => Math.round(v * 100) + ' %'), rg('Mover ↓', 'dy', -1, 1, .005, v => Math.round(v * 100) + ' %'),
-            t('div', { class: 'btns' }, add, file, t('button', { type: 'button', class: 'btn', text: 'Centrar', onclick: () => { R.scale = 1; R.dx = R.dy = 0; redraw(); } }), t('button', { type: 'button', class: 'btn', text: 'Quitar referencia', onclick: () => { URL.revokeObjectURL(R.url); cur.ref = null; redraw(); } })));
+            t('div', { class: 'btns' }, add, file, t('button', { type: 'button', class: 'btn', text: 'Centrar', onclick: () => { R.scale = 1; R.dx = R.dy = 0; refSave(R); redraw(); } }), t('button', { type: 'button', class: 'btn', text: 'Quitar referencia', onclick: () => { URL.revokeObjectURL(R.url); cur.ref = null; redraw(); } })));
           wrap.open = !!cur.refOpen;
         }
         wrap.addEventListener('toggle', () => { cur.refOpen = wrap.open; });
@@ -9771,15 +10067,19 @@ Visor.actions.register({
         if (pick) { pick.replaceChildren(...docs.map((d, i) => new Option(d.f.name, i))); pick.hidden = docs.length < 2; }
         if (!docs.includes(cur)) show(docs[0]); else if (pick) pick.value = String(docs.indexOf(cur));
       }
-      live = { dirty, update };
+      live = { dirty, update, host, docs: () => docs, tab: () => tab, refresh: () => { if (pick) { const v = pick.value; pick.replaceChildren(...docs.map((d, i) => new Option(d.f.name, i))); pick.value = v; } status(); } };
       window.__svgSave = () => host.contains(bar) && save();
-      if (!window.__svgKeys) { window.__svgKeys = true; addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.classList.contains('mode-host') && document.querySelector('#host-body .svg-bar')) { e.preventDefault(); window.__svgSave(); } }); }
+      window.__svgUndo = redoIt => host.contains(bar) && (redoIt ? redo() : undo());
+      if (!window.__svgKeys) { window.__svgKeys = true; addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.classList.contains('mode-host') && document.querySelector('#host-body .svg-bar')) { e.preventDefault(); window.__svgSave(); } else if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[zy]$/i.test(e.key) && document.body.classList.contains('mode-host') && window.__svgUndo) { const tg = e.target; if (tg && /^(TEXTAREA|INPUT|SELECT)$/.test(tg.tagName)) return; e.preventDefault(); (e.key.toLowerCase() === 'y' || e.shiftKey) ? window.__svgUndo(true) : window.__svgUndo(false); } }); }
       await show(docs[0]);
     },
   });
 
   /* ---------- limpieza en lote: el motor de lote llama a esto para los SVG ---------- */
   window.__svg = {
+    /* ediciones sin guardar de los SVG abiertos: [{ file, text }] (para los proyectos) */
+    edited() { if (!live || !document.body.contains(live.host)) return []; return live.docs().filter(d => d.text != null && d.text !== d.orig && !d.gz && !d.err).map(d => ({ file: d.f, text: d.text })); },
+    state() { return live && document.body.contains(live.host) ? { tab: live.tab() } : null; },
     is: f => /^svgz?$/.test(Visor.ext(f.name)) || f.type === 'image/svg+xml',
     async clean(file) {
       const r = await readSvg(file), p = parse(r.text);
@@ -10319,7 +10619,7 @@ Visor.actions.register({
           const acts = t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn', text: 'Igualar tamaño a la referencia', onclick: async () => {
             try { const nt = matchTo(c, rText, cText); if (it.doc) { c.applyTo(it.doc, nt); if (it.doc === c.cur) c.redraw(); } else it.text = nt; say('ok', '«' + it.name + '» ahora usa el lienzo y la escala de la referencia.'); compare(); } catch (e) { say('err', e.message || String(e)); }
           } }));
-          if (!it.doc) acts.append(t('button', { type: 'button', class: 'btn', text: 'Descargar', onclick: () => { const a = t('a', { href: URL.createObjectURL(new Blob([it.text], { type: 'image/svg+xml' })), download: it.name.replace(/\.svgz$/i, '.svg') }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } }), t('button', { type: 'button', class: 'btn', text: 'Añadir a mi bandeja', onclick: () => { Visor.shell.ingest([new File([it.text], it.name.replace(/\.svgz$/i, '.svg'), { type: 'image/svg+xml' })]); say('ok', '«' + it.name + '» quedó en tu bandeja; márcalo para abrirlo.'); } }));
+          if (!it.doc) acts.append(t('button', { type: 'button', class: 'btn', text: 'Descargar', onclick: () => { const a = t('a', { href: URL.createObjectURL(new Blob([it.text], { type: 'image/svg+xml' })), download: it.name.replace(/\.svgz$/i, '.svg') }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } }), t('button', { type: 'button', class: 'btn', text: 'Añadir a mi bandeja', onclick: () => { Visor.shell.ingest([new File([it.text], it.name.replace(/\.svgz$/i, '.svg'), { type: 'image/svg+xml' })], { from: c.cur.f.name }); say('ok', '«' + it.name + '» quedó en tu bandeja; márcalo para abrirlo.'); } }));
           blocks.push(t('div', { class: 'svg-cmpitem' }, t('h4', { text: it.name }), t('p', { class: 'alert ' + kind, text: head }), t('div', { class: 'svg-cmpgrid' }, t('div', {}, cv, mb, t('p', { class: 'md-info', text: 'Rojo = solo en la referencia · azul = solo en este · gris = coinciden.' })), t('ul', { class: 'svg-optlog' }, lines.map(x => t('li', { text: x })))), acts));
         }
         res.replaceChildren(...blocks);
@@ -10361,7 +10661,7 @@ Visor.actions.register({
     /* 3) variante invertida */
     const inv = card('Generar variante invertida', 'Duplica el logo e intercambia el color del fondo y el del símbolo. El original no cambia.',
       t('div', { class: 'btns' },
-        t('button', { type: 'button', class: 'btn', text: 'Crear y añadir a mis archivos', onclick: () => run(() => { const r = invert(c), name = renameVariant(cur.f.name), file = new File([r.txt], name, { type: 'image/svg+xml' }); Visor.shell.ingest([file]); say('ok', 'Creé «' + name + '» (' + r.A + ' ⇄ ' + r.B + ') y quedó en tu bandeja; márcalo para abrirlo.'); }) }),
+        t('button', { type: 'button', class: 'btn', text: 'Crear y añadir a mis archivos', onclick: () => run(() => { const r = invert(c), name = renameVariant(cur.f.name), file = new File([r.txt], name, { type: 'image/svg+xml' }); Visor.shell.ingest([file], { from: cur.f.name }); say('ok', 'Creé «' + name + '» (' + r.A + ' ⇄ ' + r.B + ') y quedó en tu bandeja; márcalo para abrirlo.'); }) }),
         t('button', { type: 'button', class: 'btn', text: 'Descargarla', onclick: () => run(() => { const r = invert(c), name = renameVariant(cur.f.name); const a = t('a', { href: URL.createObjectURL(new Blob([r.txt], { type: 'image/svg+xml' })), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say('ok', 'Descargada «' + name + '» (' + r.A + ' ⇄ ' + r.B + ').'); }) })));
 
     /* 4) sincronizar con un maestro */
@@ -10873,7 +11173,7 @@ Visor.actions.register({
         const cols = row('Colores', cr), thr = row('Umbral', tr), bwRow = t('div', { class: 'ie-bw' }, t('label', { class: 'svg-check', htmlFor: 'ie-inv' }, inv, ' Invertir (lo claro pasa a negro)'), t('label', { class: 'svg-check', htmlFor: 'ie-bgo' }, bgo, ' Dejar el blanco transparente'));
         thr.hidden = bwRow.hidden = true;
         const bDown = t('button', { type: 'button', class: 'btn primary', text: 'Descargar SVG', onclick: () => { if (svgText) { Visor.save(new Blob([svgText], { type: 'image/svg+xml' }), name + '.svg', { src: file }).then(h => flash('ok', 'SVG descargado' + (h === 'zip' ? ' en .zip con la fecha original' : '') + '.')); } } });
-        const bOpen = t('button', { type: 'button', class: 'btn', text: 'Abrirlo en el editor SVG', onclick: () => { if (!svgText) return; Visor.shell.ingest([new File([svgText], name + '.svg', { type: 'image/svg+xml' })]); } });
+        const bOpen = t('button', { type: 'button', class: 'btn', text: 'Abrirlo en el editor SVG', onclick: () => { if (!svgText) return; Visor.shell.ingest([new File([svgText], name + '.svg', { type: 'image/svg+xml' })], { from: file.name }); } });
         body.replaceChildren(t('div', { class: 'tpanel ie-grid' }, t('div', { class: 'ie-ctl' },
           t('p', { class: 'md-info', text: 'Sigue los contornos de colores de la imagen y los dibuja como figuras vectoriales. Sirve para logos, íconos e ilustraciones; una foto se vuelve una versión «pintada».' }),
           row('Tipo', modeSel), cols, thr, bwRow, row('Detalle de formas', dr), row('Quitar ruido', br), row('Resolución de análisis', sz),

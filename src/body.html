@@ -8,7 +8,7 @@
     <p class="lede">Suelta tus archivos una sola vez. La página detecta qué son y te ofrece solo lo que sirve para ellos: ver y borrar metadatos, editar SVG, recortar imágenes en formas, quitar fondos, convertir a SVG, herramientas PDF, calidad y comparación, limpieza en lote.</p>
     <p class="privacy">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-      <span>Todo ocurre en este navegador. La página solo puede pedir sus propios archivos (ningún otro sitio de internet), así que tus archivos no salen de tu equipo. Tus archivos nunca se guardan: al cerrar o recargar la pestaña, desaparecen.</span>
+      <span>Todo ocurre en este navegador. La página solo puede pedir sus propios archivos (ningún otro sitio de internet), así que tus archivos no salen de tu equipo. Tus archivos no se guardan por sí solos: al cerrar o recargar la pestaña desaparecen, salvo que tú crees un proyecto (opcional, se guarda solo en este navegador o en un archivo .sinrastro que tú descargas).</span>
     </p>
   </header>
 
@@ -45,14 +45,14 @@
     <button type="button" class="drop" id="drop">
       <span class="drop-ico" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span>
       <span class="drop-title"><span class="d-desk">Suelta tus archivos aquí</span><span class="d-touch">Elige tus archivos</span></span>
-      <span class="drop-sub"><span class="d-desk">o <u>búscalos en tu equipo</u></span><span class="d-touch">Toca para abrir tu galería o carpetas</span></span>
-      <span class="drop-types">No hace falta elegir pestaña: después te muestro solo lo que aplica a lo que subiste. · PDF (también con contraseña) · Word · Excel · PowerPoint · OpenDocument · JPG · PNG · WebP · GIF · Video (MP4, MOV)</span>
+      <span class="drop-sub"><span class="d-desk">o <u>búscalos en tu equipo</u> · o pega con <kbd>Ctrl</kbd>+<kbd>V</kbd></span><span class="d-touch">Toca para abrir tu galería o carpetas</span></span>
+      <span class="drop-types">No hace falta elegir pestaña: después te muestro solo lo que aplica a lo que subiste. · PDF (también con contraseña) · Word · Excel · PowerPoint · OpenDocument · SVG · Markdown · JPG · PNG · WebP · GIF · Video (MP4, MOV)</span>
     </button>
-    <p class="intro-priv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Todo ocurre en tu dispositivo. Tus archivos no se suben a ningún sitio ni se guardan.</p>
+    <p class="intro-priv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Todo ocurre en tu dispositivo. Tus archivos no se suben a ningún sitio y solo se guardan si tú creas un proyecto. <button type="button" class="linkbtn" id="intro-proj">Ver mis proyectos</button> · <button type="button" class="linkbtn" id="intro-keys">Atajos de teclado</button></p>
     <ul class="caps" id="caps" aria-label="Qué puedes hacer"></ul>
     <details class="more-info" id="install-help">
       <summary>Instalar como app (funciona sin internet)</summary>
-      <p>En Chrome o Edge, usa el botón «Instalar app» de arriba o el icono de instalar en la barra de direcciones. En Android: menú ⋮ → «Instalar app». En iPhone o iPad (Safari): Compartir → «Añadir a pantalla de inicio». Instalarla solo guarda la propia página en tu dispositivo para abrirla sin conexión; tus archivos nunca se guardan.</p>
+      <p>En Chrome o Edge, usa el botón «Instalar app» de arriba o el icono de instalar en la barra de direcciones. En Android: menú ⋮ → «Instalar app». En iPhone o iPad (Safari): Compartir → «Añadir a pantalla de inicio». Instalarla solo guarda la propia página en tu dispositivo para abrirla sin conexión; tus archivos no se guardan salvo que tú crees un proyecto.</p>
     </details>
     <details class="more-info">
       <summary>¿Qué suelen guardar tus archivos sin que lo notes?</summary>

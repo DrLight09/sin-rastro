@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compila src/ en un único HTML (dist/visor-metadatos.html).
+"""Compila src/ en un único HTML (docs/index.html + docs/sw.js + manifest e iconos).
 
 Uso:  python3 build.py
 Orden de los scripts: librerías y motores (manifest.json) → core/*.js → modules/*.js → librerías tipo módulo.

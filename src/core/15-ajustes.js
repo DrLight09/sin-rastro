@@ -46,7 +46,7 @@
     const done = t('button', { type: 'button', class: 'btn primary', text: 'Listo', onclick: () => dlg.close() });
     const reset = t('button', { type: 'button', class: 'btn', text: 'Restablecer', onclick: () => { prefs.reset(); dlg.close(); } });
     dlg.append(t('h2', { text: 'Ajustes', style: 'margin:0 0 4px' }),
-      t('p', { class: 'md-info', style: 'margin:0 0 10px', text: 'Solo se recuerdan estas preferencias de pantalla en este navegador. Tus archivos nunca se guardan.' }),
+      t('p', { class: 'md-info', style: 'margin:0 0 10px', text: 'Solo se recuerdan estas preferencias de pantalla en este navegador. Tus archivos solo se guardan si tú creas un proyecto (botón «Proyectos»), y solo en este navegador.' }),
       opt('showInstall', 'Mostrar el botón «Instalar app»', 'Aparece solo si el navegador permite instalarla.'),
       opt('autoOpen', 'Abrir la primera acción al subir un archivo', 'Si está apagado, al subir un archivo eliges tú qué hacer con él.'),
       opt('hideTray', 'Ocultar la lista de archivos mientras edito', 'Deja más espacio para el contenido. También puedes usar el botón «Ocultar archivos» de arriba.'),

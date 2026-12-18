@@ -45,3 +45,22 @@ html,body{max-width:100%;overflow-x:clip}
   .svg-vtools .btn{min-height:36px;padding:0 10px}
   .svg-stage{padding:8px}
 }
+
+/* renombrar en la bandeja */
+.sh-file .ed{border:0;background:transparent;color:var(--muted);cursor:pointer;min-width:30px;min-height:30px;border-radius:6px;font-size:1rem}
+.sh-file .ed:hover{background:var(--tint);color:var(--ink)}
+.sh-file .rn{min-width:0;flex:1;font:inherit;padding:4px 6px;border:1px solid var(--accent);border-radius:6px}
+.sh-file .fr{font-size:.72rem;color:var(--muted);font-style:italic}
+.sh-file input.rn{width:auto;height:auto}
+
+/* proyectos */
+.pj-dlg{max-width:640px;width:calc(100vw - 24px);max-height:92vh;overflow:auto}
+.pj-h{font-size:1rem;margin:14px 0 6px}
+.pj-name{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface,#fff);color:inherit;box-sizing:border-box}
+.pj-files{display:grid;gap:2px;margin:8px 0;max-height:150px;overflow:auto}
+.pj-list{display:grid;gap:8px}
+.pj-row{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:6px}
+.pj-row.on{border-color:var(--accent);background:var(--tint)}
+.pj-row small{color:var(--muted)}
+.pj-ask{margin:8px 0}
+.pj-auto::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-left:6px}

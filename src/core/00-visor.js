@@ -38,12 +38,23 @@ window.Visor = (() => {
         if (!f) continue;
         const key = f.name + '|' + f.size + '|' + f.lastModified;
         let e = entries.find(x => x.key === key);
-        if (!e) { e = { id: ++seq, file: f, kind: kinds.of(f), name: f.name, size: f.size, key }; entries.push(e); added = true; }
+        if (!e) { e = { id: ++seq, file: f, kind: kinds.of(f), name: f.name, size: f.size, key, from: opts.from || null }; entries.push(e); added = true; }
         out.push(e);
       }
       if (!opts.quiet && out.length) { selected.clear(); out.forEach(e => selected.add(e.id)); emit('change'); }
       else if (added) emit('change');
       return out;
+    },
+    /* cambia el nombre de un archivo de la bandeja (el mismo archivo, con otro nombre; las vistas abiertas lo ven al instante) */
+    rename(id, newName) {
+      const e = entries.find(x => x.id === id); if (!e) return false;
+      let n = String(newName || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim(); if (!n) return false;
+      const oe = ext(e.name); if (oe && !/\.[A-Za-z0-9]{1,8}$/.test(n)) n += '.' + oe;
+      if (n === e.name) return true;
+      if (entries.some(x => x !== e && x.name === n)) return false;
+      try { Object.defineProperty(e.file, 'name', { value: n, configurable: true }); }
+      catch (_) { e.file = new File([e.file], n, { type: e.file.type, lastModified: e.file.lastModified }); }
+      e.name = n; e.key = n + '|' + e.size + '|' + e.file.lastModified; emit('rename', e); emit('change'); return true;
     },
     remove(id) { const i = entries.findIndex(e => e.id === id); if (i < 0) return; entries.splice(i, 1); selected.delete(id); emit('change'); },
     clear() { entries.length = 0; selected.clear(); emit('change'); },

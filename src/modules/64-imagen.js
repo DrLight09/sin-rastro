@@ -487,7 +487,7 @@
         const cols = row('Colores', cr), thr = row('Umbral', tr), bwRow = t('div', { class: 'ie-bw' }, t('label', { class: 'svg-check', htmlFor: 'ie-inv' }, inv, ' Invertir (lo claro pasa a negro)'), t('label', { class: 'svg-check', htmlFor: 'ie-bgo' }, bgo, ' Dejar el blanco transparente'));
         thr.hidden = bwRow.hidden = true;
         const bDown = t('button', { type: 'button', class: 'btn primary', text: 'Descargar SVG', onclick: () => { if (svgText) { Visor.save(new Blob([svgText], { type: 'image/svg+xml' }), name + '.svg', { src: file }).then(h => flash('ok', 'SVG descargado' + (h === 'zip' ? ' en .zip con la fecha original' : '') + '.')); } } });
-        const bOpen = t('button', { type: 'button', class: 'btn', text: 'Abrirlo en el editor SVG', onclick: () => { if (!svgText) return; Visor.shell.ingest([new File([svgText], name + '.svg', { type: 'image/svg+xml' })]); } });
+        const bOpen = t('button', { type: 'button', class: 'btn', text: 'Abrirlo en el editor SVG', onclick: () => { if (!svgText) return; Visor.shell.ingest([new File([svgText], name + '.svg', { type: 'image/svg+xml' })], { from: file.name }); } });
         body.replaceChildren(t('div', { class: 'tpanel ie-grid' }, t('div', { class: 'ie-ctl' },
           t('p', { class: 'md-info', text: 'Sigue los contornos de colores de la imagen y los dibuja como figuras vectoriales. Sirve para logos, íconos e ilustraciones; una foto se vuelve una versión «pintada».' }),
           row('Tipo', modeSel), cols, thr, bwRow, row('Detalle de formas', dr), row('Quitar ruido', br), row('Resolución de análisis', sz),

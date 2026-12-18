@@ -9,7 +9,7 @@ body:not(.mode-host) #host{display:none}
 .sh-files{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px;max-height:260px;overflow:auto}
 .sh-file{display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;min-height:44px}
 .sh-file.on{border-color:var(--accent);background:var(--tint)}
-.sh-file input{width:20px;height:20px;flex:none;accent-color:var(--accent)}
+.sh-file input{width:24px;height:24px;margin:0 2px;flex:none;accent-color:var(--accent)}
 .sh-file .nm{flex:1;min-width:0;overflow-wrap:anywhere;font:inherit;text-align:left;background:none;border:0;color:inherit;cursor:pointer;padding:4px 0}
 .sh-file .nm:hover{text-decoration:underline}
 .sh-file .kd{flex:none;font-size:.8125rem;font-weight:600;color:var(--muted);border:1px solid var(--line-strong);border-radius:99px;padding:1px 9px}
@@ -45,3 +45,6 @@ body.is-dragging::after{content:"Suelta para añadir los archivos";position:fixe
 @media(max-width:480px){.sh-back span{display:none}.sh-back{padding:0 8px}}
 .sh-file .op{font-size:.75rem;font-weight:700;color:var(--on-accent);background:var(--accent);border-radius:99px;padding:1px 8px}
 .sh-file.shown:not(.on){border-style:dashed;border-color:var(--accent)}
+
+kbd{font:inherit;font-size:.8em;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--surface)}
+.keys-dlg table{border-collapse:collapse;width:100%}.keys-dlg td{padding:6px 4px;border-bottom:1px solid var(--line)}.keys-dlg td:first-child{white-space:nowrap}

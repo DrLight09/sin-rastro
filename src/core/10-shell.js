@@ -93,16 +93,17 @@
   }
 
   /* un archivo suelto se abre solo; con varios, la persona elige qué hacer */
-  async function ingest(files) {
+  async function ingest(files, opts = {}) {
     files = [...files].filter(Boolean); if (!files.length) return;
-    const es = V.workspace.add(files);
+    const es = V.workspace.add(files, { from: opts.from });
+    if (opts.from) { const al = $('#alert'); if (al) al.replaceChildren(h('p', { class: 'alert ok', role: 'status', text: 'Se añadió «' + es[0].name + '» a tu bandeja (creado desde «' + opts.from + '»). El archivo original no cambió.' })); }
     if (es.length === 1 && V.prefs && V.prefs.get('autoOpen')) {      // por defecto NO se abre nada solo: la persona elige
       const ok = V.actions.forSelection(es).filter(a => a.auto !== false);
       const a = ok.find(isActive) || ok[0];
       if (a && (!open || canLeave())) await run(a, es, { keep: true });
     } else { const s = $('#shell'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' }); }
   }
-  const shell = { ingest, run, goHome, close, pick: (a, es) => run(a, es || V.workspace.selected()) };
+  const shell = { ingest, run, goHome, close, pick: (a, es) => run(a, es || V.workspace.selected()), state: () => open ? { action: open.a.id, ids: open.ids.slice() } : null };
   V.shell = shell;
 
   /* si quitas de la bandeja archivos que están abiertos, la vista se ajusta (o se cierra) */
@@ -124,6 +125,8 @@
   }
 
   /* ---- dibujo ---- */
+  let renaming = null;
+  function startRename(e) { renaming = e.id; render(); const i = $('#sh-files .rn'); if (i) { i.focus(); const d = i.value.lastIndexOf('.'); i.setSelectionRange(0, d > 0 ? d : i.value.length); } }
   function render() {
     const es = V.workspace.entries, sel = V.workspace.selected();
     body.classList.toggle('has-files', es.length > 0);
@@ -135,8 +138,9 @@
       const on = V.workspace.isSelected(e.id), shown = !!open && open.ids.includes(e.id);
       return h('li', { class: 'sh-file' + (on ? ' on' : '') + (shown ? ' shown' : '') },
         h('input', { type: 'checkbox', checked: on, 'aria-label': 'Marcar ' + e.name, onchange: () => V.workspace.toggle(e.id) }),
-        h('button', { type: 'button', class: 'nm', title: on ? 'Desmarcar' : 'Marcar', text: e.name, onclick: () => V.workspace.toggle(e.id) }),
-        h('span', { class: 'meta' }, h('span', { class: 'kd', text: V.kinds.label(e.kind) }), h('span', { class: 'sz', text: size(e.size) }), shown ? h('span', { class: 'op', text: 'abierto' }) : null),
+        renaming === e.id ? renameBox(e) : h('button', { type: 'button', class: 'nm', title: (on ? 'Desmarcar' : 'Marcar') + ' · doble clic para cambiar el nombre', text: e.name, onclick: () => V.workspace.toggle(e.id), ondblclick: () => startRename(e) }),
+        h('span', { class: 'meta' }, h('span', { class: 'kd', text: V.kinds.label(e.kind) }), h('span', { class: 'sz', text: size(e.size) }), shown ? h('span', { class: 'op', text: 'abierto' }) : null, e.from ? h('span', { class: 'fr', title: 'Archivo creado a partir de «' + e.from + '»', text: 'creado desde ' + e.from }) : null),
+        h('button', { type: 'button', class: 'ed', 'aria-label': 'Cambiar el nombre de ' + e.name, title: 'Cambiar el nombre', onclick: () => startRename(e) }, '✎'),
         h('button', { type: 'button', class: 'x', 'aria-label': 'Quitar ' + e.name + ' de la lista', title: 'Quitar de la lista', onclick: () => removeEntry(e) }, '✕'));
     }));
     const apps = sel.length ? V.actions.forSelection(sel) : [];
@@ -146,6 +150,12 @@
     $('#sh-actions').replaceChildren(...apps.map(a => h('button', { type: 'button', class: 'sh-act', 'data-id': a.id, 'aria-pressed': String(isOpen(a, sel)), onclick: () => run(a, V.workspace.selected()) },
       icon(a.id), h('div', { class: 'tx' }, h('b', { text: a.label }), a.desc ? h('small', { text: a.desc }) : null), h('i', { class: 'go', 'aria-hidden': 'true' }))));
     const ss = $('#sh-sum'); if (ss) ss.textContent = open ? plural(open.ids.length, 'archivo abierto', 'archivos abiertos') + ' · ' + plural(sel.length, 'marcado', 'marcados') : sel.length ? sel[0].name + (sel.length > 1 ? ' y ' + (sel.length - 1) + ' más' : '') : '';
+  }
+  function renameBox(e) {
+    let done = false;
+    const finish = ok => { if (done) return; done = true; const v = i.value; renaming = null; if (ok && v.trim() && v.trim() !== e.name) { if (!V.workspace.rename(e.id, v)) { const al = $('#alert'); if (al) al.replaceChildren(h('p', { class: 'alert warn', text: 'No pude usar ese nombre (está vacío o ya hay otro archivo con él).' })); } } render(); };
+    const i = h('input', { type: 'text', class: 'rn', value: e.name, 'aria-label': 'Nuevo nombre', onkeydown: ev => { if (ev.key === 'Enter') { ev.preventDefault(); finish(true); } else if (ev.key === 'Escape') { ev.preventDefault(); finish(false); } }, onblur: () => finish(true) });
+    return i;
   }
   /* una tarjeta se resalta solo si es la vista abierta y con los mismos archivos que están marcados */
   const isOpen = (a, sel) => !!open && open.a.id === a.id && isActive(a) && sel.length === open.ids.length && sel.every(e => open.ids.includes(e.id));

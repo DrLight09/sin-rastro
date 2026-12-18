@@ -15,6 +15,16 @@ self.addEventListener('fetch', e => {
   if (url.pathname.includes('/ffmpeg/')) {           // motor de conversión: caché primero; se guarda al usarlo por primera vez
     e.respondWith(caches.open(MOTOR).then(async c => { const hit = await c.match(req); if (hit) return hit; const r = await fetch(req); if (r.ok) c.put(req, r.clone()); return r; })); return;
   }
-  if (req.mode === 'navigate') { e.respondWith(caches.match('index.html').then(r => r || fetch(req))); return; }
+  if (req.mode === 'navigate') {       // red primero (así una versión nueva se ve al recargar, no una carga después); sin red o muy lenta → copia guardada
+    e.respondWith((async () => {
+      const copia = () => caches.match('index.html');
+      try {
+        const r = await Promise.race([fetch(req), new Promise((_, no) => setTimeout(no, 3500))]);
+        if (r && r.ok) return r;
+      } catch (_) { /* sin red */ }
+      return (await copia()) || fetch(req);
+    })());
+    return;
+  }
   e.respondWith(caches.match(req).then(hit => hit || fetch(req)));              // app shell: caché primero
 });

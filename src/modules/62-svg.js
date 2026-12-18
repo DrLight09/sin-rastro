@@ -298,7 +298,8 @@
   }
 
   /* ---------- acción ---------- */
-  let live = null;
+  let live = null;                                                       // el editor abierto ahora
+  Visor.on('rename', () => { if (live && live.refresh) live.refresh(); });
   Visor.actions.register({
     id: 'svg', order: 16,
     label: 'Ver y editar SVG', desc: 'Míralo, edita su código, sus elementos y sus metadatos.',
@@ -310,6 +311,7 @@
     async render(host, files) {
       let docs = files.map(f => ({ f, text: null, orig: null, enc: '', gz: false, handle: null, hist: [], doc: null, err: null, pt: null, sel: [], collapsed: null, url: null, urlText: null, blobs: [] }));
       let tab = 'view', cur = null, note = '';
+      if (window.__svg && window.__svg.next) { if (window.__svg.next.tab) tab = window.__svg.next.tab; window.__svg.next = null; }       // al reabrir un proyecto vuelve a la pestaña donde estabas
       const view = { zoom: 'fit', bg: 'checker', x: 0, y: 0, grid: true };
       const dirty = files => document.body.contains(bar) && docs.some(d => d.text != null && d.text !== d.orig && (!files || files.includes(d.f)));
       if (!window.__svgUnload) { window.__svgUnload = true; addEventListener('beforeunload', e => { if (window.__svgDirty && window.__svgDirty()) { e.preventDefault(); e.returnValue = ''; } }); }
@@ -325,8 +327,9 @@
       const bPng = t('button', { type: 'button', class: 'btn', text: 'Descargar PNG', onclick: () => pngDialog() });
       const bCopy = t('button', { type: 'button', class: 'btn', text: 'Copiar código', onclick: () => copy() });
       const bUndo = t('button', { type: 'button', class: 'btn', text: 'Deshacer', onclick: () => undo() });
+      const bRedo = t('button', { type: 'button', class: 'btn', text: 'Rehacer', title: 'Rehacer (Ctrl+Y)', onclick: () => redo() });
       const bReset = t('button', { type: 'button', class: 'btn', text: 'Restaurar original', onclick: () => restore() });
-      bar.append(tog, t('div', { class: 'btns md-acts' }, bSave, bPng, bCopy, bUndo, bReset));
+      bar.append(tog, t('div', { class: 'btns md-acts' }, bSave, bPng, bCopy, bUndo, bRedo, bReset));
       const info = t('p', { class: 'md-info' }), msg = t('div', { 'aria-live': 'polite' }), body = t('div', { class: 'svg-body' });
       host.append(bar, info, msg, body);
 
@@ -335,7 +338,7 @@
       const ctx = {
         t, kb, NS, parse, ser, intrinsic, inlineClone, readSvg,
         get cur() { return cur; }, get docs() { return docs; }, get body() { return body; },
-        parsed: () => parsed(), setText: (x, o) => setText(x, o), status: m => status(m), undo: () => undo(), flash: (k, x) => flash(k, x), redraw: () => redraw(),
+        parsed: () => parsed(), setText: (x, o) => setText(x, o), status: m => status(m), undo: () => undo(), redo: () => redo(), flash: (k, x) => flash(k, x), redraw: () => redraw(),
         viewer: o => viewer(o), errorBox: pp => errorBox(pp),
         format(doc, pretty, orig) {                                         // pretty: true = con sangrías · false = minificado · null = tal cual lo serializa el navegador
           if (pretty === null) return ser(doc, orig);
@@ -356,7 +359,7 @@
       }
       function setText(txt, opts = {}) {                                  // único punto por donde cambia el SVG
         if (txt === cur.text) return;
-        if (!opts.noHist) { cur.hist.push(cur.text); if (cur.hist.length > 60) cur.hist.shift(); }
+        if (!opts.noHist) { cur.hist.push(cur.text); if (cur.hist.length > 60) cur.hist.shift(); if (!opts.redoing) cur.fut = []; }
         cur.text = txt;
         if (opts.doc) { cur.doc = opts.doc; cur.err = null; cur.pt = txt; }
         status();
@@ -364,13 +367,14 @@
       function status(m) {
         if (!cur) return;
         const ch = cur.text !== cur.orig, p = parsed(), it = p.doc ? intrinsic(p.doc.documentElement) : null;
-        bUndo.disabled = !cur.hist.length; bReset.disabled = !ch;
+        bUndo.disabled = !cur.hist.length; bRedo.disabled = !(cur.fut && cur.fut.length); bReset.disabled = !ch;
         info.textContent = m || (cur.f.name + ' · ' + kb(new Blob([cur.text]).size) + (it ? ' · ' + Math.round(it.w * 100) / 100 + ' × ' + Math.round(it.h * 100) / 100 + ' px' + (it.guessed ? ' (tamaño supuesto: el SVG no lo declara)' : '') : '') +
           ' · ' + (cur.err ? 'tiene un error de sintaxis' : ch ? 'cambios sin guardar' : 'codificación ' + cur.enc + (cur.enc !== 'UTF-8' ? ' (se guardará en UTF-8)' : '') + (cur.gz ? ' · comprimido (.svgz)' : '')));
         info.classList.toggle('md-dirty', ch && !m);
       }
       function flash(kind, text) { msg.replaceChildren(text ? t('p', { class: 'alert ' + kind, text }) : ''); }
-      function undo() { if (!cur.hist.length) return; const prev = cur.hist.pop(); setText(prev, { noHist: true }); flash('ok', 'Cambio deshecho.'); redraw(); }
+      function redo() { if (!cur.fut || !cur.fut.length) return; const nx = cur.fut.pop(); cur.hist.push(cur.text); setText(nx, { noHist: true }); flash('ok', 'Cambio rehecho.'); redraw(); }
+      function undo() { if (!cur.hist.length) return; const prev = cur.hist.pop(); (cur.fut = cur.fut || []).push(cur.text); setText(prev, { noHist: true }); flash('ok', 'Cambio deshecho.'); redraw(); }
       function restore() { if (cur.text === cur.orig || !confirm('¿Volver al SVG como estaba al abrirlo o guardarlo por última vez?')) return; cur.hist.push(cur.text); cur.text = cur.orig; flash('ok', 'SVG restaurado.'); status(); redraw(); }
 
       /* ----- guardar, copiar, PNG ----- */
@@ -452,7 +456,10 @@
 
       /* ----- visor con zoom y fondo (lo usan Vista, Código y Elementos) ----- */
       /* barra de la imagen de referencia (la imagen se guarda por archivo abierto, solo en memoria) */
-      function refControls(redo) {
+      const REF_DEF = { opacity: .45, over: true, on: true, fit: 'contain', scale: 1, dx: 0, dy: 0 };
+      const refSave = R => { if (R) cur.refPrefs = { opacity: R.opacity, over: R.over, on: R.on, fit: R.fit, scale: R.scale, dx: R.dx, dy: R.dy }; };
+      function refControls(redo0) {
+        const redo = () => { refSave(cur.ref); redo0(); };
         const R = cur.ref, file = t('input', { type: 'file', accept: 'image/*,.svg', hidden: true, 'aria-label': 'Imagen de referencia' });
         const wrap = t('details', { class: 'svg-refbar' }, t('summary', { text: R ? 'Imagen de referencia: ' + R.name : 'Imagen de referencia (para calcar o comparar)' }));
         const body2 = t('div', { class: 'svg-refbody' });
@@ -462,7 +469,7 @@
           try { await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('no pude abrir esa imagen')); im.src = url; }); }
           catch (e) { URL.revokeObjectURL(url); flash('err', e.message); return; }
           if (cur.ref) URL.revokeObjectURL(cur.ref.url);
-          cur.ref = { url, name: f.name, ar: (im.naturalWidth && im.naturalHeight) ? im.naturalWidth / im.naturalHeight : 1, opacity: .45, over: true, on: true, fit: 'contain', scale: 1, dx: 0, dy: 0 };
+          cur.ref = { url, name: f.name, ar: (im.naturalWidth && im.naturalHeight) ? im.naturalWidth / im.naturalHeight : 1, ...REF_DEF, ...(cur.refPrefs || {}) };      // conserva los ajustes de la referencia anterior (estirar, opacidad, tamaño, posición)
           redraw();
         };
         file.addEventListener('change', () => { load(file.files[0]); file.value = ''; });
@@ -474,7 +481,7 @@
           const fit = t('select', { 'aria-label': 'Ajuste' }, [['contain', 'Mantener proporción'], ['stretch', 'Estirar al tamaño del SVG']].map(([k, l]) => new Option(l, k))); fit.value = R.fit; fit.onchange = () => { R.fit = fit.value; redo(); };
           body2.append(rg('Opacidad', 'opacity', 0, 1, .01, v => Math.round(v * 100) + ' %'), ck('Mostrar la imagen', 'on', 'rf-on'), ck('Dibujarla encima del SVG (si no, queda debajo)', 'over', 'rf-over'), t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Ajuste' }), fit),
             rg('Tamaño', 'scale', .2, 3, .01, v => Math.round(v * 100) + ' %'), rg('Mover →', 'dx', -1, 1, .005, v => Math.round(v * 100) + ' %'), rg('Mover ↓', 'dy', -1, 1, .005, v => Math.round(v * 100) + ' %'),
-            t('div', { class: 'btns' }, add, file, t('button', { type: 'button', class: 'btn', text: 'Centrar', onclick: () => { R.scale = 1; R.dx = R.dy = 0; redraw(); } }), t('button', { type: 'button', class: 'btn', text: 'Quitar referencia', onclick: () => { URL.revokeObjectURL(R.url); cur.ref = null; redraw(); } })));
+            t('div', { class: 'btns' }, add, file, t('button', { type: 'button', class: 'btn', text: 'Centrar', onclick: () => { R.scale = 1; R.dx = R.dy = 0; refSave(R); redraw(); } }), t('button', { type: 'button', class: 'btn', text: 'Quitar referencia', onclick: () => { URL.revokeObjectURL(R.url); cur.ref = null; redraw(); } })));
           wrap.open = !!cur.refOpen;
         }
         wrap.addEventListener('toggle', () => { cur.refOpen = wrap.open; });
@@ -933,15 +940,19 @@
         if (pick) { pick.replaceChildren(...docs.map((d, i) => new Option(d.f.name, i))); pick.hidden = docs.length < 2; }
         if (!docs.includes(cur)) show(docs[0]); else if (pick) pick.value = String(docs.indexOf(cur));
       }
-      live = { dirty, update };
+      live = { dirty, update, host, docs: () => docs, tab: () => tab, refresh: () => { if (pick) { const v = pick.value; pick.replaceChildren(...docs.map((d, i) => new Option(d.f.name, i))); pick.value = v; } status(); } };
       window.__svgSave = () => host.contains(bar) && save();
-      if (!window.__svgKeys) { window.__svgKeys = true; addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.classList.contains('mode-host') && document.querySelector('#host-body .svg-bar')) { e.preventDefault(); window.__svgSave(); } }); }
+      window.__svgUndo = redoIt => host.contains(bar) && (redoIt ? redo() : undo());
+      if (!window.__svgKeys) { window.__svgKeys = true; addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.classList.contains('mode-host') && document.querySelector('#host-body .svg-bar')) { e.preventDefault(); window.__svgSave(); } else if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[zy]$/i.test(e.key) && document.body.classList.contains('mode-host') && window.__svgUndo) { const tg = e.target; if (tg && /^(TEXTAREA|INPUT|SELECT)$/.test(tg.tagName)) return; e.preventDefault(); (e.key.toLowerCase() === 'y' || e.shiftKey) ? window.__svgUndo(true) : window.__svgUndo(false); } }); }
       await show(docs[0]);
     },
   });
 
   /* ---------- limpieza en lote: el motor de lote llama a esto para los SVG ---------- */
   window.__svg = {
+    /* ediciones sin guardar de los SVG abiertos: [{ file, text }] (para los proyectos) */
+    edited() { if (!live || !document.body.contains(live.host)) return []; return live.docs().filter(d => d.text != null && d.text !== d.orig && !d.gz && !d.err).map(d => ({ file: d.f, text: d.text })); },
+    state() { return live && document.body.contains(live.host) ? { tab: live.tab() } : null; },
     is: f => /^svgz?$/.test(Visor.ext(f.name)) || f.type === 'image/svg+xml',
     async clean(file) {
       const r = await readSvg(file), p = parse(r.text);

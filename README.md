@@ -18,7 +18,7 @@ Archivos privados, sin conexión. Mira y borra los metadatos ocultos de tus arch
 
 ## Ajustes
 
-El botón ⚙ de arriba permite ocultar «Instalar app», decidir si al subir un archivo se abre sola la primera acción (apagado por defecto) y ocultar la lista de archivos mientras editas (también con el botón «Ocultar archivos»). Solo se recuerdan estas preferencias de pantalla en tu navegador; tus archivos nunca se guardan.
+El botón ⚙ de arriba permite ocultar «Instalar app», decidir si al subir un archivo se abre sola la primera acción (apagado por defecto) y ocultar la lista de archivos mientras editas (también con el botón «Ocultar archivos»). Solo se recuerdan estas preferencias de pantalla en tu navegador; tus archivos solo se guardan si tú creas un proyecto (ver más abajo).
 
 ## Privacidad
 
@@ -32,7 +32,7 @@ Funciona sin conexión una vez instalada.
 - **Android:** menú ⋮ → «Instalar app».
 - **iPhone o iPad (Safari):** Compartir → «Añadir a pantalla de inicio».
 
-Instalarla solo guarda la propia página en tu dispositivo; tus archivos nunca se guardan.
+Instalarla solo guarda la propia página en tu dispositivo; tus archivos solo se guardan si tú creas un proyecto (ver más abajo).
 
 ## Licencias de terceros
 
@@ -59,3 +59,20 @@ Ver [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 - **Código**: botón «Ajuste de línea» (se recuerda).
 
 - **Nodos → Pantalla completa**: el dibujo ocupa toda la pantalla con una barra mínima (cambiar de trazado, borrar/insertar nodo, deshacer, enteros, opacidad de la referencia, salir). Esc también sale.
+
+
+## Proyectos, renombrar y «creado desde»
+
+- **Proyectos** (botón «Proyectos» arriba): guarda tu bandeja (archivos, ediciones sin guardar de SVG, acción abierta y pestaña) para continuar después. Se guarda en el navegador (IndexedDB, nada se sube) y puedes descargarlo como archivo `.sinrastro` e importarlo (o soltarlo en la página) en otro equipo. Opción de autoguardado del proyecto actual.
+- **Renombrar**: ✎ o doble clic en el nombre de la bandeja.
+- **«Creado desde …»**: cuando una herramienta añade un archivo nuevo (p. ej. variante invertida, imagen→SVG), la bandeja lo indica y avisa; el original no cambia.
+- Límites: el navegador puede borrar datos del sitio; el historial de deshacer y ediciones sin aplicar del editor de imagen no se guardan; los archivos ≥100 MB no vienen marcados.
+
+- Al cerrar o recargar con ediciones de SVG o un proyecto sin guardar, el navegador avisa. La app instalada busca primero la versión nueva en la red (si no hay red, abre la copia guardada).
+
+## Entrada y atajos
+
+- **Pegar** (Ctrl+V): capturas o archivos copiados se añaden a la bandeja.
+- **Abrir con…** (app instalada en Chrome/Edge de escritorio): PDF, SVG, JPG, PNG, WebP, Markdown y `.sinrastro` se pueden abrir desde el explorador; no funciona en iPhone/Safari.
+- **Deshacer / Rehacer** en el editor SVG (botones, Ctrl+Z / Ctrl+Y fuera del cuadro de código).
+- **`?`** abre la lista de atajos. Los ajustes de la imagen de referencia se recuerdan por archivo mientras está abierto.
