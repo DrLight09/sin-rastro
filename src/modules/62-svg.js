@@ -520,9 +520,13 @@
         const zb = (txt, ti, fn) => t('button', { type: 'button', class: 'btn', text: txt, title: ti, 'aria-label': ti, onclick: fn });
         /* zoom hacia un punto (cx, cy = posición del puntero); sin punto, hacia el centro del dibujo */
         const zoomBy = (f, cx, cy) => {
-          const s0 = scale(), s1 = Math.min(32, Math.max(0.05, s0 * f)), k = s1 / s0, ir = inner.getBoundingClientRect(), mx = ir.left + ir.width / 2 - view.x, my = ir.top + ir.height / 2 - view.y;
-          if (cx != null) { view.x = (cx - mx) - ((cx - mx) - view.x) * k; view.y = (cy - my) - ((cy - my) - view.y) * k; }
+          if (!node) return;
+          const sr = stage.getBoundingClientRect(); if (cx == null) { cx = sr.left + sr.width / 2; cy = sr.top + sr.height / 2; }
+          const s0 = scale(), s1 = Math.min(32, Math.max(0.05, s0 * f)), r0 = node.getBoundingClientRect();
+          const fx = r0.width ? (cx - r0.left) / r0.width : .5, fy = r0.height ? (cy - r0.top) / r0.height : .5;     // qué punto del dibujo está bajo el cursor
           view.zoom = s1; layout();
+          const r1 = node.getBoundingClientRect();                                                                    // medir, no suponer: así el punto sigue bajo el cursor
+          view.x += cx - (r1.left + fx * r1.width); view.y += cy - (r1.top + fy * r1.height); layout();
         };
         const bg = t('select', { 'aria-label': 'Fondo', onchange: () => { view.bg = bg.value; stage.className = 'svg-stage bg-' + view.bg; } },
           [['checker', 'Fondo: cuadros'], ['light', 'Fondo: claro'], ['dark', 'Fondo: oscuro'], ['mid', 'Fondo: gris']].map(([v, l]) => new Option(l, v)));
