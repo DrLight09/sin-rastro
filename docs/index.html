@@ -6396,9 +6396,28 @@ async function loadPDF(bytes, name) {
     catch (e2) { throw new Error('Contraseña incorrecta o tipo de cifrado no admitido en «' + name + '».'); }
   }
 }
+/* SVG → bitmap: createImageBitmap no decodifica SVG en Chrome («The source image could not be decoded»), así que se dibuja con <img> */
+async function svgBitmap(f) {
+  let txt = await f.text(), w = 0, h = 0;
+  try {
+    const r = new DOMParser().parseFromString(txt, 'image/svg+xml').documentElement, vb = (r.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    const num = a => { const m = /^\s*([\d.]+)\s*(px)?\s*$/.exec(r.getAttribute(a) || ''); return m ? +m[1] : 0; };
+    w = num('width'); h = num('height');
+    if ((!w || !h) && vb.length === 4 && vb[2] > 0 && vb[3] > 0) { const ar = vb[2] / vb[3]; if (w) h = w / ar; else if (h) w = h * ar; else { w = Math.max(vb[2], 1); h = w / ar; if (w < 512) { w = 1024; h = w / ar; } } }
+    if (r.localName === 'svg' && !r.getAttribute('xmlns')) txt = txt.replace(/<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+  } catch (_) { /* se usa el tamaño por defecto */ }
+  w = Math.round(w || 1024); h = Math.round(h || 1024);
+  const k = Math.min(1, 4096 / Math.max(w, h)); w = Math.max(1, Math.round(w * k)); h = Math.max(1, Math.round(h * k));
+  const url = URL.createObjectURL(new Blob([txt], { type: 'image/svg+xml' })), im = new Image();
+  try { await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('No pude dibujar «' + f.name + '»: el SVG tiene algo que el navegador no puede mostrar.')); im.src = url; }); }
+  finally { URL.revokeObjectURL(url); }
+  const c = el('canvas', { width: w, height: h }); c.getContext('2d').drawImage(im, 0, 0, w, h); return c;
+}
 async function toPng(f) {
-  const bm = await createImageBitmap(f), c = el('canvas', { width: bm.width, height: bm.height });
-  c.getContext('2d').drawImage(bm, 0, 0);
+  const isSvg = f.type === 'image/svg+xml' || /\.svg$/i.test(f.name);
+  let c;
+  if (isSvg) c = await svgBitmap(f);
+  else { let bm; try { bm = await createImageBitmap(f); } catch (e) { throw new Error('Este navegador no puede abrir «' + f.name + '».'); } c = el('canvas', { width: bm.width, height: bm.height }); c.getContext('2d').drawImage(bm, 0, 0); }
   return new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/png'))).arrayBuffer());
 }
 function parseRange(s, n) {
