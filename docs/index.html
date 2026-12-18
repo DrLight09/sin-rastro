@@ -584,7 +584,7 @@ body.has-files:not(.is-working) .sh-act small{font-size:.8125rem;line-height:1.3
 .svg-code{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
 .svg-codecol,.svg-prevcol{min-width:0}
 .svg-ctools{border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0}
-.svg-ed{display:grid;grid-template-columns:auto 1fr;height:62vh;border:1px solid var(--line);border-radius:0 0 6px 6px;overflow:hidden;background:var(--surface)}
+.svg-ed{display:grid;grid-template-columns:auto minmax(0,1fr);height:62vh;border:1px solid var(--line);border-radius:0 0 6px 6px;overflow:hidden;background:var(--surface)}
 .svg-gut{margin:0;padding:12px 8px 12px 10px;overflow:hidden;text-align:right;color:var(--muted);font:.8125rem/20px var(--font-mono);user-select:none;border-right:1px solid var(--line);background:var(--tint)}
 .svg-ta{width:100%;height:100%;box-sizing:border-box;border:0;resize:none;padding:12px;background:transparent;color:var(--ink);font:.8125rem/20px var(--font-mono);tab-size:2;white-space:pre;overflow:auto}
 .svg-ta:focus{outline:none;box-shadow:inset 0 0 0 2px var(--accent)}
@@ -695,6 +695,36 @@ body.has-files:not(.is-working) .sh-act small{font-size:.8125rem;line-height:1.3
 .svg-vcard{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
 .svg-vchecks{display:grid;gap:4px;margin:8px 0}
 @media(max-width:860px){.svg-nodes{grid-template-columns:1fr}}
+
+/* recuadro de tamaño fijo: el zoom no lo agranda ni lo encoge */
+.svg-viewer .svg-stage{height:clamp(320px,68vh,720px);max-height:none;display:flex;align-items:center}
+.svg-viewer .svg-inner{flex:0 0 auto}
+.svg-prevcol .svg-viewer .svg-stage{height:clamp(300px,50vh,520px);max-height:none}
+@media(max-width:860px){.svg-viewer .svg-stage{height:clamp(260px,52vh,480px)}}
+
+/* imagen de referencia */
+.svg-ref{position:absolute;pointer-events:none;max-width:none;user-select:none}
+.svg-holder{position:relative}
+.svg-refbar{border:1px solid var(--line);border-radius:8px;margin:0 0 8px;padding:0 10px}
+.svg-refbar>summary{cursor:pointer;padding:7px 0;font-size:.9rem}
+.svg-refbody{padding-bottom:8px}
+
+/* ajuste de línea en el código */
+.svg-ta.lnwrap{white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:hidden}
+.svg-gut.lnwrap div{white-space:pre}
+.svg-mirror{position:absolute;left:-99999px;top:0;height:auto;visibility:hidden;pointer-events:none;box-sizing:content-box;padding:12px;margin:0;border:0}
+
+/* comparar */
+.svg-cmpitem{border-top:1px solid var(--line);padding:10px 0}
+.svg-cmpitem h4{margin:0 0 6px}
+.svg-cmpgrid{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start}
+.svg-cmpcv{display:block;width:256px;max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+.svg-cmpmodes{flex-wrap:wrap;gap:4px;margin-top:6px}
+@media(max-width:600px){.svg-cmpgrid{grid-template-columns:1fr}}
+.svg-ta{min-width:0}
+.svg-refbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:2px 14px;align-items:end}
+.svg-refbody .btns,.svg-refbody>p{grid-column:1/-1}
+.svg-refbody .ie-row{margin:0}
 /* Convertir a MP4 */
 .vc-status{margin:0 0 10px;color:var(--muted)}
 .vc-status.alert{color:inherit}
@@ -9237,11 +9267,52 @@ Visor.actions.register({
       }
 
       /* ----- visor con zoom y fondo (lo usan Vista, Código y Elementos) ----- */
+      /* barra de la imagen de referencia (la imagen se guarda por archivo abierto, solo en memoria) */
+      function refControls(redo) {
+        const R = cur.ref, file = t('input', { type: 'file', accept: 'image/*,.svg', hidden: true, 'aria-label': 'Imagen de referencia' });
+        const wrap = t('details', { class: 'svg-refbar' }, t('summary', { text: R ? 'Imagen de referencia: ' + R.name : 'Imagen de referencia (para calcar o comparar)' }));
+        const body2 = t('div', { class: 'svg-refbody' });
+        const load = async f => {
+          if (!f) return;
+          const url = URL.createObjectURL(f), im = new Image();
+          try { await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('no pude abrir esa imagen')); im.src = url; }); }
+          catch (e) { URL.revokeObjectURL(url); flash('err', e.message); return; }
+          if (cur.ref) URL.revokeObjectURL(cur.ref.url);
+          cur.ref = { url, name: f.name, ar: (im.naturalWidth && im.naturalHeight) ? im.naturalWidth / im.naturalHeight : 1, opacity: .45, over: true, on: true, fit: 'contain', scale: 1, dx: 0, dy: 0 };
+          redraw();
+        };
+        file.addEventListener('change', () => { load(file.files[0]); file.value = ''; });
+        const add = t('button', { type: 'button', class: 'btn', text: R ? 'Cambiar imagen' : 'Agregar imagen', onclick: () => file.click() });
+        if (!R) { body2.append(t('p', { class: 'md-info', text: 'Sube una foto, un boceto u otro SVG y se dibuja encima del SVG con la opacidad que elijas, para ajustar los nodos mirándola. No se guarda en el archivo.' }), t('div', { class: 'btns' }, add, file)); }
+        else {
+          const rg = (lbl, key, min, max, step, fmt) => { const out = t('output', { text: fmt(R[key]) }), i = t('input', { type: 'range', min, max, step, value: R[key], 'aria-label': lbl }); i.addEventListener('input', () => { R[key] = +i.value; out.textContent = fmt(R[key]); redo(); }); return t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: lbl }), t('span', { class: 'ie-inl' }, i, out)); };
+          const ck = (lbl, key, id) => { const i = t('input', { type: 'checkbox', id, checked: R[key], onchange: () => { R[key] = i.checked; redo(); } }); return t('label', { class: 'svg-check', htmlFor: id }, i, ' ' + lbl); };
+          const fit = t('select', { 'aria-label': 'Ajuste' }, [['contain', 'Mantener proporción'], ['stretch', 'Estirar al tamaño del SVG']].map(([k, l]) => new Option(l, k))); fit.value = R.fit; fit.onchange = () => { R.fit = fit.value; redo(); };
+          body2.append(rg('Opacidad', 'opacity', 0, 1, .01, v => Math.round(v * 100) + ' %'), ck('Mostrar la imagen', 'on', 'rf-on'), ck('Dibujarla encima del SVG (si no, queda debajo)', 'over', 'rf-over'), t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Ajuste' }), fit),
+            rg('Tamaño', 'scale', .2, 3, .01, v => Math.round(v * 100) + ' %'), rg('Mover →', 'dx', -1, 1, .005, v => Math.round(v * 100) + ' %'), rg('Mover ↓', 'dy', -1, 1, .005, v => Math.round(v * 100) + ' %'),
+            t('div', { class: 'btns' }, add, file, t('button', { type: 'button', class: 'btn', text: 'Centrar', onclick: () => { R.scale = 1; R.dx = R.dy = 0; redraw(); } }), t('button', { type: 'button', class: 'btn', text: 'Quitar referencia', onclick: () => { URL.revokeObjectURL(R.url); cur.ref = null; redraw(); } })));
+          wrap.open = !!cur.refOpen;
+        }
+        wrap.addEventListener('toggle', () => { cur.refOpen = wrap.open; });
+        wrap.append(body2); return wrap;
+      }
       function viewer(opts = {}) {
         const holder = t('div', { class: 'svg-holder' }), inner = t('div', { class: 'svg-inner' }, holder), stage = t('div', { class: 'svg-stage bg-' + view.bg }, inner);
         const label = t('span', { class: 'svg-zl', 'aria-live': 'polite' });
         let node = null, intr = null;
+        const refEl = t('img', { class: 'svg-ref', hidden: true, alt: '', draggable: false }); inner.append(refEl);
         const gridEl = t('div', { class: 'svg-grid', hidden: true, 'aria-hidden': 'true' }); inner.append(gridEl);
+        /* imagen de referencia: se coloca sobre (o bajo) el dibujo, con opacidad, para ajustar nodos mirándola */
+        const refUpdate = () => {
+          const R = opts.ref && cur && cur.ref; if (!R || !node) { refEl.hidden = true; return; }
+          if (refEl.getAttribute('src') !== R.url) refEl.src = R.url;
+          const nr = node.getBoundingClientRect(), b = inner.getBoundingClientRect(); let w = nr.width, h = nr.height;
+          if (R.fit === 'contain') { const ar = R.ar || 1; w = nr.width; h = w / ar; if (h > nr.height) { h = nr.height; w = h * ar; } }
+          w *= R.scale; h *= R.scale;
+          const cx = nr.left - b.left + nr.width / 2 + R.dx * nr.width, cy = nr.top - b.top + nr.height / 2 + R.dy * nr.height;
+          refEl.style.cssText = 'left:' + (cx - w / 2) + 'px;top:' + (cy - h / 2) + 'px;width:' + w + 'px;height:' + h + 'px;opacity:' + R.opacity + ';z-index:' + (R.over ? 2 : 0);
+          holder.style.zIndex = R.over ? '' : '1'; refEl.hidden = !R.on;
+        };
         /* cuadrícula de 1×1 unidades del dibujo: aparece sola cuando el zoom pasa de 400 % */
         const gridUpdate = () => {
           gridEl.hidden = true; if (!node || !view.grid || !cur) return;
@@ -9254,13 +9325,13 @@ Visor.actions.register({
         };
         const scale = () => {
           if (view.zoom !== 'fit') return view.zoom;
-          const aw = Math.max(80, (stage.clientWidth || 560) - 32), ah = Math.max(200, Math.min(innerHeight * 0.7, opts.maxH || 9999));
+          const aw = Math.max(80, (stage.clientWidth || 560) - 32), ah = Math.max(120, (stage.clientHeight || 480) - 32);
           return Math.max(0.01, Math.min(aw / intr.w, ah / intr.h, 16));
         };
         const layout = () => {
           if (!node) return;
           const s = scale(); node.style.width = intr.w * s + 'px'; node.style.height = intr.h * s + 'px';
-          label.textContent = Math.round(s * 100) + ' %'; inner.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px)'; gridUpdate(); if (opts.onLayout) opts.onLayout();
+          label.textContent = Math.round(s * 100) + ' %'; inner.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px)'; refUpdate(); gridUpdate(); if (opts.onLayout) opts.onLayout();
         };
         const zb = (txt, ti, fn) => t('button', { type: 'button', class: 'btn', text: txt, title: ti, 'aria-label': ti, onclick: fn });
         /* zoom hacia un punto (cx, cy = posición del puntero); sin punto, hacia el centro del dibujo */
@@ -9274,7 +9345,8 @@ Visor.actions.register({
         bg.value = view.bg;
         const tools = t('div', { class: 'svg-vtools' }, zb('−', 'Alejar', () => zoomBy(1 / 1.25)), zb('Ajustar', 'Ajustar al espacio y centrar', () => { view.zoom = 'fit'; view.x = view.y = 0; layout(); }),
           zb('100 %', 'Tamaño real', () => { view.zoom = 1; layout(); }), zb('+', 'Acercar', () => zoomBy(1.25)), label, bg, (() => { const gi = t('input', { type: 'checkbox', checked: view.grid, onchange: () => { view.grid = gi.checked; layout(); } }); return t('label', { class: 'svg-gridck', title: 'Cuadrícula de 1×1 unidades (se ve al pasar de 400 %)' }, gi, ' Cuadrícula'); })(), t('span', { class: 'svg-hint', text: 'Arrastra para mover · rueda para acercar' }));
-        if (typeof ResizeObserver === 'function') { let w = 0; new ResizeObserver(() => { if (stage.clientWidth !== w) { w = stage.clientWidth; if (view.zoom === 'fit') layout(); } }).observe(stage); }
+        const refBar = opts.ref ? refControls(layout) : null;
+        if (typeof ResizeObserver === 'function') { let w = 0, h = 0; new ResizeObserver(() => { if (stage.clientWidth !== w || stage.clientHeight !== h) { w = stage.clientWidth; h = stage.clientHeight; layout(); } }).observe(stage); }   // al mostrar/ocultar la bandeja el recuadro cambia de ancho: se recoloca todo (cuadrícula y selección)
         /* la manito: arrastrar con el botón izquierdo (o un dedo) mueve el dibujo; dos dedos acercan. Un toque sin arrastrar sigue siendo un clic. */
         const ptrs = new Map(); let drag = null, pinch = null, suppress = false;
         stage.addEventListener('pointerdown', e => {
@@ -9301,7 +9373,7 @@ Visor.actions.register({
         stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
         stage.addEventListener('click', e => { if (suppress) { e.stopPropagation(); e.preventDefault(); } }, true);
         stage.addEventListener('wheel', e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX, e.clientY); }, { passive: false });
-        return { el: t('div', { class: 'svg-viewer' }, tools, stage), stage, inner, holder, layout, set(n, i) { node = n; intr = i; holder.replaceChildren(n); layout(); }, get scale() { return scale(); } };
+        return { el: t('div', { class: 'svg-viewer' }, tools, refBar, stage), stage, inner, holder, layout, set(n, i) { node = n; intr = i; holder.replaceChildren(n); layout(); }, get scale() { return scale(); } };
       }
       function errorBox(p) {
         const e = p.err;
@@ -9314,7 +9386,7 @@ Visor.actions.register({
       /* ----- pestaña Vista ----- */
       function drawView() {
         const p = parsed(); if (p.err) { body.replaceChildren(errorBox(p)); return; }
-        const v = viewer(), it = intrinsic(p.doc.documentElement);
+        const v = viewer({ ref: true }), it = intrinsic(p.doc.documentElement);
         const img = t('img', { alt: (rootKid(p.doc.documentElement, 'title') || {}).textContent || cur.f.name, draggable: false, src: imgUrl() });
         v.set(img, it); body.replaceChildren(t('div', { class: 'tpanel svg-panel' }, v.el, summary(p.doc, it)));
       }
@@ -9332,7 +9404,12 @@ Visor.actions.register({
       let codeCl = null, tags = null, hlEl = null, band = null, hoverIdx = -1;
       /* resaltado en los dos sentidos: el código ↔ el dibujo */
       const LH = 20, PADT = 12;
-      const lineAtY = y => Math.floor((y - ta.getBoundingClientRect().top - PADT + ta.scrollTop) / LH) + 1;
+      let tops = null;                                                    // con ajuste de línea: altura acumulada de cada línea del código (null = todas miden lo mismo)
+      const topOf = line => PADT + (tops ? (tops[line - 1] != null ? tops[line - 1] : tops[tops.length - 1]) : (line - 1) * LH);
+      const lineAtY = y => {
+        const yy = y - ta.getBoundingClientRect().top - PADT + ta.scrollTop; if (!tops) return Math.floor(yy / LH) + 1;
+        let lo = 0, hi = tops.length - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (tops[m] <= yy) lo = m; else hi = m - 1; } return lo + 1;
+      };
       const tagAtLine = line => { if (!tags) return -1; let best = -1; for (let i = 0; i < tags.length; i++) { if (tags[i].line > line) break; if (line <= tags[i].end) best = i; } return best; };
       function hlPlace() {
         if (!hlEl) return; hlEl.hidden = true;
@@ -9342,13 +9419,13 @@ Visor.actions.register({
       }
       function bandPlace(idx) {
         if (!band) return; if (idx < 0 || !tags || !tags[idx]) { band.hidden = true; return; }
-        const tg = tags[idx]; band.style.top = (PADT + (tg.line - 1) * LH - ta.scrollTop) + 'px'; band.style.height = ((tg.end - tg.line + 1) * LH) + 'px'; band.hidden = false;
+        const tg = tags[idx]; band.style.top = (topOf(tg.line) - ta.scrollTop) + 'px'; band.style.height = (topOf(tg.end + 1) - topOf(tg.line)) + 'px'; band.hidden = false;
       }
       function setHover(idx, fromCanvas) { hoverIdx = idx; hlPlace(); bandPlace(fromCanvas ? idx : -1); }
       function jump(line, col) {
         if (!ta || !line) return;
         const lines = ta.value.split('\n'); let pos = 0; for (let i = 0; i < Math.min(line - 1, lines.length); i++) pos += lines[i].length + 1;
-        ta.focus(); ta.setSelectionRange(pos, pos + (lines[line - 1] || '').length); ta.scrollTop = Math.max(0, (line - 4) * 20);
+        ta.focus(); ta.setSelectionRange(pos, pos + (lines[line - 1] || '').length); ta.scrollTop = Math.max(0, topOf(line) - PADT - 3 * LH);
       }
       function drawCode() {
         ta = t('textarea', { class: 'svg-ta', spellcheck: false, wrap: 'off', autocapitalize: 'off', autocomplete: 'off' }); ta.setAttribute('aria-label', 'Código del SVG');
@@ -9357,8 +9434,22 @@ Visor.actions.register({
         codePrev = viewer({ maxH: 520, onLayout: hlPlace }); codeCl = null; tags = null; hoverIdx = -1;
         hlEl = t('div', { class: 'svg-sel', hidden: true }); codePrev.inner.append(hlEl); band = t('div', { class: 'svg-linehl', hidden: true });
         ta.value = shorten(cur.text);
-        let lines = 0;
-        const nums = () => { const n = ta.value.split('\n').length; if (n !== lines) { lines = n; gut.textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n'); } };
+        let lines = 0, wrapOn = false; try { wrapOn = localStorage.getItem('sinrastro.svgwrap') === '1'; } catch (_) { /* sin almacenamiento */ }
+        const mirror = t('div', { class: 'svg-ta svg-mirror lnwrap', 'aria-hidden': 'true' });
+        /* ajuste de línea: se mide cuánto ocupa cada línea para que los números de la izquierda sigan alineados */
+        const measure = () => {
+          if (!wrapOn) { tops = null; return; }
+          const ls = ta.value.split('\n'); mirror.style.width = Math.max(40, ta.clientWidth - 24) + 'px'; mirror.replaceChildren(...ls.map(l => t('div', { text: l || ' ' })));
+          tops = [0]; let y = 0; for (const d of mirror.children) { y += d.getBoundingClientRect().height; tops.push(y); }
+          gut.replaceChildren(...ls.map((_, i) => t('div', { text: String(i + 1), style: 'height:' + (tops[i + 1] - tops[i]) + 'px' }))); mirror.replaceChildren();
+        };
+        const nums = () => {
+          const n = ta.value.split('\n').length;
+          if (wrapOn) { lines = -1; measure(); return; }
+          if (n !== lines) { lines = n; gut.textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n'); }
+        };
+        const applyWrap = () => { ta.wrap = wrapOn ? 'soft' : 'off'; ta.classList.toggle('lnwrap', wrapOn); gut.classList.toggle('lnwrap', wrapOn); lines = -1; nums(); gut.scrollTop = ta.scrollTop; };
+        if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (wrapOn && document.body.contains(ta)) measure(); }).observe(ta);
         ta.addEventListener('scroll', () => { gut.scrollTop = ta.scrollTop; if (band && !band.hidden) bandPlace(hoverIdx); });
         const caretIdx = () => tagAtLine(ta.value.slice(0, ta.selectionStart).split('\n').length);
         ta.addEventListener('mousemove', e => { const i = tagAtLine(lineAtY(e.clientY)); if (i !== hoverIdx) setHover(i, false); });
@@ -9387,11 +9478,12 @@ Visor.actions.register({
         const bar2 = t('div', { class: 'md-tools svg-ctools' },
           t('button', { type: 'button', text: 'Embellecer', title: 'Ordenar con sangrías', onclick: () => fmt(true) }),
           t('button', { type: 'button', text: 'Minificar', title: 'Quitar sangrías y espacios sobrantes', onclick: () => fmt(false) }),
+          (() => { const b2 = t('button', { type: 'button', text: 'Ajuste de línea', title: 'Partir las líneas largas para no tener que desplazar a la derecha', 'aria-pressed': String(wrapOn), onclick: () => { wrapOn = !wrapOn; b2.setAttribute('aria-pressed', String(wrapOn)); try { localStorage.setItem('sinrastro.svgwrap', wrapOn ? '1' : '0'); } catch (_) { /* da igual */ } applyWrap(); } }); return b2; })(),
           t('button', { type: 'button', text: 'Ir a línea…', onclick: () => { const n = parseInt(prompt('Número de línea:') || '', 10); if (n > 0) jump(n); } }));
-        const ed = t('div', { class: 'svg-ed' }, gut, ta, band);
+        const ed = t('div', { class: 'svg-ed' }, gut, ta, band, mirror);
         const note2 = t('p', { class: 'md-info svg-codenote', hidden: !cur.blobs.length, text: 'Las imágenes incrustadas se muestran abreviadas (⟦…⟧) para que editar sea fluido. Al guardar o copiar se restauran completas; si borras una marca, esa imagen se pierde.' });
         body.replaceChildren(t('div', { class: 'tpanel svg-code' }, t('div', { class: 'svg-codecol' }, bar2, ed, errLine, note2), t('div', { class: 'svg-prevcol' }, t('div', { class: 'md-prevlbl', text: 'Vista previa' }), codePrev.el)));
-        nums(); codeCheck(true);
+        applyWrap(); codeCheck(true);
       }
       function ins(txt) {
         const s = ta.selectionStart, e = ta.selectionEnd;
@@ -9434,7 +9526,7 @@ Visor.actions.register({
         let sel = nodeAt(root, cur.sel);
         if (!cur.collapsed) { cur.collapsed = new Set(); const total = root.querySelectorAll('*').length; if (total > 300) (function f(n, d) { if (d >= 2 && hasEl(n)) cur.collapsed.add(pathOf(root, n).join('.')); for (const c of n.children) f(c, d + 1); })(root, 0); }
         let clone = null;
-        const v = viewer({ onLayout: place }); const ov = t('div', { class: 'svg-sel', hidden: true }); v.inner.append(ov);
+        const v = viewer({ onLayout: place, ref: true }); const ov = t('div', { class: 'svg-sel', hidden: true }); v.inner.append(ov);
         const treeBox = t('div', { class: 'svg-tree', role: 'tree', 'aria-label': 'Elementos del SVG' }), insp = t('div', { class: 'svg-insp' });
         function paint() {
           clone = inlineClone(doc); v.set(clone.host, intrinsic(root));
@@ -9713,7 +9805,7 @@ Visor.actions.register({
     const load = el => { sel = el; segs = null; selSeg = -1; readErr = ''; if (!el) return; try { segs = readSegs(el); } catch (e) { readErr = e.message; } };
     load(shapes()[Math.min(cur.nsel || 0, shapes().length - 1)]);
 
-    const v = c.viewer({ onLayout: place });
+    const v = c.viewer({ onLayout: place, ref: true });
     const ovl = document.createElementNS(SVGNS, 'svg'); ovl.setAttribute('class', 'svg-nodes-ovl'); v.inner.append(ovl);
     const picker = t('select', { 'aria-label': 'Trazado a editar', class: 'svg-npick' }), insp = t('div', { class: 'svg-ninsp' }), cleanBox = t('div', { class: 'svg-nclean' }), jagBox = t('div');
     const hint = t('p', { class: 'md-info', text: 'Toca un trazado para elegirlo. Arrastra sus nodos para moverlos; doble clic (o Supr) borra el nodo; «Insertar» agrega uno a mitad del tramo siguiente.' });
@@ -10032,6 +10124,129 @@ Visor.actions.register({
     return report;
   }
 
+
+  /* ---------- comparar con una referencia / igualar tamaño ---------- */
+  function matchTo(c, refText, candText) {
+    const R = c.parse(refText), C = c.parse(candText); if (R.err || C.err) throw new Error('Uno de los SVG tiene un error de sintaxis.');
+    const mr = measure(c, R.doc), mc = measure(c, C.doc), rw = mr.b.x2 - mr.b.x, rh = mr.b.y2 - mr.b.y, cw = mc.b.x2 - mc.b.x, ch = mc.b.y2 - mc.b.y;
+    if (!(rw > 0 && rh > 0 && cw > 0 && ch > 0)) throw new Error('No pude medir el dibujo.');
+    const s = Math.min(rw / cw, rh / ch), tx = (mr.b.x + mr.b.x2) / 2 - (mc.b.x + mc.b.x2) / 2 * s, ty = (mr.b.y + mr.b.y2) / 2 - (mc.b.y + mc.b.y2) / 2 * s, root = mc.root, vb = mr.vb;
+    if (mc.bg) mc.bg.remove();
+    mc.wrap.setAttribute('transform', 'translate(' + f4(tx) + ' ' + f4(ty) + ')' + (Math.abs(s - 1) > 1e-6 ? ' scale(' + f4(s) + ')' : ''));
+    root.setAttribute('viewBox', vb.map(f4).join(' '));
+    for (const a of ['width', 'height']) { const v = mr.root.getAttribute(a); if (v != null) root.setAttribute(a, v); else root.removeAttribute(a); }
+    if (mc.bg) {
+      const rect = C.doc.createElementNS(SVGNS, 'rect'); rect.setAttribute('x', f4(vb[0])); rect.setAttribute('y', f4(vb[1])); rect.setAttribute('width', f4(vb[2])); rect.setAttribute('height', f4(vb[3]));
+      for (const a of ['fill', 'fill-opacity', 'opacity', 'class', 'style']) if (mc.bg.hasAttribute(a)) rect.setAttribute(a, mc.bg.getAttribute(a));
+      root.insertBefore(rect, mc.wrap);
+    }
+    return c.format(C.doc, true, candText);
+  }
+  const SIDE = 256;
+  async function renderTo(c, text) {
+    const r = c.parse(text); if (r.err) throw new Error('error de sintaxis');
+    const root = r.doc.documentElement, it = c.intrinsic(root);
+    if (!root.hasAttribute('viewBox')) root.setAttribute('viewBox', '0 0 ' + it.w + ' ' + it.h);
+    root.setAttribute('width', SIDE); root.setAttribute('height', SIDE);
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(r.doc)], { type: 'image/svg+xml' }));
+    try {
+      const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('no se pudo dibujar')); i.src = url; });
+      const cv = document.createElement('canvas'); cv.width = cv.height = SIDE; const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, SIDE, SIDE); x.drawImage(im, 0, 0, SIDE, SIDE); return cv;
+    } finally { URL.revokeObjectURL(url); }
+  }
+  /* bordes = donde cambia el color: dos paletas distintas de la misma forma tienen los mismos bordes */
+  function edgeMap(cv) {
+    const d = cv.getContext('2d').getImageData(0, 0, SIDE, SIDE).data, E = new Uint8Array(SIDE * SIDE), df = (a, b) => Math.max(Math.abs(d[a] - d[b]), Math.abs(d[a + 1] - d[b + 1]), Math.abs(d[a + 2] - d[b + 2]));
+    for (let y = 0; y < SIDE - 1; y++) for (let x = 0; x < SIDE - 1; x++) { const i = (y * SIDE + x) * 4; if (df(i, i + 4) > 28 || df(i, i + SIDE * 4) > 28) E[y * SIDE + x] = 1; }
+    return E;
+  }
+  const dilate = E => { const o = new Uint8Array(E.length); for (let y = 1; y < SIDE - 1; y++) for (let x = 1; x < SIDE - 1; x++) { const i = y * SIDE + x; if (E[i] || E[i - 1] || E[i + 1] || E[i - SIDE] || E[i + SIDE] || E[i - SIDE - 1] || E[i - SIDE + 1] || E[i + SIDE - 1] || E[i + SIDE + 1]) o[i] = 1; } return o; };
+  function compareMaps(A, B) {
+    const dA = dilate(A), dB = dilate(B); let a = 0, b = 0, ma = 0, mb = 0;
+    for (let i = 0; i < A.length; i++) { if (A[i]) { a++; if (dB[i]) ma++; } if (B[i]) { b++; if (dA[i]) mb++; } }
+    return a + b === 0 ? 1 : (ma + mb) / (a + b);
+  }
+  function keyOf(el) {
+    const g = G(), n = el.localName, at = k => el.getAttribute(k) || '';
+    try {
+      if (n === 'path') return 'p:' + g.stringify(g.parsePath(at('d')), { prec: 2 });
+      if (n === 'polygon' || n === 'polyline') return n + ':' + g.segsToPoints(g.pointsToSegs(g.parsePoints(at('points')), false), 2);
+    } catch (_) { return n + ':?' + at('d'); }
+    return n + ':' + ['x', 'y', 'width', 'height', 'cx', 'cy', 'r', 'rx', 'ry', 'x1', 'y1', 'x2', 'y2'].map(k => (+at(k) || 0)).join(',');
+  }
+  function structure(c, refDoc, candDoc) {
+    const q = d => [...d.documentElement.querySelectorAll('path,polygon,polyline,rect,circle,ellipse,line')].filter(e => !e.closest('defs,clipPath,mask,symbol,pattern,marker')).map(keyOf);
+    const A = q(refDoc), B = q(candDoc), sameN = A.length === B.length, sortedEq = sameN && [...A].sort().join('\n') === [...B].sort().join('\n'), byIdx = sameN ? A.filter((k, i) => k === B[i]).length : 0;
+    const pa = new Set(colorsOf(refDoc).map(x => x[0])), pb = new Set(colorsOf(candDoc).map(x => x[0]));
+    return { nA: A.length, nB: B.length, sameN, exact: sameN && byIdx === A.length, sameSet: sortedEq, byIdx, palDiff: pa.size !== pb.size || [...pa].some(k => !pb.has(k)), vbA: (refDoc.documentElement.getAttribute('viewBox') || '').trim(), vbB: (candDoc.documentElement.getAttribute('viewBox') || '').trim() };
+  }
+
+  function compareCard(c, say) {
+    const t = c.t, docs = c.docs, cur = c.cur, pool = docs.map(d => ({ name: d.f.name, doc: d }));
+    const refSel = t('select', { 'aria-label': 'SVG de referencia' }), list = t('div', { class: 'svg-vchecks' }), res = t('div', { class: 'svg-cmpres' });
+    const fileA = t('input', { type: 'file', accept: '.svg,.svgz,image/svg+xml', hidden: true }), fileB = t('input', { type: 'file', accept: '.svg,.svgz,image/svg+xml', multiple: true, hidden: true });
+    const checked = new Set(); let refIdx = Math.max(0, docs.indexOf(cur));
+    const textOf = async it => { if (it.doc) { if (it.doc.text == null) { const r = await c.readSvg(it.doc.f); it.doc.text = it.doc.orig = r.text; it.doc.enc = r.enc; it.doc.gz = r.gz; } return it.doc.text; } return it.text; };
+    function fill() {
+      refSel.replaceChildren(...pool.map((it, i) => new Option(it.name + (it.doc ? '' : ' (subido)'), i))); refSel.value = String(refIdx);
+      list.replaceChildren(...pool.map((it, i) => { if (i === refIdx) return null; const k = t('input', { type: 'checkbox', checked: checked.has(it), onchange: () => { k.checked ? checked.add(it) : checked.delete(it); } }); return t('label', { class: 'svg-check' }, k, ' ' + it.name + (it.doc ? '' : ' (subido)')); }).filter(Boolean));
+      if (pool.length < 2) list.append(t('p', { class: 'md-info', text: 'Sube o abre al menos un SVG más para comparar.' }));
+    }
+    refSel.onchange = () => { refIdx = +refSel.value; checked.delete(pool[refIdx]); fill(); };
+    const addFiles = async (files, asRef) => {
+      for (const f of files) { try { const r = await c.readSvg(f); const it = { name: f.name, text: r.text, file: f }; pool.push(it); if (asRef) { refIdx = pool.length - 1; } else checked.add(it); } catch (e) { say('err', 'No pude leer «' + f.name + '»: ' + (e.message || e)); } }
+      fill();
+    };
+    fileA.onchange = () => { addFiles([...fileA.files], true); fileA.value = ''; }; fileB.onchange = () => { addFiles([...fileB.files], false); fileB.value = ''; };
+    docs.forEach(d => { if (d !== docs[refIdx]) checked.add(pool.find(p => p.doc === d)); });
+    fill();
+
+    async function compare() {
+      const ref = pool[refIdx], cands = pool.filter((it, i) => i !== refIdx && checked.has(it)); if (!cands.length) { res.replaceChildren(t('p', { class: 'alert warn', text: 'Marca al menos un SVG para comparar con la referencia.' })); return; }
+      res.replaceChildren(t('p', { class: 'md-info', text: 'Comparando…' }));
+      try {
+        const rText = await textOf(ref), R = c.parse(rText); if (R.err) throw new Error('la referencia tiene un error de sintaxis');
+        const rCv = await renderTo(c, rText), rE = edgeMap(rCv), blocks = [];
+        for (const it of cands) {
+          const cText = await textOf(it), C = c.parse(cText);
+          if (C.err) { blocks.push(t('div', { class: 'svg-cmpitem' }, t('h4', { text: it.name }), t('p', { class: 'alert err', text: 'Tiene un error de sintaxis; corrígelo en «Código».' }))); continue; }
+          const cCv = await renderTo(c, cText), cE = edgeMap(cCv), score = compareMaps(rE, cE), st = structure(c, R.doc, C.doc), pc = Math.round(score * 100);
+          const sameBox = st.vbA === st.vbB;
+          let kind, head;
+          if ((st.exact || st.sameSet) && score >= .9) { kind = 'ok'; head = (st.palDiff ? 'Misma forma, otra paleta de colores' : 'Misma forma y mismos colores') + (st.exact ? ' (las ' + st.nA + ' rutas son idénticas)' : ' (mismas rutas en otro orden)') + (sameBox ? '' : ' · distinto tamaño de lienzo'); }
+          else if (score >= .97) { kind = 'ok'; head = 'Se ve igual en forma' + (st.palDiff ? ', con otra paleta' : '') + ' (los trazados no son idénticos, pero coinciden al verlos)'; }
+          else if (score >= .85) { kind = 'warn'; head = 'Muy parecida, con pequeñas diferencias de forma'; }
+          else { kind = 'err'; head = 'No son la misma forma'; }
+          const lines = ['Coincidencia visual de bordes: ' + pc + ' %', 'Capas: referencia ' + st.nA + ' · este ' + st.nB + (st.sameN ? (st.exact ? ' · rutas idénticas capa por capa' : ' · ' + st.byIdx + ' de ' + st.nA + ' capas con la misma ruta') : ' · distinta cantidad'), 'Lienzo (viewBox): ' + (sameBox ? 'igual (' + (st.vbA || 'sin viewBox') + ')' : 'referencia «' + (st.vbA || '—') + '» · este «' + (st.vbB || '—') + '»')];
+          const cv = document.createElement('canvas'); cv.width = cv.height = SIDE; cv.className = 'svg-cmpcv';
+          const draw = mode => {
+            const x = cv.getContext('2d'); x.clearRect(0, 0, SIDE, SIDE);
+            if (mode === 'ref') x.drawImage(rCv, 0, 0); else if (mode === 'cand') x.drawImage(cCv, 0, 0);
+            else if (mode === 'over') { x.drawImage(rCv, 0, 0); x.globalAlpha = .5; x.drawImage(cCv, 0, 0); x.globalAlpha = 1; }
+            else { const im = x.createImageData(SIDE, SIDE), dA = dilate(rE), dB = dilate(cE); for (let i = 0; i < rE.length; i++) { let col = [255, 255, 255]; const a = rE[i], b = cE[i]; if (a && b) col = [90, 90, 90]; else if (a && !dB[i]) col = [225, 40, 40]; else if (b && !dA[i]) col = [30, 90, 230]; else if (a || b) col = [160, 160, 160]; im.data.set([col[0], col[1], col[2], 255], i * 4); } x.putImageData(im, 0, 0); }
+          };
+          const modes = [['over', 'Superpuestas'], ['diff', 'Diferencias'], ['ref', 'Referencia'], ['cand', 'Este']], mb = t('div', { class: 'btns svg-cmpmodes' });
+          modes.forEach(([k, l]) => { const b = t('button', { type: 'button', class: 'btn', text: l, 'aria-pressed': String(k === 'over'), onclick: () => { mb.querySelectorAll('.btn').forEach(x => x.setAttribute('aria-pressed', String(x === b))); draw(k); } }); mb.append(b); });
+          draw('over');
+          const acts = t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn', text: 'Igualar tamaño a la referencia', onclick: async () => {
+            try { const nt = matchTo(c, rText, cText); if (it.doc) { c.applyTo(it.doc, nt); if (it.doc === c.cur) c.redraw(); } else it.text = nt; say('ok', '«' + it.name + '» ahora usa el lienzo y la escala de la referencia.'); compare(); } catch (e) { say('err', e.message || String(e)); }
+          } }));
+          if (!it.doc) acts.append(t('button', { type: 'button', class: 'btn', text: 'Descargar', onclick: () => { const a = t('a', { href: URL.createObjectURL(new Blob([it.text], { type: 'image/svg+xml' })), download: it.name.replace(/\.svgz$/i, '.svg') }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } }), t('button', { type: 'button', class: 'btn', text: 'Añadir a mi bandeja', onclick: () => { Visor.shell.ingest([new File([it.text], it.name.replace(/\.svgz$/i, '.svg'), { type: 'image/svg+xml' })]); say('ok', '«' + it.name + '» quedó en tu bandeja; márcalo para abrirlo.'); } }));
+          blocks.push(t('div', { class: 'svg-cmpitem' }, t('h4', { text: it.name }), t('p', { class: 'alert ' + kind, text: head }), t('div', { class: 'svg-cmpgrid' }, t('div', {}, cv, mb, t('p', { class: 'md-info', text: 'Rojo = solo en la referencia · azul = solo en este · gris = coinciden.' })), t('ul', { class: 'svg-optlog' }, lines.map(x => t('li', { text: x })))), acts));
+        }
+        res.replaceChildren(...blocks);
+      } catch (e) { res.replaceChildren(t('p', { class: 'alert err', text: e.message || String(e) })); }
+    }
+    const all = t('button', { type: 'button', class: 'btn', text: 'Igualar el tamaño de todos los marcados', onclick: async () => {
+      const ref = pool[refIdx], cands = pool.filter((it, i) => i !== refIdx && checked.has(it)); let n = 0;
+      try { const rText = await textOf(ref); for (const it of cands) { const nt = matchTo(c, rText, await textOf(it)); if (it.doc) c.applyTo(it.doc, nt); else it.text = nt; n++; } c.redraw && 0; say('ok', n + ' SVG con el lienzo y la escala de «' + ref.name + '». Puedes deshacerlo en cada uno.'); compare(); } catch (e) { say('err', e.message || String(e)); }
+    } });
+    return t('section', { class: 'svg-vcard' }, t('h3', { text: 'Comparar con una referencia y acomodar el tamaño' }),
+      t('p', { class: 'md-info', text: 'Sube un SVG de referencia y otros para comparar. Se superponen y se marcan las diferencias de forma sin importar los colores: sirve para saber si dos SVG son «iguales» y solo cambia la paleta. Luego puedes igualar su lienzo y su escala.' }),
+      t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Referencia' }), refSel), t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn', text: 'Subir referencia…', onclick: () => fileA.click() }), t('button', { type: 'button', class: 'btn', text: 'Subir SVG a comparar…', onclick: () => fileB.click() }), fileA, fileB),
+      list, t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn primary', text: 'Comparar', onclick: compare }), all), res);
+  }
+
   function drawVar(c) {
     const t = c.t, cur = c.cur, p = c.parsed();
     if (p.err) { c.body.replaceChildren(c.errorBox(p)); return; }
@@ -10075,7 +10290,7 @@ Visor.actions.register({
         } })));
     } else syncCard = card('Igualar geometría con un maestro', 'Abre dos o más SVG a la vez (márcalos en la bandeja y elige «Ver y editar SVG») para copiar la geometría de uno a los demás.');
 
-    c.body.replaceChildren(t('div', { class: 'tpanel svg-var' }, fit, cc, inv, syncCard, out));
+    c.body.replaceChildren(t('div', { class: 'tpanel svg-var' }, compareCard(c, say), fit, cc, inv, syncCard, out));
   }
 
   window.__svgTabs = { nodes: drawNodes, opt: drawOpt, var: drawVar };

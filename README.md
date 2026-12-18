@@ -51,3 +51,9 @@ Ver [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 - **Variantes**: encajar en 180/400, `currentColor`, variante invertida e igualar geometría con un maestro.
 - Código ↔ dibujo se resaltan al pasar el cursor; al descargar/copiar se asegura el `xmlns` y se quitan clases `sc-…`.
 - Archivos: `src/modules/61-svg-geo.js` (geometría), `63-svg-tabs.js` (pestañas).
+
+## Referencia, comparar y ajuste de línea (SVG)
+
+- **Imagen de referencia** (Vista, Elementos, Nodos): sube una foto, boceto u otro SVG; se dibuja sobre o bajo el SVG con opacidad, tamaño y posición ajustables. Solo vive en memoria.
+- **Variantes → Comparar con una referencia**: superpone SVG y marca diferencias de forma ignorando los colores (sirve para saber si solo cambia la paleta); permite igualar lienzo y escala a la referencia.
+- **Código**: botón «Ajuste de línea» (se recuerda).

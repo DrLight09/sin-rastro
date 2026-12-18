@@ -23,7 +23,7 @@
 .svg-code{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
 .svg-codecol,.svg-prevcol{min-width:0}
 .svg-ctools{border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0}
-.svg-ed{display:grid;grid-template-columns:auto 1fr;height:62vh;border:1px solid var(--line);border-radius:0 0 6px 6px;overflow:hidden;background:var(--surface)}
+.svg-ed{display:grid;grid-template-columns:auto minmax(0,1fr);height:62vh;border:1px solid var(--line);border-radius:0 0 6px 6px;overflow:hidden;background:var(--surface)}
 .svg-gut{margin:0;padding:12px 8px 12px 10px;overflow:hidden;text-align:right;color:var(--muted);font:.8125rem/20px var(--font-mono);user-select:none;border-right:1px solid var(--line);background:var(--tint)}
 .svg-ta{width:100%;height:100%;box-sizing:border-box;border:0;resize:none;padding:12px;background:transparent;color:var(--ink);font:.8125rem/20px var(--font-mono);tab-size:2;white-space:pre;overflow:auto}
 .svg-ta:focus{outline:none;box-shadow:inset 0 0 0 2px var(--accent)}
@@ -134,3 +134,33 @@
 .svg-vcard{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
 .svg-vchecks{display:grid;gap:4px;margin:8px 0}
 @media(max-width:860px){.svg-nodes{grid-template-columns:1fr}}
+
+/* recuadro de tamaño fijo: el zoom no lo agranda ni lo encoge */
+.svg-viewer .svg-stage{height:clamp(320px,68vh,720px);max-height:none;display:flex;align-items:center}
+.svg-viewer .svg-inner{flex:0 0 auto}
+.svg-prevcol .svg-viewer .svg-stage{height:clamp(300px,50vh,520px);max-height:none}
+@media(max-width:860px){.svg-viewer .svg-stage{height:clamp(260px,52vh,480px)}}
+
+/* imagen de referencia */
+.svg-ref{position:absolute;pointer-events:none;max-width:none;user-select:none}
+.svg-holder{position:relative}
+.svg-refbar{border:1px solid var(--line);border-radius:8px;margin:0 0 8px;padding:0 10px}
+.svg-refbar>summary{cursor:pointer;padding:7px 0;font-size:.9rem}
+.svg-refbody{padding-bottom:8px}
+
+/* ajuste de línea en el código */
+.svg-ta.lnwrap{white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:hidden}
+.svg-gut.lnwrap div{white-space:pre}
+.svg-mirror{position:absolute;left:-99999px;top:0;height:auto;visibility:hidden;pointer-events:none;box-sizing:content-box;padding:12px;margin:0;border:0}
+
+/* comparar */
+.svg-cmpitem{border-top:1px solid var(--line);padding:10px 0}
+.svg-cmpitem h4{margin:0 0 6px}
+.svg-cmpgrid{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start}
+.svg-cmpcv{display:block;width:256px;max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+.svg-cmpmodes{flex-wrap:wrap;gap:4px;margin-top:6px}
+@media(max-width:600px){.svg-cmpgrid{grid-template-columns:1fr}}
+.svg-ta{min-width:0}
+.svg-refbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:2px 14px;align-items:end}
+.svg-refbody .btns,.svg-refbody>p{grid-column:1/-1}
+.svg-refbody .ie-row{margin:0}

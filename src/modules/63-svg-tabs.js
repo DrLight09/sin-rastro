@@ -36,7 +36,7 @@
     const load = el => { sel = el; segs = null; selSeg = -1; readErr = ''; if (!el) return; try { segs = readSegs(el); } catch (e) { readErr = e.message; } };
     load(shapes()[Math.min(cur.nsel || 0, shapes().length - 1)]);
 
-    const v = c.viewer({ onLayout: place });
+    const v = c.viewer({ onLayout: place, ref: true });
     const ovl = document.createElementNS(SVGNS, 'svg'); ovl.setAttribute('class', 'svg-nodes-ovl'); v.inner.append(ovl);
     const picker = t('select', { 'aria-label': 'Trazado a editar', class: 'svg-npick' }), insp = t('div', { class: 'svg-ninsp' }), cleanBox = t('div', { class: 'svg-nclean' }), jagBox = t('div');
     const hint = t('p', { class: 'md-info', text: 'Toca un trazado para elegirlo. Arrastra sus nodos para moverlos; doble clic (o Supr) borra el nodo; «Insertar» agrega uno a mitad del tramo siguiente.' });
@@ -355,6 +355,129 @@
     return report;
   }
 
+
+  /* ---------- comparar con una referencia / igualar tamaño ---------- */
+  function matchTo(c, refText, candText) {
+    const R = c.parse(refText), C = c.parse(candText); if (R.err || C.err) throw new Error('Uno de los SVG tiene un error de sintaxis.');
+    const mr = measure(c, R.doc), mc = measure(c, C.doc), rw = mr.b.x2 - mr.b.x, rh = mr.b.y2 - mr.b.y, cw = mc.b.x2 - mc.b.x, ch = mc.b.y2 - mc.b.y;
+    if (!(rw > 0 && rh > 0 && cw > 0 && ch > 0)) throw new Error('No pude medir el dibujo.');
+    const s = Math.min(rw / cw, rh / ch), tx = (mr.b.x + mr.b.x2) / 2 - (mc.b.x + mc.b.x2) / 2 * s, ty = (mr.b.y + mr.b.y2) / 2 - (mc.b.y + mc.b.y2) / 2 * s, root = mc.root, vb = mr.vb;
+    if (mc.bg) mc.bg.remove();
+    mc.wrap.setAttribute('transform', 'translate(' + f4(tx) + ' ' + f4(ty) + ')' + (Math.abs(s - 1) > 1e-6 ? ' scale(' + f4(s) + ')' : ''));
+    root.setAttribute('viewBox', vb.map(f4).join(' '));
+    for (const a of ['width', 'height']) { const v = mr.root.getAttribute(a); if (v != null) root.setAttribute(a, v); else root.removeAttribute(a); }
+    if (mc.bg) {
+      const rect = C.doc.createElementNS(SVGNS, 'rect'); rect.setAttribute('x', f4(vb[0])); rect.setAttribute('y', f4(vb[1])); rect.setAttribute('width', f4(vb[2])); rect.setAttribute('height', f4(vb[3]));
+      for (const a of ['fill', 'fill-opacity', 'opacity', 'class', 'style']) if (mc.bg.hasAttribute(a)) rect.setAttribute(a, mc.bg.getAttribute(a));
+      root.insertBefore(rect, mc.wrap);
+    }
+    return c.format(C.doc, true, candText);
+  }
+  const SIDE = 256;
+  async function renderTo(c, text) {
+    const r = c.parse(text); if (r.err) throw new Error('error de sintaxis');
+    const root = r.doc.documentElement, it = c.intrinsic(root);
+    if (!root.hasAttribute('viewBox')) root.setAttribute('viewBox', '0 0 ' + it.w + ' ' + it.h);
+    root.setAttribute('width', SIDE); root.setAttribute('height', SIDE);
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(r.doc)], { type: 'image/svg+xml' }));
+    try {
+      const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('no se pudo dibujar')); i.src = url; });
+      const cv = document.createElement('canvas'); cv.width = cv.height = SIDE; const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, SIDE, SIDE); x.drawImage(im, 0, 0, SIDE, SIDE); return cv;
+    } finally { URL.revokeObjectURL(url); }
+  }
+  /* bordes = donde cambia el color: dos paletas distintas de la misma forma tienen los mismos bordes */
+  function edgeMap(cv) {
+    const d = cv.getContext('2d').getImageData(0, 0, SIDE, SIDE).data, E = new Uint8Array(SIDE * SIDE), df = (a, b) => Math.max(Math.abs(d[a] - d[b]), Math.abs(d[a + 1] - d[b + 1]), Math.abs(d[a + 2] - d[b + 2]));
+    for (let y = 0; y < SIDE - 1; y++) for (let x = 0; x < SIDE - 1; x++) { const i = (y * SIDE + x) * 4; if (df(i, i + 4) > 28 || df(i, i + SIDE * 4) > 28) E[y * SIDE + x] = 1; }
+    return E;
+  }
+  const dilate = E => { const o = new Uint8Array(E.length); for (let y = 1; y < SIDE - 1; y++) for (let x = 1; x < SIDE - 1; x++) { const i = y * SIDE + x; if (E[i] || E[i - 1] || E[i + 1] || E[i - SIDE] || E[i + SIDE] || E[i - SIDE - 1] || E[i - SIDE + 1] || E[i + SIDE - 1] || E[i + SIDE + 1]) o[i] = 1; } return o; };
+  function compareMaps(A, B) {
+    const dA = dilate(A), dB = dilate(B); let a = 0, b = 0, ma = 0, mb = 0;
+    for (let i = 0; i < A.length; i++) { if (A[i]) { a++; if (dB[i]) ma++; } if (B[i]) { b++; if (dA[i]) mb++; } }
+    return a + b === 0 ? 1 : (ma + mb) / (a + b);
+  }
+  function keyOf(el) {
+    const g = G(), n = el.localName, at = k => el.getAttribute(k) || '';
+    try {
+      if (n === 'path') return 'p:' + g.stringify(g.parsePath(at('d')), { prec: 2 });
+      if (n === 'polygon' || n === 'polyline') return n + ':' + g.segsToPoints(g.pointsToSegs(g.parsePoints(at('points')), false), 2);
+    } catch (_) { return n + ':?' + at('d'); }
+    return n + ':' + ['x', 'y', 'width', 'height', 'cx', 'cy', 'r', 'rx', 'ry', 'x1', 'y1', 'x2', 'y2'].map(k => (+at(k) || 0)).join(',');
+  }
+  function structure(c, refDoc, candDoc) {
+    const q = d => [...d.documentElement.querySelectorAll('path,polygon,polyline,rect,circle,ellipse,line')].filter(e => !e.closest('defs,clipPath,mask,symbol,pattern,marker')).map(keyOf);
+    const A = q(refDoc), B = q(candDoc), sameN = A.length === B.length, sortedEq = sameN && [...A].sort().join('\n') === [...B].sort().join('\n'), byIdx = sameN ? A.filter((k, i) => k === B[i]).length : 0;
+    const pa = new Set(colorsOf(refDoc).map(x => x[0])), pb = new Set(colorsOf(candDoc).map(x => x[0]));
+    return { nA: A.length, nB: B.length, sameN, exact: sameN && byIdx === A.length, sameSet: sortedEq, byIdx, palDiff: pa.size !== pb.size || [...pa].some(k => !pb.has(k)), vbA: (refDoc.documentElement.getAttribute('viewBox') || '').trim(), vbB: (candDoc.documentElement.getAttribute('viewBox') || '').trim() };
+  }
+
+  function compareCard(c, say) {
+    const t = c.t, docs = c.docs, cur = c.cur, pool = docs.map(d => ({ name: d.f.name, doc: d }));
+    const refSel = t('select', { 'aria-label': 'SVG de referencia' }), list = t('div', { class: 'svg-vchecks' }), res = t('div', { class: 'svg-cmpres' });
+    const fileA = t('input', { type: 'file', accept: '.svg,.svgz,image/svg+xml', hidden: true }), fileB = t('input', { type: 'file', accept: '.svg,.svgz,image/svg+xml', multiple: true, hidden: true });
+    const checked = new Set(); let refIdx = Math.max(0, docs.indexOf(cur));
+    const textOf = async it => { if (it.doc) { if (it.doc.text == null) { const r = await c.readSvg(it.doc.f); it.doc.text = it.doc.orig = r.text; it.doc.enc = r.enc; it.doc.gz = r.gz; } return it.doc.text; } return it.text; };
+    function fill() {
+      refSel.replaceChildren(...pool.map((it, i) => new Option(it.name + (it.doc ? '' : ' (subido)'), i))); refSel.value = String(refIdx);
+      list.replaceChildren(...pool.map((it, i) => { if (i === refIdx) return null; const k = t('input', { type: 'checkbox', checked: checked.has(it), onchange: () => { k.checked ? checked.add(it) : checked.delete(it); } }); return t('label', { class: 'svg-check' }, k, ' ' + it.name + (it.doc ? '' : ' (subido)')); }).filter(Boolean));
+      if (pool.length < 2) list.append(t('p', { class: 'md-info', text: 'Sube o abre al menos un SVG más para comparar.' }));
+    }
+    refSel.onchange = () => { refIdx = +refSel.value; checked.delete(pool[refIdx]); fill(); };
+    const addFiles = async (files, asRef) => {
+      for (const f of files) { try { const r = await c.readSvg(f); const it = { name: f.name, text: r.text, file: f }; pool.push(it); if (asRef) { refIdx = pool.length - 1; } else checked.add(it); } catch (e) { say('err', 'No pude leer «' + f.name + '»: ' + (e.message || e)); } }
+      fill();
+    };
+    fileA.onchange = () => { addFiles([...fileA.files], true); fileA.value = ''; }; fileB.onchange = () => { addFiles([...fileB.files], false); fileB.value = ''; };
+    docs.forEach(d => { if (d !== docs[refIdx]) checked.add(pool.find(p => p.doc === d)); });
+    fill();
+
+    async function compare() {
+      const ref = pool[refIdx], cands = pool.filter((it, i) => i !== refIdx && checked.has(it)); if (!cands.length) { res.replaceChildren(t('p', { class: 'alert warn', text: 'Marca al menos un SVG para comparar con la referencia.' })); return; }
+      res.replaceChildren(t('p', { class: 'md-info', text: 'Comparando…' }));
+      try {
+        const rText = await textOf(ref), R = c.parse(rText); if (R.err) throw new Error('la referencia tiene un error de sintaxis');
+        const rCv = await renderTo(c, rText), rE = edgeMap(rCv), blocks = [];
+        for (const it of cands) {
+          const cText = await textOf(it), C = c.parse(cText);
+          if (C.err) { blocks.push(t('div', { class: 'svg-cmpitem' }, t('h4', { text: it.name }), t('p', { class: 'alert err', text: 'Tiene un error de sintaxis; corrígelo en «Código».' }))); continue; }
+          const cCv = await renderTo(c, cText), cE = edgeMap(cCv), score = compareMaps(rE, cE), st = structure(c, R.doc, C.doc), pc = Math.round(score * 100);
+          const sameBox = st.vbA === st.vbB;
+          let kind, head;
+          if ((st.exact || st.sameSet) && score >= .9) { kind = 'ok'; head = (st.palDiff ? 'Misma forma, otra paleta de colores' : 'Misma forma y mismos colores') + (st.exact ? ' (las ' + st.nA + ' rutas son idénticas)' : ' (mismas rutas en otro orden)') + (sameBox ? '' : ' · distinto tamaño de lienzo'); }
+          else if (score >= .97) { kind = 'ok'; head = 'Se ve igual en forma' + (st.palDiff ? ', con otra paleta' : '') + ' (los trazados no son idénticos, pero coinciden al verlos)'; }
+          else if (score >= .85) { kind = 'warn'; head = 'Muy parecida, con pequeñas diferencias de forma'; }
+          else { kind = 'err'; head = 'No son la misma forma'; }
+          const lines = ['Coincidencia visual de bordes: ' + pc + ' %', 'Capas: referencia ' + st.nA + ' · este ' + st.nB + (st.sameN ? (st.exact ? ' · rutas idénticas capa por capa' : ' · ' + st.byIdx + ' de ' + st.nA + ' capas con la misma ruta') : ' · distinta cantidad'), 'Lienzo (viewBox): ' + (sameBox ? 'igual (' + (st.vbA || 'sin viewBox') + ')' : 'referencia «' + (st.vbA || '—') + '» · este «' + (st.vbB || '—') + '»')];
+          const cv = document.createElement('canvas'); cv.width = cv.height = SIDE; cv.className = 'svg-cmpcv';
+          const draw = mode => {
+            const x = cv.getContext('2d'); x.clearRect(0, 0, SIDE, SIDE);
+            if (mode === 'ref') x.drawImage(rCv, 0, 0); else if (mode === 'cand') x.drawImage(cCv, 0, 0);
+            else if (mode === 'over') { x.drawImage(rCv, 0, 0); x.globalAlpha = .5; x.drawImage(cCv, 0, 0); x.globalAlpha = 1; }
+            else { const im = x.createImageData(SIDE, SIDE), dA = dilate(rE), dB = dilate(cE); for (let i = 0; i < rE.length; i++) { let col = [255, 255, 255]; const a = rE[i], b = cE[i]; if (a && b) col = [90, 90, 90]; else if (a && !dB[i]) col = [225, 40, 40]; else if (b && !dA[i]) col = [30, 90, 230]; else if (a || b) col = [160, 160, 160]; im.data.set([col[0], col[1], col[2], 255], i * 4); } x.putImageData(im, 0, 0); }
+          };
+          const modes = [['over', 'Superpuestas'], ['diff', 'Diferencias'], ['ref', 'Referencia'], ['cand', 'Este']], mb = t('div', { class: 'btns svg-cmpmodes' });
+          modes.forEach(([k, l]) => { const b = t('button', { type: 'button', class: 'btn', text: l, 'aria-pressed': String(k === 'over'), onclick: () => { mb.querySelectorAll('.btn').forEach(x => x.setAttribute('aria-pressed', String(x === b))); draw(k); } }); mb.append(b); });
+          draw('over');
+          const acts = t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn', text: 'Igualar tamaño a la referencia', onclick: async () => {
+            try { const nt = matchTo(c, rText, cText); if (it.doc) { c.applyTo(it.doc, nt); if (it.doc === c.cur) c.redraw(); } else it.text = nt; say('ok', '«' + it.name + '» ahora usa el lienzo y la escala de la referencia.'); compare(); } catch (e) { say('err', e.message || String(e)); }
+          } }));
+          if (!it.doc) acts.append(t('button', { type: 'button', class: 'btn', text: 'Descargar', onclick: () => { const a = t('a', { href: URL.createObjectURL(new Blob([it.text], { type: 'image/svg+xml' })), download: it.name.replace(/\.svgz$/i, '.svg') }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } }), t('button', { type: 'button', class: 'btn', text: 'Añadir a mi bandeja', onclick: () => { Visor.shell.ingest([new File([it.text], it.name.replace(/\.svgz$/i, '.svg'), { type: 'image/svg+xml' })]); say('ok', '«' + it.name + '» quedó en tu bandeja; márcalo para abrirlo.'); } }));
+          blocks.push(t('div', { class: 'svg-cmpitem' }, t('h4', { text: it.name }), t('p', { class: 'alert ' + kind, text: head }), t('div', { class: 'svg-cmpgrid' }, t('div', {}, cv, mb, t('p', { class: 'md-info', text: 'Rojo = solo en la referencia · azul = solo en este · gris = coinciden.' })), t('ul', { class: 'svg-optlog' }, lines.map(x => t('li', { text: x })))), acts));
+        }
+        res.replaceChildren(...blocks);
+      } catch (e) { res.replaceChildren(t('p', { class: 'alert err', text: e.message || String(e) })); }
+    }
+    const all = t('button', { type: 'button', class: 'btn', text: 'Igualar el tamaño de todos los marcados', onclick: async () => {
+      const ref = pool[refIdx], cands = pool.filter((it, i) => i !== refIdx && checked.has(it)); let n = 0;
+      try { const rText = await textOf(ref); for (const it of cands) { const nt = matchTo(c, rText, await textOf(it)); if (it.doc) c.applyTo(it.doc, nt); else it.text = nt; n++; } c.redraw && 0; say('ok', n + ' SVG con el lienzo y la escala de «' + ref.name + '». Puedes deshacerlo en cada uno.'); compare(); } catch (e) { say('err', e.message || String(e)); }
+    } });
+    return t('section', { class: 'svg-vcard' }, t('h3', { text: 'Comparar con una referencia y acomodar el tamaño' }),
+      t('p', { class: 'md-info', text: 'Sube un SVG de referencia y otros para comparar. Se superponen y se marcan las diferencias de forma sin importar los colores: sirve para saber si dos SVG son «iguales» y solo cambia la paleta. Luego puedes igualar su lienzo y su escala.' }),
+      t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Referencia' }), refSel), t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn', text: 'Subir referencia…', onclick: () => fileA.click() }), t('button', { type: 'button', class: 'btn', text: 'Subir SVG a comparar…', onclick: () => fileB.click() }), fileA, fileB),
+      list, t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn primary', text: 'Comparar', onclick: compare }), all), res);
+  }
+
   function drawVar(c) {
     const t = c.t, cur = c.cur, p = c.parsed();
     if (p.err) { c.body.replaceChildren(c.errorBox(p)); return; }
@@ -398,7 +521,7 @@
         } })));
     } else syncCard = card('Igualar geometría con un maestro', 'Abre dos o más SVG a la vez (márcalos en la bandeja y elige «Ver y editar SVG») para copiar la geometría de uno a los demás.');
 
-    c.body.replaceChildren(t('div', { class: 'tpanel svg-var' }, fit, cc, inv, syncCard, out));
+    c.body.replaceChildren(t('div', { class: 'tpanel svg-var' }, compareCard(c, say), fit, cc, inv, syncCard, out));
   }
 
   window.__svgTabs = { nodes: drawNodes, opt: drawOpt, var: drawVar };
