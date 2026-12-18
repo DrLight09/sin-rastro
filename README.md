@@ -57,3 +57,5 @@ Ver [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 - **Imagen de referencia** (Vista, Elementos, Nodos): sube una foto, boceto u otro SVG; se dibuja sobre o bajo el SVG con opacidad, tamaño y posición ajustables. Solo vive en memoria.
 - **Variantes → Comparar con una referencia**: superpone SVG y marca diferencias de forma ignorando los colores (sirve para saber si solo cambia la paleta); permite igualar lienzo y escala a la referencia.
 - **Código**: botón «Ajuste de línea» (se recuerda).
+
+- **Nodos → Pantalla completa**: el dibujo ocupa toda la pantalla con una barra mínima (cambiar de trazado, borrar/insertar nodo, deshacer, enteros, opacidad de la referencia, salir). Esc también sale.

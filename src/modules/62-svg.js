@@ -335,7 +335,7 @@
       const ctx = {
         t, kb, NS, parse, ser, intrinsic, inlineClone, readSvg,
         get cur() { return cur; }, get docs() { return docs; }, get body() { return body; },
-        parsed: () => parsed(), setText: (x, o) => setText(x, o), status: m => status(m), flash: (k, x) => flash(k, x), redraw: () => redraw(),
+        parsed: () => parsed(), setText: (x, o) => setText(x, o), status: m => status(m), undo: () => undo(), flash: (k, x) => flash(k, x), redraw: () => redraw(),
         viewer: o => viewer(o), errorBox: pp => errorBox(pp),
         format(doc, pretty, orig) {                                         // pretty: true = con sangrías · false = minificado · null = tal cual lo serializa el navegador
           if (pretty === null) return ser(doc, orig);
@@ -915,6 +915,7 @@
       function setTab(id) { tab = id; tog.querySelectorAll('.btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === id))); redraw(); }
       function redraw() {
         status(); if (!cur) return;
+        if (tab !== 'nodes' && body.classList.contains('svg-fsmode')) { body.classList.remove('svg-fsmode'); if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (_) { /* ya salió */ } } }
         clearTimeout(cTimer);
         if (tab === 'view') drawView(); else if (tab === 'code') drawCode(); else if (tab === 'tree') drawTree(); else if (window.__svgTabs && window.__svgTabs[tab]) window.__svgTabs[tab](ctx); else drawMeta();
       }

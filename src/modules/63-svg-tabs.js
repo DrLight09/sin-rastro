@@ -39,7 +39,7 @@
     const v = c.viewer({ onLayout: place, ref: true });
     const ovl = document.createElementNS(SVGNS, 'svg'); ovl.setAttribute('class', 'svg-nodes-ovl'); v.inner.append(ovl);
     const picker = t('select', { 'aria-label': 'Trazado a editar', class: 'svg-npick' }), insp = t('div', { class: 'svg-ninsp' }), cleanBox = t('div', { class: 'svg-nclean' }), jagBox = t('div');
-    const hint = t('p', { class: 'md-info', text: 'Toca un trazado para elegirlo. Arrastra sus nodos para moverlos; doble clic (o Supr) borra el nodo; «Insertar» agrega uno a mitad del tramo siguiente.' });
+    const hint = t('p', { class: 'md-info', text: 'Toca un trazado para elegirlo. Arrastra sus nodos para moverlos; doble clic (o Supr) borra el nodo; toca un «+» en medio de un tramo para agregar ahí un nodo (y arrástralo al instante).' });
 
     function fillPicker() {
       const all = shapes(); picker.replaceChildren(...all.map((el, i) => { let n = null; if (all.length <= 300) { try { n = g.nodeCount(readSegs(el)); } catch (_) { n = '?'; } } return new Option(labelOf(el, i, n), i); }));
@@ -75,6 +75,27 @@
         prev = e;
       });
       function ctl(pt, i, k) { const h = mk('rect', { x: pt[0] - 4, y: pt[1] - 4, width: 8, height: 8, class: 'ctl-h', transform: 'rotate(45 ' + pt[0] + ' ' + pt[1] + ')' }); h.addEventListener('pointerdown', ev => startDrag(ev, i, 'c', k)); }
+      if (ns.length <= 600) {                                           // «+» en la mitad de cada tramo: tocarlo agrega un nodo justo ahí
+        let pe = null;
+        segs.forEach((s, k) => {
+          if (s.c === 'M') { pe = g.endOf(s); return; }
+          let mp = null;
+          if (s.c === 'Z') { let j = k; while (j > 0 && segs[j].c !== 'M') j--; if (pe) mp = mid(pe, g.endOf(segs[j])); }
+          else if (pe) {
+            const e = g.endOf(s);
+            if (s.c === 'L') mp = mid(pe, e);
+            else if (s.c === 'C') { const q = (a, b, c2, d) => (a + 3 * b + 3 * c2 + d) / 8; mp = [q(pe[0], s.p[0], s.p[2], s.p[4]), q(pe[1], s.p[1], s.p[3], s.p[5])]; }
+            else if (s.c === 'Q') { const q = (a, b, d) => (a + 2 * b + d) / 4; mp = [q(pe[0], s.p[0], s.p[2]), q(pe[1], s.p[1], s.p[3])]; }
+          }
+          if (s.c !== 'Z') pe = g.endOf(s);
+          if (!mp || s.c === 'A') return;
+          const pt = P(mp[0], mp[1]), gp = document.createElementNS(SVGNS, 'g'); gp.setAttribute('class', 'mid-h'); ovl.append(gp);
+          const ci = document.createElementNS(SVGNS, 'circle'); ci.setAttribute('cx', pt[0]); ci.setAttribute('cy', pt[1]); ci.setAttribute('r', 7); gp.append(ci);
+          const pl = document.createElementNS(SVGNS, 'path'); pl.setAttribute('d', 'M' + (pt[0] - 3.5) + ' ' + pt[1] + 'h7M' + pt[0] + ' ' + (pt[1] - 3.5) + 'v7'); gp.append(pl);
+          const title = document.createElementNS(SVGNS, 'title'); title.textContent = 'Agregar un nodo aquí'; gp.append(title);
+          gp.addEventListener('pointerdown', ev => { if (ev.button && ev.button !== 0) return; ev.stopPropagation(); ev.preventDefault(); if (splitSeg(k, true)) startDrag(ev, k, 'n'); });
+        });
+      }
       segs.forEach((s, i) => {
         if (s.c === 'Z') return; const e = g.endOf(s), pt = P(e[0], e[1]);
         const h = mk('circle', { cx: pt[0], cy: pt[1], r: i === selSeg ? 6.5 : 5, class: 'nd-h' + (i === selSeg ? ' on' : '') + (s.c === 'M' ? ' first' : '') });
@@ -137,21 +158,34 @@
       if (!segs.length) { c.flash('warn', 'Borraste todos los nodos; usa «Deshacer» para recuperarlos.'); }
       writeSegs(sel, segs); selSeg = Math.min(i, segs.length - 1); if (segs[selSeg] && segs[selSeg].c === 'Z') selSeg--; commit(true); place(); inspector();
     }
-    function insertAfter() {
-      const i = selSeg, s = segs[i], nx = segs[i + 1]; if (!s || s.c === 'Z') { c.flash('warn', 'Elige primero un nodo.'); return; }
-      const a = g.endOf(s);
-      if (!nx || nx.c === 'M') { c.flash('warn', 'Ese nodo es el final del trazado: no hay tramo siguiente.'); return; }
-      if (nx.c === 'Z') { let j = i; while (j > 0 && segs[j].c !== 'M') j--; segs.splice(i + 1, 0, { c: 'L', p: mid(a, g.endOf(segs[j])) }); }
-      else if (nx.c === 'L') { segs.splice(i + 1, 0, { c: 'L', p: mid(a, nx.p) }); }
-      else if (nx.c === 'C') {
-        const [p0, p1, p2, p3] = [a, [nx.p[0], nx.p[1]], [nx.p[2], nx.p[3]], [nx.p[4], nx.p[5]]], a1 = mid(p0, p1), b1 = mid(p1, p2), c1 = mid(p2, p3), a2 = mid(a1, b1), b2 = mid(b1, c1), m = mid(a2, b2);
-        segs.splice(i + 1, 1, { c: 'C', p: [...a1, ...a2, ...m] }, { c: 'C', p: [...b2, ...c1, ...p3] });
-      } else if (nx.c === 'Q') {
-        const [p0, p1, p2] = [a, [nx.p[0], nx.p[1]], [nx.p[2], nx.p[3]]], a1 = mid(p0, p1), b1 = mid(p1, p2), m = mid(a1, b1);
-        segs.splice(i + 1, 1, { c: 'Q', p: [...a1, ...m] }, { c: 'Q', p: [...b1, ...p2] });
-      } else { c.flash('warn', 'No sé partir un arco (A) en dos; conviértelo primero.'); return; }
-      writeSegs(sel, segs); selSeg = i + 1; commit(true); place(); inspector();
+    /* parte el tramo segs[k] (el que llega al nodo k, o el cierre Z) en dos; el nodo nuevo queda en el índice k */
+    function splitSeg(k, silent) {
+      const s0 = segs[k]; if (!s0 || s0.c === 'M') return false;
+      let j = k; while (j > 0 && segs[j].c !== 'M') j--;
+      const a = g.endOf(segs[k - 1]);
+      if (s0.c === 'Z') segs.splice(k, 0, { c: 'L', p: mid(a, g.endOf(segs[j])) });
+      else if (s0.c === 'L') segs.splice(k, 0, { c: 'L', p: mid(a, s0.p) });
+      else if (s0.c === 'C') {
+        const p1 = [s0.p[0], s0.p[1]], p2 = [s0.p[2], s0.p[3]], p3 = [s0.p[4], s0.p[5]], a1 = mid(a, p1), b1 = mid(p1, p2), c1 = mid(p2, p3), a2 = mid(a1, b1), b2 = mid(b1, c1), m = mid(a2, b2);
+        segs.splice(k, 1, { c: 'C', p: [...a1, ...a2, ...m] }, { c: 'C', p: [...b2, ...c1, ...p3] });
+      } else if (s0.c === 'Q') {
+        const p1 = [s0.p[0], s0.p[1]], p2 = [s0.p[2], s0.p[3]], a1 = mid(a, p1), b1 = mid(p1, p2), m = mid(a1, b1);
+        segs.splice(k, 1, { c: 'Q', p: [...a1, ...m] }, { c: 'Q', p: [...b1, ...p2] });
+      } else { if (!silent) c.flash('warn', 'No sé partir un arco (A) en dos; conviértelo primero.'); return false; }
+      writeSegs(sel, segs); selSeg = k; commit(true); place(); inspector(); return true;
     }
+    /* «antes» = en el tramo que llega al nodo elegido; «después» = en el tramo que sale de él */
+    function insertNear(after) {
+      const i = selSeg, s0 = segs[i]; if (!s0 || s0.c === 'Z') { c.flash('warn', 'Elige primero un nodo.'); return; }
+      if (after) {
+        const nx = segs[i + 1]; if (!nx || nx.c === 'M') { c.flash('warn', 'Ese nodo es el final del trazado: no hay tramo después.'); return; }
+        splitSeg(i + 1);
+      } else if (s0.c === 'M') {
+        let z = i + 1; while (z < segs.length && segs[z].c !== 'M' && segs[z].c !== 'Z') z++;
+        if (segs[z] && segs[z].c === 'Z') splitSeg(z); else c.flash('warn', 'Ese nodo es el inicio del trazado: no hay tramo antes.');
+      } else splitSeg(i);
+    }
+    const insertAfter = () => insertNear(true);
 
     /* ---- panel derecho ---- */
     function inspector() {
@@ -164,7 +198,7 @@
           const e = g.endOf(segs[selSeg]), setXY = (k, val) => { if (!isFinite(val)) return; const s = segs[selSeg], n = s.p.length, d = val - s.p[n - 2 + k]; s.p[n - 2 + k] = val; if (s.c === 'C') s.p[2 + k] += d; const nx = segs[selSeg + 1]; if (nx && nx.c === 'C') nx.p[k] += d; writeSegs(sel, segs); commit(true); place(); };
           const mkIn = (lbl, k) => { const i = t('input', { type: 'number', step: '0.1', value: String(+e[k].toFixed(3)), 'aria-label': lbl }); i.addEventListener('change', () => setXY(k, parseFloat(i.value))); return t('label', { class: 'svg-nxy' }, lbl + ' ', i); };
           kids.push(t('div', { class: 'svg-nxy-row' }, mkIn('X', 0), mkIn('Y', 1)));
-          kids.push(t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn', text: 'Borrar nodo', onclick: () => delSeg(selSeg) }), t('button', { type: 'button', class: 'btn', text: 'Insertar nodo después', onclick: insertAfter })));
+          kids.push(t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn', text: 'Borrar nodo', onclick: () => delSeg(selSeg) }), t('button', { type: 'button', class: 'btn', text: 'Insertar antes', title: 'Agrega un nodo en el tramo que llega a este nodo', onclick: () => insertNear(false) }), t('button', { type: 'button', class: 'btn', text: 'Insertar después', title: 'Agrega un nodo en el tramo que sale de este nodo', onclick: () => insertNear(true) })));
         }
         const dsn = t('input', { type: 'checkbox', id: 'nd-snap', checked: O.dragSnap, onchange: () => { O.dragSnap = dsn.checked; } });
         kids.push(t('label', { class: 'svg-check', htmlFor: 'nd-snap' }, dsn, ' Al arrastrar, pegar a números enteros'));
@@ -202,8 +236,35 @@
         t('button', { type: 'button', class: 'btn primary', text: 'Suavizar ' + (bad.length === 1 ? 'esa curva' : 'esas curvas'), onclick: () => runClean({ smooth: true }, bad.map(x => x[0])) })));
     }
 
-    const side = t('div', { class: 'svg-nside' }, picker, jagBox, insp, cleanBox, hint);
-    c.body.replaceChildren(t('div', { class: 'tpanel svg-nodes' }, t('div', { class: 'svg-nmain' }, v.el), side));
+    /* ---- pantalla completa: solo el dibujo y una barra con lo necesario ---- */
+    const bodyEl = c.body, fsOn = () => bodyEl.classList.contains('svg-fsmode');
+    function setFs(on) {
+      bodyEl.classList.toggle('svg-fsmode', on); bodyEl._apiFs = false;
+      if (on && bodyEl.requestFullscreen) { bodyEl.requestFullscreen().then(() => { bodyEl._apiFs = true; }).catch(() => { /* queda en modo ventana completa */ }); }
+      if (!on && document.fullscreenElement) { try { document.exitFullscreen(); } catch (_) { /* ya salió */ } }
+      setTimeout(() => { v.layout(); }, 60); fsBtn.textContent = on ? 'Salir de pantalla completa' : 'Pantalla completa';
+    }
+    if (!bodyEl._fsHook) {
+      bodyEl._fsHook = true;
+      document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && bodyEl._apiFs) { bodyEl._apiFs = false; bodyEl.classList.remove('svg-fsmode'); } });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && bodyEl.classList.contains('svg-fsmode') && !bodyEl._apiFs) bodyEl.classList.remove('svg-fsmode'); });
+    }
+    const fsBtn = t('button', { type: 'button', class: 'btn', text: 'Pantalla completa', onclick: () => setFs(!fsOn()) });
+    const pick2 = t('select', { 'aria-label': 'Trazado a editar', class: 'svg-npick' }), hudInfo = t('span', { class: 'svg-hudinfo' });
+    const step = d => { const all = shapes(), i = all.indexOf(sel); if (!all.length) return; choose(all[(i + d + all.length) % all.length]); pick2.value = picker.value; };
+    pick2.onchange = () => { picker.value = pick2.value; choose(shapes()[+pick2.value]); };
+    const hudSnap = t('input', { type: 'checkbox', 'aria-label': 'Pegar a enteros', onchange: () => { O.dragSnap = hudSnap.checked; } }), hudOp = t('input', { type: 'range', min: 0, max: 1, step: .01, 'aria-label': 'Opacidad de la referencia', hidden: !cur.ref });
+    if (cur.ref) { hudOp.value = cur.ref.opacity; hudOp.oninput = () => { cur.ref.opacity = +hudOp.value; v.layout(); }; }
+    const hud = t('div', { class: 'svg-fshud' },
+      t('button', { type: 'button', class: 'btn', text: '◀', title: 'Trazado anterior', 'aria-label': 'Trazado anterior', onclick: () => step(-1) }), pick2, t('button', { type: 'button', class: 'btn', text: '▶', title: 'Trazado siguiente', 'aria-label': 'Trazado siguiente', onclick: () => step(1) }), hudInfo,
+      t('button', { type: 'button', class: 'btn', text: 'Borrar nodo', onclick: () => delSeg(selSeg) }), t('button', { type: 'button', class: 'btn', text: 'Insertar antes', onclick: () => insertNear(false) }), t('button', { type: 'button', class: 'btn', text: 'Insertar después', onclick: () => insertNear(true) }), t('button', { type: 'button', class: 'btn', text: 'Deshacer', onclick: () => c.undo() }),
+      t('label', { class: 'svg-check' }, hudSnap, ' Enteros'), cur.ref ? t('label', { class: 'svg-check' }, 'Ref. ', hudOp) : null,
+      t('button', { type: 'button', class: 'btn primary', text: 'Salir', onclick: () => setFs(false) }));
+    const syncHud = () => { pick2.replaceChildren(...[...picker.options].map(o => new Option(o.text, o.value))); pick2.value = picker.value; const n = segs ? nodeSegs().length : 0; hudInfo.textContent = n + ' nodos'; hudSnap.checked = O.dragSnap; };
+    const _insp = inspector; inspector = function () { _insp(); syncHud(); };
+    const _fp = fillPicker; fillPicker = function () { _fp(); syncHud(); };
+    const side = t('div', { class: 'svg-nside' }, fsBtn, picker, jagBox, insp, cleanBox, hint);
+    c.body.replaceChildren(t('div', { class: 'tpanel svg-nodes' }, t('div', { class: 'svg-nmain' }, v.el, hud), side));
     fillPicker(); paint(); inspector(); cleanUi(); jag();
     const kd = e => {
       if (!document.body.contains(side)) { document.removeEventListener('keydown', kd); return; }
