@@ -1,7 +1,7 @@
 /* Service worker de «Sin rastro». Solo guarda la propia app (HTML, manifest, iconos y el motor de conversión de video) para que abra sin conexión.
    NUNCA ve, guarda ni envía archivos de la persona: esos no pasan por la red.
-   b0adc8675f se reemplaza al compilar; al cambiar, se descarta la copia anterior. */
-const CACHE = 'sin-rastro-b0adc8675f';
+   dc369a916d se reemplaza al compilar; al cambiar, se descarta la copia anterior. */
+const CACHE = 'sin-rastro-dc369a916d';
 const MOTOR = 'ffmpeg-motor-v1';   // motor de conversión de video (~32 MB): caché aparte, no se vuelve a bajar en cada versión. Cambia el sufijo si actualizas el motor.
 const APP = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 

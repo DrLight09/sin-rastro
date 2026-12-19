@@ -82,3 +82,5 @@ Ver [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 - **Elementos → borrar varios de una vez:** casillas en la lista, Ctrl/Mayús + clic, «Elegir por área» (rodea las letras en el dibujo; Mayús suma), «Mismo relleno» y «Mismo tipo». «Eliminar N» o la tecla Supr; sin ventanas de confirmación, todo se puede deshacer.
 - **Lienzo (pestaña nueva):** «Recortar al contenido» quita el espacio sobrante (ajusta el viewBox) y «Tamaño final en píxeles» escala y centra el dibujo en el ancho×alto que pidas, con margen. Tras borrar elementos, el aviso ofrece «Quitar el espacio sobrante» en un clic.
 - **Sin ventanas del navegador:** confirmaciones y preguntas usan diálogos propios. La única excepción es el aviso del navegador al cerrar la pestaña con cambios sin guardar (no se puede personalizar); se apaga en Ajustes.
+
+- **Crear archivo:** botón «Crear archivo» (o el enlace de la pantalla inicial) para escribir o pegar el código de un SVG o Markdown; se agrega a la bandeja y se abre en su editor. Pegar con Ctrl+V código SVG copiado también crea el archivo.
