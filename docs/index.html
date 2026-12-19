@@ -848,6 +848,7 @@ span.ms{display:inline-block}
 .ie-cbadge{position:absolute;left:50%;top:100%;transform:translate(-50%,8px);background:rgba(0,0,0,.75);color:#fff;font-size:.78rem;padding:1px 7px;border-radius:10px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
 @media(pointer:coarse){.ie-ch{width:24px;height:24px}.ie-ch-nw{left:-13px;top:-13px}.ie-ch-ne{right:-13px;top:-13px}.ie-ch-sw{left:-13px;bottom:-13px}.ie-ch-se{right:-13px;bottom:-13px}.ie-ch-n{left:calc(50% - 12px);top:-13px}.ie-ch-s{left:calc(50% - 12px);bottom:-13px}.ie-ch-e{right:-13px;top:calc(50% - 12px)}.ie-ch-w{left:-13px;top:calc(50% - 12px)}}
 .ie-out{min-width:4.2em}
+.svg-sep{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:8px 0}.svg-sep p{margin:0 0 6px}.svg-sep .btns{gap:6px;flex-wrap:wrap}
 /* Convertir a MP4 */
 .vc-status{margin:0 0 10px;color:var(--muted)}
 .vc-status.alert{color:inherit}
@@ -10902,6 +10903,36 @@ Visor.actions.register({
       load(sel); multi = []; selSeg = -1; commit(true); place(); inspector(); c.flash('ok', 'Enderezado: ' + moved + (moved === 1 ? ' nodo ajustado' : ' nodos ajustados') + ' en ' + paths + (paths === 1 ? ' trazado' : ' trazados') + '. Los tramos casi rectos ahora son exactos. Puedes deshacerlo.');
     }
 
+    /* ---- separar en trazados / cortar ---- */
+    /* un «subtrazado» es cada tramo que empieza con M dentro de un mismo <path> */
+    const rangesOf = list => { const out = []; let a = -1; list.forEach((q, i) => { if (q.c === 'M') { if (a >= 0) out.push([a, i - 1]); a = i; } }); if (a >= 0) out.push([a, list.length - 1]); return out; };
+    const fillNote = () => { const f = sel.getAttribute('fill'), fr = sel.getAttribute('fill-rule'); return (f !== 'none' || fr) ? ' Ojo: si alguna parte hacía de hueco, ahora se verá rellena (puedes deshacer).' : ''; };
+    /* saca subtrazados a <path> propios (mismos atributos: color, trazo…) para que tengan nodos independientes */
+    function separate(all) {
+      if (!sel || sel.localName !== 'path') { c.flash('warn', 'Separar solo funciona con trazados <path>.'); return; }
+      const rs = rangesOf(segs); if (rs.length < 2) { c.flash('warn', 'Este trazado tiene un solo subtrazado. Para sacar una parte, córtalo con «Cortar en este nodo» y luego sepárala.'); return; }
+      const mine = rs.findIndex(([a, b]) => selSeg >= a && selSeg <= b); if (!all && mine < 0) { c.flash('warn', 'Elige primero un nodo de la parte que quieres separar.'); return; }
+      const moved = all ? rs.map((_, k) => k).slice(1) : [mine], keep = rs.map((_, k) => k).filter(k => !moved.includes(k)), made = []; let after = sel;
+      for (const k of moved) { const el = sel.cloneNode(false); el.removeAttribute('id'); writeSegs(el, segs.slice(rs[k][0], rs[k][1] + 1)); after.after(el); after = el; made.push(el); }
+      segs = keep.flatMap(k => segs.slice(rs[k][0], rs[k][1] + 1)); writeSegs(sel, segs);
+      commit(true); fillPicker(); choose(all ? sel : made[0]);
+      c.flash('ok', moved.length === 1 ? 'Listo: esa parte ahora es un trazado propio, con nodos independientes (ya está elegido).' + fillNote() : 'Listo: ' + moved.length + ' trazados nuevos, uno por subtrazado.' + fillNote());
+    }
+    /* parte el trazado en el nodo elegido; si estaba cerrado, lo abre ahí */
+    function cutHere() {
+      const i = selSeg, s0 = segs[i]; if (!s0 || s0.c === 'Z') { c.flash('warn', 'Elige primero el nodo donde cortar.'); return; }
+      const [a, b] = rangesOf(segs).find(([x, y]) => i >= x && i <= y), closed = segs[b].c === 'Z', last = closed ? b - 1 : b, P = g.endOf(s0), A = g.endOf(segs[a]), Lp = g.endOf(segs[last]), same = Math.hypot(A[0] - Lp[0], A[1] - Lp[1]) < 1e-9;
+      if (!closed) {
+        if (i === a || i === last) { c.flash('warn', 'Ese nodo es un extremo del trazado: no hay nada que cortar.'); return; }
+        segs.splice(a, b - a + 1, ...segs.slice(a, i + 1), { c: 'M', p: P }, ...segs.slice(i + 1, b + 1));
+      } else {
+        const out = i === a ? [{ c: 'M', p: A }, ...segs.slice(a + 1, last + 1)] : [{ c: 'M', p: P }, ...segs.slice(i + 1, last + 1)];
+        if (!same) out.push({ c: 'L', p: A }); if (i !== a) out.push(...segs.slice(a + 1, i + 1));
+        segs.splice(a, b - a + 1, ...out); selSeg = a;
+      }
+      edited(closed ? 'Trazado abierto en este nodo.' : 'Cortado: ahora son dos subtrazados. Usa «Separar este subtrazado» para que cada uno sea un trazado propio.' + (sel.getAttribute('fill') !== 'none' ? ' Ojo: con relleno, cada parte se rellena por separado.' : ''));
+    }
+
     /* ---- panel derecho ---- */
     function segRow(k, label) {                                                     // una fila por tramo vecino del nodo elegido
       const s = segs[k]; if (!s || s.c === 'M') return null;
@@ -10944,6 +10975,11 @@ Visor.actions.register({
             const near = []; for (const q of al.nearX.slice(0, 2)) near.push(t('button', { type: 'button', class: 'btn sm', text: 'Igualar X con el nodo ' + numOf(q.i), title: 'Casi alineados (diferencia ' + f2(q.d) + '): mueve este nodo', onclick: () => alignTo('v', q.p) })); for (const q of al.nearY.slice(0, 2)) near.push(t('button', { type: 'button', class: 'btn sm', text: 'Igualar Y con el nodo ' + numOf(q.i), title: 'Casi alineados (diferencia ' + f2(q.d) + '): mueve este nodo', onclick: () => alignTo('h', q.p) }));
             if (lines.length || near.length) kids.push(t('div', { class: 'svg-nal' }, ...lines.map(x => t('p', { class: 'md-info al-ok', text: '✓ ' + x })), near.length ? t('p', { class: 'md-info al-near', text: '≈ Casi alineado con otros nodos:' }) : null, near.length ? t('div', { class: 'btns' }, near) : null));
           }
+        }
+        if (sel.localName === 'path') {                                              // separar en trazados independientes
+          const n = rangesOf(segs).length, one = idx >= 0 && !many, bt = (txt, ti, fn, dis) => t('button', { type: 'button', class: 'btn sm', text: txt, title: ti, disabled: !!dis, onclick: fn });
+          kids.push(t('div', { class: 'svg-sep' }, t('p', { class: 'md-info', text: n > 1 ? 'Este trazado tiene ' + n + ' partes sueltas (subtrazados) dentro de un mismo <path>.' : 'Este trazado tiene una sola parte.' }),
+            t('div', { class: 'btns' }, bt('Separar este subtrazado', 'La parte del nodo elegido pasa a ser un trazado nuevo, con nodos independientes', () => separate(false), n < 2 || !one), bt('Separar todos', 'Cada parte pasa a ser su propio trazado', () => separate(true), n < 2), bt('Cortar en este nodo', 'Parte el trazado en el nodo elegido (o lo abre si es cerrado)', () => cutHere(), !one))));
         }
         const chk = (lbl, key, id, ti) => { const i = t('input', { type: 'checkbox', id, checked: O[key], onchange: () => { O[key] = i.checked; savePrefs(); if (key === 'allCtl') place(); } }); return t('label', { class: 'svg-check', htmlFor: id, title: ti || null }, i, ' ' + lbl); };
         kids.push(chk('Imán: alinear con otros nodos al arrastrar', 'magnet', 'nd-mag', 'Se pega a la X o la Y de otros nodos y muestra una guía. Mayús al arrastrar: solo horizontal o vertical.'), chk('Al arrastrar, pegar a números enteros', 'dragSnap', 'nd-snap'), chk('Ver los controles de todas las curvas', 'allCtl', 'nd-all'));
