@@ -76,3 +76,9 @@ Ver [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 - **Abrir con…** (app instalada en Chrome/Edge de escritorio): PDF, SVG, JPG, PNG, WebP, Markdown y `.sinrastro` se pueden abrir desde el explorador; no funciona en iPhone/Safari.
 - **Deshacer / Rehacer** en el editor SVG (botones, Ctrl+Z / Ctrl+Y fuera del cuadro de código).
 - **`?`** abre la lista de atajos. Los ajustes de la imagen de referencia se recuerdan por archivo mientras está abierto.
+
+## Limpiar logos descargados (SVG)
+
+- **Elementos → borrar varios de una vez:** casillas en la lista, Ctrl/Mayús + clic, «Elegir por área» (rodea las letras en el dibujo; Mayús suma), «Mismo relleno» y «Mismo tipo». «Eliminar N» o la tecla Supr; sin ventanas de confirmación, todo se puede deshacer.
+- **Lienzo (pestaña nueva):** «Recortar al contenido» quita el espacio sobrante (ajusta el viewBox) y «Tamaño final en píxeles» escala y centra el dibujo en el ancho×alto que pidas, con margen. Tras borrar elementos, el aviso ofrece «Quitar el espacio sobrante» en un clic.
+- **Sin ventanas del navegador:** confirmaciones y preguntas usan diálogos propios. La única excepción es el aviso del navegador al cerrar la pestaña con cambios sin guardar (no se puede personalizar); se apaga en Ajustes.

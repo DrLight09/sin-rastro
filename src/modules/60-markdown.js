@@ -192,7 +192,7 @@
     title: 'Markdown',
     lede: 'Lee y edita tus archivos .md con formato, sin conexión. Si el archivo trae un encabezado con datos (autor, fecha…), también lo verás.',
     accepts: es => Visor.all(es, 'markdown'),
-    confirmLeave: files => !live || !live.dirty(files) || confirm(files ? 'Ese archivo tiene cambios sin guardar. ¿Quitarlo y descartarlos?' : 'Tienes cambios sin guardar en el Markdown. ¿Descartarlos?'),
+    confirmLeave: files => !live || !live.dirty(files) || Visor.ui.confirm(files ? 'Ese archivo tiene cambios sin guardar. ¿Quitarlo y descartarlos?' : 'Tienes cambios sin guardar en el Markdown. ¿Descartarlos?', { ok: 'Descartar', danger: true }),
     update: files => live && live.update(files),
     async render(host, files) {
       const t = (tag, props, ...kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); e.append(...kids); return e; };
@@ -282,7 +282,7 @@
         cur.orig = cur.text; status('Descargado como «' + cur.f.name + '» (UTF-8).');
       }
       bSave.onclick = save;
-      bReset.onclick = () => { if (!cur || cur.text === cur.orig || !confirm('¿Volver al texto como estaba al abrirlo o guardarlo por última vez?')) return; cur.text = cur.orig; if (mode === 'edit') { ta.value = cur.text; changed(); } draw(); };
+      bReset.onclick = async () => { if (!cur || cur.text === cur.orig || !(await Visor.ui.confirm('¿Volver al texto como estaba al abrirlo o guardarlo por última vez?', { ok: 'Restaurar', danger: true }))) return; cur.text = cur.orig; if (mode === 'edit') { ta.value = cur.text; changed(); } draw(); };
 
       function status(msg) {
         if (!cur) return;

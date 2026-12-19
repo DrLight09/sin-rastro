@@ -46,9 +46,9 @@
   }
 
   /* ¿se puede cerrar lo abierto? (cambios sin guardar). files = solo esos archivos; sin files = toda la vista */
-  function canLeave(files) {
+  async function canLeave(files) {
     if (!open || typeof open.a.confirmLeave !== 'function') return true;
-    try { return open.a.confirmLeave(files) !== false; } catch (e) { console.error(e); return true; }
+    try { return (await open.a.confirmLeave(files)) !== false; } catch (e) { console.error(e); return true; }
   }
 
   function setHeading(a) {
@@ -57,8 +57,8 @@
     document.title = (a.title || a.label) + ' — sin conexión';
   }
   /* cierra la vista abierta (sin preguntar si force) y vuelve a la bandeja, o al inicio si no hay archivos */
-  function close(force) {
-    if (!force && !canLeave()) return false;
+  async function close(force) {
+    if (!force && !(await canLeave())) return false;
     open = null; hostId = null;
     entering = true; $('#m-meta').click(); entering = false;
     body.classList.remove('mode-host'); $('#host-body').replaceChildren(); $('#alert').replaceChildren();
@@ -72,7 +72,7 @@
   navIds.forEach(s => $(s).addEventListener('click', () => { if (!entering) { body.classList.remove('mode-host'); hostId = null; } refreshActive(); }));
 
   async function run(a, entries, opts = {}) {
-    if (!opts.keep && open && !canLeave()) return;
+    if (!opts.keep && open && !(await canLeave())) return;
     const files = entries.map(e => e.file);
     const ctx = { entries, workspace: V.workspace, host: $('#host-body'), shell };
     open = { a, ids: entries.map(e => e.id) }; busy++;
@@ -100,7 +100,7 @@
     if (es.length === 1 && V.prefs && V.prefs.get('autoOpen')) {      // por defecto NO se abre nada solo: la persona elige
       const ok = V.actions.forSelection(es).filter(a => a.auto !== false);
       const a = ok.find(isActive) || ok[0];
-      if (a && (!open || canLeave())) await run(a, es, { keep: true });
+      if (a && (!open || await canLeave())) await run(a, es, { keep: true });
     } else { const s = $('#shell'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' }); }
   }
   const shell = { ingest, run, goHome, close, pick: (a, es) => run(a, es || V.workspace.selected()), state: () => open ? { action: open.a.id, ids: open.ids.slice() } : null };
@@ -118,8 +118,8 @@
     else close(true);
   }
   function resetEngines() { try { window.__batch.set([]); window.__tools.set([]); window.__qual.clear(); } catch (e) { console.error(e); } }
-  function removeEntry(e) {
-    if (open && open.ids.includes(e.id) && !canLeave([e.file])) return;
+  async function removeEntry(e) {
+    if (open && open.ids.includes(e.id) && !(await canLeave([e.file]))) return;
     V.workspace.remove(e.id);
     if (!V.workspace.selected().length && V.workspace.entries.length) V.workspace.selectAll();   // que nunca quede todo desmarcado sin motivo
   }
@@ -175,8 +175,8 @@
   /* ---- botones del shell ---- */
   $('#sh-add').addEventListener('click', () => $('#file').click());
   $('#sh-all').addEventListener('click', () => { const es = V.workspace.entries; if (V.workspace.selected().length === es.length) V.workspace.select([]); else V.workspace.selectAll(); });
-  $('#sh-clear').addEventListener('click', () => {
-    if (!canLeave()) return;
+  $('#sh-clear').addEventListener('click', async () => {
+    if (!(await canLeave())) return;
     open = null;   // ya se preguntó: no volver a preguntar al cerrar
     V.workspace.clear(); resetEngines(); close(true);
   });

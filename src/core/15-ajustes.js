@@ -6,7 +6,7 @@
    ===================================================================== */
 (() => {
   'use strict';
-  const KEY = 'sinrastro.ajustes', DEF = { showInstall: true, autoOpen: false, hideTray: false, zipDate: false };
+  const KEY = 'sinrastro.ajustes', DEF = { showInstall: true, autoOpen: false, hideTray: false, zipDate: false, warnClose: true };
   const P = Object.assign({}, DEF), subs = [];
   try { Object.assign(P, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* sin almacenamiento */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { /* sin almacenamiento */ } };
@@ -51,6 +51,7 @@
       opt('autoOpen', 'Abrir la primera acción al subir un archivo', 'Si está apagado, al subir un archivo eliges tú qué hacer con él.'),
       opt('hideTray', 'Ocultar la lista de archivos mientras edito', 'Deja más espacio para el contenido. También puedes usar el botón «Ocultar archivos» de arriba.'),
       opt('zipDate', 'Descargar en un .zip con la fecha original', 'El navegador no puede cambiar la fecha de un archivo que descarga. Dentro de un .zip la conserva: al extraerlo, el archivo vuelve a tener su fecha original y mantiene su lugar en la galería.'),
+      opt('warnClose', 'Avisar al cerrar la pestaña con cambios sin guardar', 'Es el único aviso que muestra el propio navegador (no se puede personalizar). Si lo apagas, la app nunca usa ventanas del navegador.'),
       t('div', { class: 'btns', style: 'margin-top:14px' }, done, reset));
     dlg.addEventListener('close', () => dlg.remove());
     document.body.append(dlg); dlg.showModal();

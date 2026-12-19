@@ -190,7 +190,7 @@
     title: 'Convertir a MP4',
     lede: 'Elige la mejor forma de convertirlo: primero intenta solo cambiar el contenedor (sin recodificar); si no se puede, usa H.264 y AAC con alta calidad.',
     accepts: es => es.length === 1 && (Visor.is(es[0], 'video') || EXTS.test(es[0].name)),
-    confirmLeave: () => !Engine.busy || confirm('Hay una conversión en curso. Si sales, se cancela. ¿Salir?'),
+    confirmLeave: () => !Engine.busy || Visor.ui.confirm('Hay una conversión en curso. Si sales, se cancela. ¿Salir?', { ok: 'Salir', danger: true }),
     async render(host, files) {
       const file = files[0], my = ++session, live = () => my === session && host.isConnected;
       if (current && current.url) URL.revokeObjectURL(current.url);

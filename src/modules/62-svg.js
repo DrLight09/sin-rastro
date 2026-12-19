@@ -306,7 +306,7 @@
     title: 'SVG',
     lede: 'Abre tus gráficos SVG: míralos, edita el código o cada elemento, y quita los datos escondidos (programa, rutas, comentarios, ubicación de imágenes incrustadas).',
     accepts: es => Visor.all(es, 'svg'),
-    confirmLeave: files => !live || !live.dirty(files) || confirm(files ? 'Ese SVG tiene cambios sin guardar. ¿Quitarlo y descartarlos?' : 'Tienes cambios sin guardar en el SVG. ¿Descartarlos?'),
+    confirmLeave: files => !live || !live.dirty(files) || Visor.ui.confirm(files ? 'Ese SVG tiene cambios sin guardar. ¿Quitarlo y descartarlos?' : 'Tienes cambios sin guardar en el SVG. ¿Descartarlos?', { ok: 'Descartar', danger: true }),
     update: files => live && live.update(files),
     async render(host, files) {
       let docs = files.map(f => ({ f, text: null, orig: null, enc: '', gz: false, handle: null, hist: [], doc: null, err: null, pt: null, sel: [], collapsed: null, url: null, urlText: null, blobs: [] }));
@@ -321,7 +321,7 @@
       const bar = t('div', { class: 'md-bar svg-bar' });
       const pick = files.length > 1 ? t('select', { 'aria-label': 'Archivo' }) : null;
       if (pick) { files.forEach((f, i) => pick.append(new Option(f.name, i))); pick.onchange = () => show(docs[+pick.value]); bar.append(pick); }
-      const TABS = [['view', 'Vista'], ['code', 'Código'], ['tree', 'Elementos'], ['nodes', 'Nodos'], ['opt', 'Optimizar'], ['var', 'Variantes'], ['meta', 'Metadatos']];
+      const TABS = [['view', 'Vista'], ['code', 'Código'], ['tree', 'Elementos'], ['canvas', 'Lienzo'], ['nodes', 'Nodos'], ['opt', 'Optimizar'], ['var', 'Variantes'], ['meta', 'Metadatos']];
       const tog = t('div', { class: 'btns md-tog' }, TABS.map(([id, txt]) => t('button', { type: 'button', class: 'btn', 'data-m': id, text: txt, onclick: () => setTab(id) })));
       const bSave = t('button', { type: 'button', class: 'btn primary', text: 'Descargar SVG', onclick: () => save() });
       const bPng = t('button', { type: 'button', class: 'btn', text: 'Descargar PNG', onclick: () => pngDialog() });
@@ -375,7 +375,7 @@
       function flash(kind, text) { msg.replaceChildren(text ? t('p', { class: 'alert ' + kind, text }) : ''); }
       function redo() { if (!cur.fut || !cur.fut.length) return; const nx = cur.fut.pop(); cur.hist.push(cur.text); setText(nx, { noHist: true }); flash('ok', 'Cambio rehecho.'); redraw(); }
       function undo() { if (!cur.hist.length) return; const prev = cur.hist.pop(); (cur.fut = cur.fut || []).push(cur.text); setText(prev, { noHist: true }); flash('ok', 'Cambio deshecho.'); redraw(); }
-      function restore() { if (cur.text === cur.orig || !confirm('¿Volver al SVG como estaba al abrirlo o guardarlo por última vez?')) return; cur.hist.push(cur.text); cur.text = cur.orig; flash('ok', 'SVG restaurado.'); status(); redraw(); }
+      async function restore() { if (cur.text === cur.orig || !(await Visor.ui.confirm('¿Volver al SVG como estaba al abrirlo o guardarlo por última vez? (Después puedes usar «Deshacer».)', { ok: 'Restaurar' }))) return; cur.hist.push(cur.text); cur.text = cur.orig; flash('ok', 'SVG restaurado.'); status(); redraw(); }
 
       /* ----- guardar, copiar, PNG ----- */
       /* al descargar o copiar: asegura el xmlns y quita clases autogeneradas (sc-…) que no usa ningún <style> */
@@ -549,7 +549,7 @@
         stage.addEventListener('pointerdown', e => {
           if (e.pointerType === 'mouse' && e.button !== 0) return;
           ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-          if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, on: false };
+          if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, on: false, marq: !!(opts.marquee && opts.marquee()) };
           else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: scale() }; drag = null; }
         });
         stage.addEventListener('pointermove', e => {
@@ -558,11 +558,17 @@
           if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; view.zoom = Math.min(maxZoom(), Math.max(0.05, pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d)); suppress = true; layout(); return; }
           if (!drag) return;
           const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+          if (drag.marq) {                                   // selección por área: se dibuja un rectángulo en vez de mover el dibujo
+            if (!drag.on && Math.hypot(dx, dy) > 4) { drag.on = true; try { stage.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ } drag.el = t('div', { class: 'svg-marq', 'aria-hidden': 'true' }); stage.append(drag.el); }
+            if (drag.on) { const sr = stage.getBoundingClientRect(), l = Math.min(drag.x, e.clientX), tp = Math.min(drag.y, e.clientY); drag.el.style.cssText = 'left:' + (l - sr.left) + 'px;top:' + (tp - sr.top) + 'px;width:' + Math.abs(dx) + 'px;height:' + Math.abs(dy) + 'px'; drag.rect = { l, t: tp, r: l + Math.abs(dx), b: tp + Math.abs(dy) }; }
+            return;
+          }
           if (!drag.on && Math.hypot(dx, dy) > 4) { drag.on = true; try { stage.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ } stage.classList.add('panning'); }
           if (drag.on) { view.x = drag.vx + dx; view.y = drag.vy + dy; inner.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px)'; }
         });
         const up = e => {
           ptrs.delete(e.pointerId);
+          if (drag && drag.marq && drag.on) { if (drag.el) drag.el.remove(); if (drag.rect && e.type === 'pointerup' && opts.onMarquee) opts.onMarquee(drag.rect, e.shiftKey || e.ctrlKey || e.metaKey); }
           if (drag && drag.on) suppress = true;
           if (suppress) setTimeout(() => { suppress = false; }, 0);
           stage.classList.remove('panning'); drag = null; if (ptrs.size < 2) pinch = null;
@@ -676,7 +682,7 @@
           t('button', { type: 'button', text: 'Embellecer', title: 'Ordenar con sangrías', onclick: () => fmt(true) }),
           t('button', { type: 'button', text: 'Minificar', title: 'Quitar sangrías y espacios sobrantes', onclick: () => fmt(false) }),
           (() => { const b2 = t('button', { type: 'button', text: 'Ajuste de línea', title: 'Partir las líneas largas para no tener que desplazar a la derecha', 'aria-pressed': String(wrapOn), onclick: () => { wrapOn = !wrapOn; b2.setAttribute('aria-pressed', String(wrapOn)); try { localStorage.setItem('sinrastro.svgwrap', wrapOn ? '1' : '0'); } catch (_) { /* da igual */ } applyWrap(); } }); return b2; })(),
-          t('button', { type: 'button', text: 'Ir a línea…', onclick: () => { const n = parseInt(prompt('Número de línea:') || '', 10); if (n > 0) jump(n); } }));
+          t('button', { type: 'button', text: 'Ir a línea…', onclick: async () => { const n = parseInt((await Visor.ui.prompt('Número de línea:', { ok: 'Ir' })) || '', 10); if (n > 0) jump(n); } }));
         const ed = t('div', { class: 'svg-ed' }, gut, ta, band, mirror);
         const note2 = t('p', { class: 'md-info svg-codenote', hidden: !cur.blobs.length, text: 'Las imágenes incrustadas se muestran abreviadas (⟦…⟧) para que editar sea fluido. Al guardar o copiar se restauran completas; si borras una marca, esa imagen se pierde.' });
         body.replaceChildren(t('div', { class: 'tpanel svg-code' }, t('div', { class: 'svg-codecol' }, bar2, ed, errLine, note2), t('div', { class: 'svg-prevcol' }, t('div', { class: 'md-prevlbl', text: 'Vista previa' }), codePrev.el)));
@@ -723,18 +729,32 @@
         let sel = nodeAt(root, cur.sel);
         if (!cur.collapsed) { cur.collapsed = new Set(); const total = root.querySelectorAll('*').length; if (total > 300) (function f(n, d) { if (d >= 2 && hasEl(n)) cur.collapsed.add(pathOf(root, n).join('.')); for (const c of n.children) f(c, d + 1); })(root, 0); }
         let clone = null;
-        const v = viewer({ onLayout: place, ref: true }); const ov = t('div', { class: 'svg-sel', hidden: true }); v.inner.append(ov);
+        const msel = new Set(), GRAPHIC = /^(path|rect|circle|ellipse|polygon|polyline|line|text|image|use)$/, HIDDEN_IN = 'defs,clipPath,mask,pattern,symbol,marker,linearGradient,radialGradient,filter';
+        let marqOn = !!cur._marq, order = [], anchor = null;
+        const v = viewer({ onLayout: place, ref: true, marquee: () => marqOn, onMarquee: (rc, add) => marqueePick(rc, add) });
+        const ov = t('div', { class: 'svg-sel', hidden: true }), ovm = t('div', { class: 'svg-selm', 'aria-hidden': 'true' }); v.inner.append(ov, ovm);
+        const selbar = t('div', { class: 'svg-selbar' }); v.stage.classList.toggle('marq', marqOn);
         const treeBox = t('div', { class: 'svg-tree', role: 'tree', 'aria-label': 'Elementos del SVG' }), insp = t('div', { class: 'svg-insp' });
         function paint() {
           clone = inlineClone(doc); v.set(clone.host, intrinsic(root));
           clone.host.addEventListener('click', e => {
             let n = e.composedPath()[0]; while (n && !clone.rev.has(n)) n = n.parentNode;
-            if (n) choose(clone.rev.get(n), true);
+            if (n) pick(clone.rev.get(n), e, true);
           });
         }
+        function placeMulti() {
+          ovm.replaceChildren(); if (!clone || !msel.size) return;
+          const b = v.inner.getBoundingClientRect(); let k = 0;
+          for (const n of msel) {
+            const e = clone.map.get(n); if (!e || k++ > 400) continue;
+            const q = e.getBoundingClientRect(); if (!q.width && !q.height) continue;
+            ovm.append(t('div', { class: 'svg-sel multi', style: 'left:' + (q.left - b.left) + 'px;top:' + (q.top - b.top) + 'px;width:' + Math.max(q.width, 2) + 'px;height:' + Math.max(q.height, 2) + 'px' }));
+          }
+        }
         function place() {
+          placeMulti();
           const el = clone && clone.map.get(sel); ov.hidden = true;
-          if (!el) return;
+          if (!el || msel.size > 1) return;
           const r = el.getBoundingClientRect(), b = v.inner.getBoundingClientRect();
           if (!r.width && !r.height) return;
           ov.style.cssText = 'left:' + (r.left - b.left) + 'px;top:' + (r.top - b.top) + 'px;width:' + Math.max(r.width, 2) + 'px;height:' + Math.max(r.height, 2) + 'px'; ov.hidden = false;
@@ -742,24 +762,80 @@
         function choose(n, reveal) {
           sel = n; cur.sel = pathOf(root, n);
           if (reveal) for (let a = n.parentElement; a; a = a.parentElement) cur.collapsed.delete(pathOf(root, a).join('.'));
-          rows(); inspector(); place();
+          rows(); inspector(); place(); bar();
           const b = treeBox.querySelector('.on'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest' });
         }
         function rows() {
-          const out = []; let count = 0;
+          const out = []; let count = 0; order = [];
           (function f(n, d) {
             if (count++ > 3000) return;
+            order.push(n);
             const key = pathOf(root, n).join('.'), open = !cur.collapsed.has(key), kids = hasEl(n);
             const id = n.getAttribute('id'), cls = (n.getAttribute('class') || '').trim().split(/\s+/)[0];
             const own = !kids && TEXT_TAGS.has(n.localName) ? trunc(n.textContent.trim().replace(/\s+/g, ' '), 22) : '';
-            const row = t('div', { class: 'svg-row' + (n === sel ? ' on' : ''), style: 'padding-left:' + (6 + d * 14) + 'px', role: 'treeitem', 'aria-selected': String(n === sel) },
+            const row = t('div', { class: 'svg-row' + (n === sel ? ' on' : '') + (msel.has(n) ? ' msel' : ''), style: 'padding-left:' + (6 + d * 14) + 'px', role: 'treeitem', 'aria-selected': String(n === sel) },
               kids ? t('button', { type: 'button', class: 'tw', 'aria-label': open ? 'Contraer' : 'Expandir', text: open ? '▾' : '▸', onclick: e => { e.stopPropagation(); open ? cur.collapsed.add(key) : cur.collapsed.delete(key); rows(); } }) : t('span', { class: 'tw' }),
-              t('button', { type: 'button', class: 'nm', onclick: () => choose(n) }, t('b', { text: '<' + tagName(n) + '>' }), id ? t('span', { class: 'id', text: ' #' + id }) : null, cls ? t('span', { class: 'id', text: ' .' + cls }) : null, own ? t('span', { class: 'tx', text: ' “' + own + '”' }) : null));
+              n === root ? t('span', { class: 'ms' }) : t('input', { type: 'checkbox', class: 'ms', checked: msel.has(n), 'aria-label': 'Marcar <' + tagName(n) + '> para borrar o editar varios', onchange: () => toggleM(n) }),
+              t('button', { type: 'button', class: 'nm', title: 'Clic: elegir · Ctrl/Mayús + clic: elegir varios', onclick: ev => pick(n, ev) }, t('b', { text: '<' + tagName(n) + '>' }), id ? t('span', { class: 'id', text: ' #' + id }) : null, cls ? t('span', { class: 'id', text: ' .' + cls }) : null, own ? t('span', { class: 'tx', text: ' “' + own + '”' }) : null));
             out.push(row);
             if (kids && open) for (const c of n.children) f(c, d + 1);
           })(root, 0);
           if (count > 3000) out.push(t('p', { class: 'md-info', text: 'Hay más de 3000 elementos: contrae ramas para ver el resto.' }));
           const st = treeBox.scrollTop; treeBox.replaceChildren(...out); treeBox.scrollTop = st;
+        }
+        /* ----- selección múltiple ----- */
+        const fillOf = n => n.getAttribute('fill') || (/(?:^|;)\s*fill\s*:\s*([^;]+)/.exec(n.getAttribute('style') || '') || [])[1] || (n.closest('[fill]') || {}).getAttribute && n.closest('[fill]').getAttribute('fill') || '';
+        function refreshMulti() { rows(); bar(); placeMulti(); }
+        function toggleM(n) { if (n === root) return; if (msel.has(n)) msel.delete(n); else { msel.add(n); anchor = n; } refreshMulti(); }
+        function rangeTo(n) {
+          const a = order.indexOf(anchor || sel), b2 = order.indexOf(n); if (a < 0 || b2 < 0) { toggleM(n); return; }
+          for (let i = Math.min(a, b2); i <= Math.max(a, b2); i++) if (order[i] !== root) msel.add(order[i]);
+          refreshMulti();
+        }
+        function pick(n, ev, fromCanvas) {
+          if (ev && (ev.ctrlKey || ev.metaKey)) { toggleM(n); return; }
+          if (ev && ev.shiftKey) { fromCanvas ? toggleM(n) : rangeTo(n); return; }
+          msel.clear(); anchor = n; choose(n, fromCanvas);
+        }
+        function marqueePick(rc, add) {
+          if (!clone) return; if (!add) msel.clear(); let n = 0;
+          for (const orig of root.querySelectorAll('*')) {
+            const ce = clone.map.get(orig);
+            if (!ce || !GRAPHIC.test(orig.localName) || orig.closest(HIDDEN_IN)) continue;
+            const q = ce.getBoundingClientRect(); if (!q.width && !q.height) continue;
+            if (q.left >= rc.l - 1 && q.right <= rc.r + 1 && q.top >= rc.t - 1 && q.bottom <= rc.b + 1) { msel.add(orig); n++; }
+          }
+          flash(n ? 'ok' : 'warn', n ? n + ' elemento(s) dentro del área. Revisa y pulsa «Eliminar» o sigue rodeando más (Mayús suma).' : 'No hay elementos completos dentro del área: rodéalos por completo.'); refreshMulti();
+        }
+        function selectSame(kind) {
+          if (sel === root) { flash('warn', 'Primero elige un elemento del dibujo.'); return; }
+          const tag = sel.localName, fl = fillOf(sel); let n = 0;
+          for (const e of root.querySelectorAll('*')) {
+            if (!GRAPHIC.test(e.localName) || e.closest(HIDDEN_IN)) continue;
+            if (kind === 'tag' ? e.localName === tag : (e.localName === tag || kind === 'fill') && fillOf(e) === fl) { msel.add(e); n++; }
+          }
+          msel.add(sel); flash('ok', n + ' elemento(s) ' + (kind === 'tag' ? 'del mismo tipo (<' + tag + '>)' : 'con el mismo relleno' + (fl ? ' (' + fl + ')' : '')) + '. Mira cuáles son y pulsa «Eliminar».'); refreshMulti();
+        }
+        function delMany(list) {
+          let nodes = (list || (msel.size ? [...msel] : [sel])).filter(n => n && n !== root && root.contains(n));
+          if (!nodes.length) return false;
+          nodes = nodes.filter(n => !nodes.some(o => o !== n && o.contains(n)));          // si se borra un grupo, no hace falta borrar lo de adentro
+          const par = nodes[0].parentElement || root; nodes.forEach(rm);
+          msel.clear(); sel = root.contains(par) ? par : root; cur.sel = pathOf(root, sel); commit(true);
+          msg.replaceChildren(t('div', { class: 'alert ok' }, t('p', { text: nodes.length === 1 ? 'Eliminé 1 elemento.' : 'Eliminé ' + nodes.length + ' elementos.' }),
+            t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn primary', text: 'Quitar el espacio sobrante', onclick: () => { try { const rr = window.__svgCanvasTrim(ctx); flash('ok', 'Lienzo ajustado al contenido (' + +rr.W.toFixed(1) + ' × ' + +rr.H.toFixed(1) + '). Puedes deshacerlo.'); } catch (er) { flash('err', er.message || String(er)); } } }),
+              t('button', { type: 'button', class: 'btn', text: 'Deshacer', onclick: () => undo() }))));
+          return true;
+        }
+        function bar() {
+          const n = msel.size;
+          selbar.replaceChildren(
+            t('button', { type: 'button', class: 'btn', 'aria-pressed': String(marqOn), title: 'Arrastra sobre el dibujo para rodear varios elementos completos; Mayús suma a lo ya elegido', text: marqOn ? '⬚ Por área: activada' : '⬚ Elegir por área', onclick: () => { marqOn = cur._marq = !marqOn; v.stage.classList.toggle('marq', marqOn); bar(); } }),
+            t('button', { type: 'button', class: 'btn', text: 'Mismo relleno', title: 'Elige todos los elementos con el mismo color de relleno que el seleccionado', onclick: () => selectSame('fill'), disabled: sel === root }),
+            t('button', { type: 'button', class: 'btn', text: 'Mismo tipo', title: 'Elige todos los <path>, <rect>… como el seleccionado', onclick: () => selectSame('tag'), disabled: sel === root }),
+            t('span', { class: 'svg-selcount', 'aria-live': 'polite', text: n ? n + ' elegido(s)' : '' }),
+            t('button', { type: 'button', class: 'btn danger', text: n ? 'Eliminar ' + n : 'Eliminar', disabled: !n, onclick: () => delMany() }),
+            t('button', { type: 'button', class: 'btn', text: 'Limpiar', disabled: !n, onclick: () => { msel.clear(); refreshMulti(); } }));
         }
         function commit(structural) {
           setText(ser(doc, cur.orig), { doc });                              // el modelo sigue siendo este mismo documento
@@ -780,7 +856,7 @@
             nm('↑ Subir', 'Dibujarlo más atrás (antes del elemento anterior)', () => mv(-1), isRoot || !sel.previousElementSibling),
             nm('↓ Bajar', 'Dibujarlo más adelante (después del siguiente)', () => mv(1), isRoot || !sel.nextElementSibling),
             nm('Duplicar', 'Copiar este elemento justo después', () => { const c = sel.cloneNode(true); sel.after(c); sel = c; commit(true); }, isRoot),
-            nm('Eliminar', 'Quitar este elemento', () => { if (!confirm('¿Eliminar <' + tagName(sel) + '> y todo lo que contiene?')) return; const par = sel.parentElement; rm(sel); sel = par; cur.sel = pathOf(root, par); commit(true); }, isRoot)));
+            nm('Eliminar', 'Quitar este elemento (puedes deshacerlo)', () => delMany([sel]), isRoot)));
           const list = t('div', { class: 'svg-attrs' });
           for (const a of [...sel.attributes]) {
             if (a.namespaceURI === NS.xmlns) continue;
@@ -818,8 +894,9 @@
           insp.replaceChildren(...kids);
         }
         if (!document.getElementById('svg-attr-names')) { const dl = t('datalist', { id: 'svg-attr-names' }); 'fill stroke stroke-width opacity fill-opacity stroke-opacity transform d x y width height cx cy r rx ry class id style display visibility fill-rule stroke-linecap stroke-linejoin stroke-dasharray font-family font-size font-weight text-anchor clip-path mask filter'.split(' ').forEach(n => dl.append(new Option(n))); document.body.append(dl); }
-        paint(); rows(); inspector();
-        body.replaceChildren(t('div', { class: 'tpanel svg-tree-wrap' }, t('div', { class: 'svg-treecol' }, t('p', { class: 'md-info', text: 'Toca un elemento en el dibujo o en la lista para editarlo. Los cambios se aplican al código.' }), treeBox, insp), t('div', { class: 'svg-prevcol' }, v.el)));
+        window.__svgDelete = () => treeBox.isConnected && delMany();
+        paint(); rows(); inspector(); bar();
+        body.replaceChildren(t('div', { class: 'tpanel svg-tree-wrap' }, t('div', { class: 'svg-treecol' }, t('p', { class: 'md-info', text: 'Toca un elemento para editarlo. Para borrar varios: marca las casillas, usa Ctrl/Mayús + clic, «Elegir por área» (rodea las letras) o «Mismo relleno». Todo se puede deshacer.' }), selbar, treeBox, insp), t('div', { class: 'svg-prevcol' }, v.el)));
         place();
       }
 
@@ -945,7 +1022,8 @@
       live = { dirty, update, host, docs: () => docs, tab: () => tab, refresh: () => { if (pick) { const v = pick.value; pick.replaceChildren(...docs.map((d, i) => new Option(d.f.name, i))); pick.value = v; } status(); } };
       window.__svgSave = () => host.contains(bar) && save();
       window.__svgUndo = redoIt => host.contains(bar) && (redoIt ? redo() : undo());
-      if (!window.__svgKeys) { window.__svgKeys = true; addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.classList.contains('mode-host') && document.querySelector('#host-body .svg-bar')) { e.preventDefault(); window.__svgSave(); } else if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[zy]$/i.test(e.key) && document.body.classList.contains('mode-host') && window.__svgUndo) { const tg = e.target; if (tg && /^(TEXTAREA|INPUT|SELECT)$/.test(tg.tagName)) return; e.preventDefault(); (e.key.toLowerCase() === 'y' || e.shiftKey) ? window.__svgUndo(true) : window.__svgUndo(false); } }); }
+      if (!window.__svgKeys) { window.__svgKeys = true; addEventListener('keydown', e => { if ((e.key === 'Delete' || e.key === 'Backspace') && !e.ctrlKey && !e.metaKey && !e.altKey && window.__svgDelete && document.body.classList.contains('mode-host') && !/^(TEXTAREA|INPUT|SELECT)$/.test((e.target || {}).tagName || '') && window.__svgDelete()) e.preventDefault(); });
+      addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.classList.contains('mode-host') && document.querySelector('#host-body .svg-bar')) { e.preventDefault(); window.__svgSave(); } else if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[zy]$/i.test(e.key) && document.body.classList.contains('mode-host') && window.__svgUndo) { const tg = e.target; if (tg && /^(TEXTAREA|INPUT|SELECT)$/.test(tg.tagName)) return; e.preventDefault(); (e.key.toLowerCase() === 'y' || e.shiftKey) ? window.__svgUndo(true) : window.__svgUndo(false); } }); }
       await show(docs[0]);
     },
   });

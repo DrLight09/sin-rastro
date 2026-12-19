@@ -114,7 +114,7 @@
   /* aviso al cerrar o recargar con trabajo que no está guardado en ningún proyecto (el navegador muestra su propio texto) */
   addEventListener('beforeunload', ev => {
     try {
-      if (!V.workspace.entries.length) return;
+      if (!V.workspace.entries.length || (V.prefs && V.prefs.get('warnClose') === false)) return;
       if (V.prefs && V.prefs.get('autoSave') && active.id) return;          // el autoguardado ya lo cubre
       const conEdicion = window.__svg && window.__svg.edited && window.__svg.edited().length;
       if (!conEdicion && !active.id) return;                                  // solo molesta si hay ediciones o un proyecto en marcha
@@ -166,7 +166,7 @@
         });
         const eb = t('button', { type: 'button', class: 'btn', text: 'Exportar' }); eb.onclick = act(eb, async () => { await exportRecord(r); say('Descargado «' + r.name + '.sinrastro».'); });
         const db_ = t('button', { type: 'button', class: 'btn', text: 'Borrar' });
-        db_.onclick = act(db_, async () => { if (!confirm('¿Borrar el proyecto «' + r.name + '» de este navegador? No se puede deshacer.')) return; await dbDel(r.id); if (active.id === r.id) { active.id = ''; refreshBtn(); } say('Proyecto borrado.'); await fill(); });
+        db_.onclick = act(db_, async () => { if (!(await V.ui.confirm('¿Borrar el proyecto «' + r.name + '» de este navegador? No se puede deshacer.', { ok: 'Borrar', danger: true }))) return; await dbDel(r.id); if (active.id === r.id) { active.id = ''; refreshBtn(); } say('Proyecto borrado.'); await fill(); });
         return t('div', { class: 'pj-row' + (r.id === active.id ? ' on' : '') }, nm, t('small', { text: r.items.length + (r.items.length === 1 ? ' archivo · ' : ' archivos · ') + size(r.bytes) + ' · guardado ' + when(r.updated) + (r.id === active.id ? ' · proyecto actual' : '') }), t('div', { class: 'btns' }, ob, eb, db_));
       }));
       if (navigator.storage && navigator.storage.estimate) { try { const q = await navigator.storage.estimate(); usage.textContent = 'Espacio del navegador usado: ' + size(q.usage || 0) + (q.quota ? ' de unos ' + size(q.quota) : '') + '.'; } catch (_) { /* sin dato */ } }

@@ -186,3 +186,24 @@
 .svg-nodes-ovl .mid-h:hover{opacity:1}
 .svg-nodes-ovl .mid-h circle{fill:#fff;stroke:var(--accent);stroke-width:1.5}
 .svg-nodes-ovl .mid-h path{stroke:var(--accent);stroke-width:1.8;fill:none}
+
+/* pestaña Lienzo */
+.cv-prev{display:flex;flex-wrap:wrap;gap:14px;margin:6px 0}
+.cv-fig{margin:0;display:grid;gap:4px;justify-items:start}
+.cv-box{display:grid;place-items:center;width:240px;height:240px;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden}
+.cv-img{max-width:100%;max-height:100%;outline:1px dashed var(--accent);outline-offset:-1px}
+.cv-fig figcaption{font-size:.8125rem;color:var(--muted)}
+.cv-pre .btn{min-height:34px;padding:2px 10px}
+
+/* selección múltiple en Elementos */
+.svg-viewer .svg-stage{position:relative}
+.svg-viewer .svg-stage.marq{cursor:crosshair}
+.svg-marq{position:absolute;z-index:5;pointer-events:none;border:1.5px dashed var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.svg-sel.multi{border-style:dashed}
+.svg-selbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
+.svg-selbar .btn{min-height:34px;padding:2px 10px}
+.svg-selbar .btn[aria-pressed=true]{background:var(--tint);border-color:var(--accent)}
+.svg-selcount{font-size:.8125rem;color:var(--muted);margin-left:auto}
+.svg-row .ms{flex:none;width:18px;height:18px;margin:0 2px 0 0;accent-color:var(--accent)}
+span.ms{display:inline-block}
+.svg-row.msel{background:var(--tint)}

@@ -585,5 +585,88 @@
     c.body.replaceChildren(t('div', { class: 'tpanel svg-var' }, compareCard(c, say), fit, cc, inv, syncCard, out));
   }
 
-  window.__svgTabs = { nodes: drawNodes, opt: drawOpt, var: drawVar };
+
+  /* ================= LIENZO: quitar espacio sobrante y fijar el tamaño final ================= */
+  /* mide el contenido visible (sin tocar el SVG real) y devuelve su caja en unidades del dibujo */
+  function canvasInfo(c) {
+    const r = c.parse(c.cur.text); if (r.err) throw new Error('Corrige primero el error de sintaxis.');
+    const m = measure(c, r.doc), it = c.intrinsic(m.root);
+    return { b: m.b, hasBg: !!m.bg, vb: m.vb, w: it.w, h: it.h };
+  }
+  /* o = { mode: 'trim', margin (en % del lado mayor del contenido) } | { mode: 'size', W, H, margin (px) } ; o.bg = ajustar también el fondo */
+  function canvasApply(c, o, text) {
+    const info = canvasInfo(c), b = info.b, bw = b.x2 - b.x, bh = b.y2 - b.y;
+    if (!(bw > 0 && bh > 0)) throw new Error('El dibujo no tiene tamaño medible.');
+    const r = c.parse(text || c.cur.text), doc = r.doc, root = doc.documentElement;
+    const first = [...root.children].find(e => e.namespaceURI === SVGNS && !SKIP.has(e.localName));
+    const bg = info.hasBg ? first : null;
+    let box, W, H;
+    if (o.mode === 'trim') {
+      const mg = Math.max(0, o.margin || 0) / 100 * Math.max(bw, bh);
+      box = [b.x - mg, b.y - mg, bw + 2 * mg, bh + 2 * mg];
+      W = info.w * box[2] / info.vb[2]; H = info.h * box[3] / info.vb[3];
+    } else {
+      W = Math.round(o.W); H = Math.round(o.H); const mg = Math.max(0, o.margin || 0);
+      if (!(W > 0 && H > 0)) throw new Error('Pon un ancho y un alto válidos.');
+      if (W - 2 * mg <= 0 || H - 2 * mg <= 0) throw new Error('El margen es demasiado grande para ese tamaño.');
+      const sc = Math.min((W - 2 * mg) / bw, (H - 2 * mg) / bh), vw = W / sc, vh = H / sc, cx = (b.x + b.x2) / 2, cy = (b.y + b.y2) / 2;
+      box = [cx - vw / 2, cy - vh / 2, vw, vh];
+    }
+    root.setAttribute('viewBox', box.map(f4).join(' '));
+    root.setAttribute('width', String(+W.toFixed(2))); root.setAttribute('height', String(+H.toFixed(2)));
+    root.removeAttribute('x'); root.removeAttribute('y');
+    let note = '';
+    if (bg && o.bg !== false) {
+      if (bg.localName === 'rect') { bg.setAttribute('x', f4(box[0])); bg.setAttribute('y', f4(box[1])); bg.setAttribute('width', f4(box[2])); bg.setAttribute('height', f4(box[3])); bg.removeAttribute('transform'); note = 'El fondo se ajustó al nuevo lienzo. '; }
+      else note = 'Hay un fondo que no es un rectángulo: no lo pude ajustar. ';
+    }
+    return { txt: c.format(doc, true, c.cur.text), note, box, W, H, content: [bw, bh] };
+  }
+
+  function drawCanvas(c) {
+    const t = c.t, cur = c.cur, p = c.parsed();
+    if (p.err) { c.body.replaceChildren(c.errorBox(p)); return; }
+    let info; try { info = canvasInfo(c); } catch (e) { c.body.replaceChildren(t('p', { class: 'alert err', text: e.message || String(e) })); return; }
+    const b = info.b, bw = b.x2 - b.x, bh = b.y2 - b.y, vb = info.vb, num = (v, d = 2) => String(+(+v).toFixed(d));
+    const free = [b.x - vb[0], b.y - vb[1], vb[0] + vb[2] - b.x2, vb[1] + vb[3] - b.y2].map(v => Math.round(v / (vb[2] || 1) * 1000) / 10);
+    const out = t('div', { 'aria-live': 'polite' }), say = (k, x) => out.replaceChildren(t('p', { class: 'alert ' + k, text: x }));
+    const run = fn => { try { fn(); } catch (e) { say('err', e.message || String(e)); } };
+    const card = (title, desc, ...kids) => t('section', { class: 'svg-vcard' }, t('h3', { text: title }), t('p', { class: 'md-info', text: desc }), ...kids);
+    const nin = (lbl, val, min, max, step, id) => { const i = t('input', { type: 'number', min, max, step, value: val, id, 'aria-label': lbl }); return [t('label', { class: 'svg-nxy', htmlFor: id }, lbl + ' ', i), i]; };
+    const thumb = (txt, label) => { const img = t('img', { alt: label, class: 'cv-img', src: URL.createObjectURL(new Blob([txt], { type: 'image/svg+xml' })) }); img.addEventListener('load', () => URL.revokeObjectURL(img.src)); return t('figure', { class: 'cv-fig' }, t('div', { class: 'cv-box bg-checker' }, img), t('figcaption', { text: label })); };
+    const prev = t('div', { class: 'cv-prev' });
+    const showPrev = fn => { try { const r = fn(); prev.replaceChildren(thumb(c.cur.text, 'Ahora'), thumb(r.txt, 'Después: ' + num(r.W) + ' × ' + num(r.H) + ' px')); out.replaceChildren(); return r; } catch (e) { prev.replaceChildren(); say('err', e.message || String(e)); return null; } };
+
+    /* 1) quitar el espacio sobrante */
+    const [mgL, mg] = nin('Margen (% del dibujo)', 0, 0, 50, 1, 'cv-mg'), bgK = t('input', { type: 'checkbox', id: 'cv-bgk', checked: true });
+    const trimOpts = () => ({ mode: 'trim', margin: +mg.value || 0, bg: bgK.checked });
+    const trimCard = card('Quitar el espacio sobrante', 'Mide lo que realmente se ve y ajusta el lienzo (viewBox) a eso. Úsalo después de borrar letras o piezas. El dibujo no se mueve ni se deforma, y mantiene la misma escala en pantalla.',
+      t('p', { class: 'md-info', text: 'Espacio libre ahora: izquierda ' + free[0] + ' %, arriba ' + free[1] + ' %, derecha ' + free[2] + ' %, abajo ' + free[3] + ' % (del ancho del lienzo).' }),
+      t('div', { class: 'svg-nxy-row' }, mgL), t('label', { class: 'svg-check', htmlFor: 'cv-bgk' }, bgK, ' Ajustar también el fondo, si hay uno'),
+      t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn', text: 'Ver cómo quedaría', onclick: () => showPrev(() => canvasApply(c, trimOpts())) }),
+        t('button', { type: 'button', class: 'btn primary', text: 'Recortar al contenido', onclick: () => run(() => { const r = canvasApply(c, trimOpts()); c.setText(r.txt); c.redraw(); c.flash('ok', r.note + 'Lienzo ajustado al contenido: ' + num(r.W) + ' × ' + num(r.H) + '. Puedes deshacerlo.'); }) })));
+
+    /* 2) tamaño final en píxeles */
+    const [wL, wI] = nin('Ancho (px)', Math.max(16, Math.round(info.w)) || 256, 1, 8192, 1, 'cv-w'), [hL, hI] = nin('Alto (px)', Math.max(16, Math.round(info.h)) || 256, 1, 8192, 1, 'cv-h'), [mL, mI] = nin('Margen (px)', 0, 0, 2048, 1, 'cv-m');
+    const ratio = t('select', { 'aria-label': 'Proporción' }, [['draw', 'Alto automático (la proporción del dibujo)'], ['sq', 'Cuadrado (alto = ancho)'], ['free', 'Ancho y alto libres']].map(([k, l]) => new Option(l, k)));
+    const bg2 = t('input', { type: 'checkbox', id: 'cv-bg2', checked: true });
+    const sync = () => {
+      const m = +mI.value || 0, W = +wI.value || 0;
+      if (ratio.value === 'sq') hI.value = W; else if (ratio.value === 'draw') hI.value = Math.max(1, Math.round((W - 2 * m) * bh / bw + 2 * m));
+      hI.disabled = ratio.value !== 'free';
+    };
+    const sizeOpts = () => ({ mode: 'size', W: +wI.value, H: +hI.value, margin: +mI.value || 0, bg: bg2.checked });
+    const upd = () => { sync(); showPrev(() => canvasApply(c, sizeOpts())); };
+    [wI, mI].forEach(i => i.addEventListener('input', upd)); hI.addEventListener('input', () => showPrev(() => canvasApply(c, sizeOpts()))); ratio.onchange = upd;
+    const presets = t('div', { class: 'btns cv-pre' }, ...[16, 24, 32, 48, 64, 128, 256, 512].map(n => t('button', { type: 'button', class: 'btn', text: n + ' px', onclick: () => { wI.value = n; upd(); } })));
+    const sizeCard = card('Tamaño final en píxeles', 'Escribe cuánto quieres que mida el SVG. Se escala el dibujo hasta llenar ese tamaño sin deformarlo y se centra, con el margen que pongas. Sirve para dejar todos los logos de la misma medida.',
+      t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Proporción' }), ratio), t('div', { class: 'svg-nxy-row' }, wL, hL, mL), presets,
+      t('label', { class: 'svg-check', htmlFor: 'cv-bg2' }, bg2, ' Ajustar también el fondo, si hay uno'),
+      t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn primary', text: 'Aplicar este tamaño', onclick: () => run(() => { sync(); const r = canvasApply(c, sizeOpts()); c.setText(r.txt); c.redraw(); c.flash('ok', r.note + 'Listo: ' + num(r.W) + ' × ' + num(r.H) + ' px, centrado. Puedes deshacerlo.'); }) })));
+    sync();
+    c.body.replaceChildren(t('div', { class: 'tpanel svg-panel svg-vtab' },
+      t('p', { class: 'md-info', text: 'Lienzo actual: viewBox ' + vb.map(v => num(v)).join(' ') + ' · ' + num(info.w) + ' × ' + num(info.h) + ' px · el dibujo ocupa ' + num(bw) + ' × ' + num(bh) + ' unidades' + (info.hasBg ? ' (tiene un fondo)' : '') + '.' }), trimCard, sizeCard, prev, out));
+  }
+  window.__svgCanvasTrim = c => { const r = canvasApply(c, { mode: 'trim', margin: 0 }); c.setText(r.txt); c.redraw(); return r; };
+  window.__svgTabs = { nodes: drawNodes, opt: drawOpt, var: drawVar, canvas: drawCanvas };
 })();

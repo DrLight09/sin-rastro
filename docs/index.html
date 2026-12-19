@@ -750,6 +750,27 @@ body.has-files:not(.is-working) .sh-act small{font-size:.8125rem;line-height:1.3
 .svg-nodes-ovl .mid-h:hover{opacity:1}
 .svg-nodes-ovl .mid-h circle{fill:#fff;stroke:var(--accent);stroke-width:1.5}
 .svg-nodes-ovl .mid-h path{stroke:var(--accent);stroke-width:1.8;fill:none}
+
+/* pestaña Lienzo */
+.cv-prev{display:flex;flex-wrap:wrap;gap:14px;margin:6px 0}
+.cv-fig{margin:0;display:grid;gap:4px;justify-items:start}
+.cv-box{display:grid;place-items:center;width:240px;height:240px;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden}
+.cv-img{max-width:100%;max-height:100%;outline:1px dashed var(--accent);outline-offset:-1px}
+.cv-fig figcaption{font-size:.8125rem;color:var(--muted)}
+.cv-pre .btn{min-height:34px;padding:2px 10px}
+
+/* selección múltiple en Elementos */
+.svg-viewer .svg-stage{position:relative}
+.svg-viewer .svg-stage.marq{cursor:crosshair}
+.svg-marq{position:absolute;z-index:5;pointer-events:none;border:1.5px dashed var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.svg-sel.multi{border-style:dashed}
+.svg-selbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
+.svg-selbar .btn{min-height:34px;padding:2px 10px}
+.svg-selbar .btn[aria-pressed=true]{background:var(--tint);border-color:var(--accent)}
+.svg-selcount{font-size:.8125rem;color:var(--muted);margin-left:auto}
+.svg-row .ms{flex:none;width:18px;height:18px;margin:0 2px 0 0;accent-color:var(--accent)}
+span.ms{display:inline-block}
+.svg-row.msel{background:var(--tint)}
 /* Convertir a MP4 */
 .vc-status{margin:0 0 10px;color:var(--muted)}
 .vc-status.alert{color:inherit}
@@ -841,6 +862,18 @@ html,body{max-width:100%;overflow-x:clip}
 .pj-row small{color:var(--muted)}
 .pj-ask{margin:8px 0}
 .pj-auto::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-left:6px}
+
+/* bandeja: el lápiz y el campo de renombrar ocupan su propia celda de la cuadrícula (antes caían en una fila nueva) */
+.sh-file{grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"c n e x" "c m e x"}
+.sh-file .ed{grid-area:e;align-self:center}
+.sh-file .rn,.sh-file input.rn{grid-area:n;width:100%;min-width:0;box-sizing:border-box}
+
+/* diálogos propios (Visor.ui) */
+.ui-dlg{max-width:440px;width:calc(100vw - 32px)}
+.ui-dlg .ui-msg{margin:6px 0 14px;line-height:1.45;white-space:pre-line}
+.ui-dlg .ui-in{width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border:1px solid var(--line-strong);border-radius:8px;margin-bottom:14px;background:var(--surface);color:inherit}
+.ui-dlg .ui-btns{justify-content:flex-end}
+.btn.danger{background:var(--err,#b3261e);border-color:var(--err,#b3261e);color:#fff}
 </style>
 </head>
 <body>
@@ -6084,7 +6117,7 @@ function pendingCount() {
   const protect = collectProtect();
   return Object.keys(changes).length + Object.keys(toggles).length + (protect.enabled && protect.password ? 1 : 0);
 }
-const confirmDiscard = () => (pendingCount() === 0 && !(S && S.dirty)) || confirm('Tienes cambios sin descargar. ¿Descartarlos?');
+const confirmDiscard = async () => (pendingCount() === 0 && !(S && S.dirty)) || Visor.ui.confirm('Tienes cambios sin descargar. ¿Descartarlos?', { ok: 'Descartar', danger: true });
 
 function refresh() {
   if (!S || S.mode !== 'edit') return;
@@ -6147,8 +6180,8 @@ $('#edit').addEventListener('click', () => {
   const first = form.querySelector('input:not([type=checkbox]),textarea');
   if (first) first.focus({ preventScroll: true });
 });
-$('#cancel').addEventListener('click', () => {
-  if (!confirmDiscard()) return;
+$('#cancel').addEventListener('click', async () => {
+  if (!(await confirmDiscard())) return;
   showAlert('', '');
   S.mode = 'view';
   render();
@@ -7614,6 +7647,32 @@ window.Visor = (() => {
   return { ext, on, emit, kinds, workspace, actions, is, all, shell: { ingest() { throw new Error('Visor.shell aún no está listo'); } } };
 })();
 </script>
+<script>/* Diálogos propios (en lugar de confirm/prompt/alert del navegador). Devuelven promesas.
+   Visor.ui.confirm(texto, { ok, cancel, danger, title }) → true/false · Visor.ui.prompt(texto, { value, ok }) → texto o null */
+(() => {
+  const V = window.Visor; if (!V) return;
+  const el = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'text') n.textContent = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (v != null && v !== false) n.setAttribute(k, v === true ? '' : v); } n.append(...kids.filter(Boolean)); return n; };
+  function ask(o) {
+    return new Promise(done => {
+      const dlg = el('dialog', { class: 'pwdlg ui-dlg', 'aria-label': o.title || o.text.slice(0, 60) });
+      let value = null, settled = false;
+      const end = v => { if (settled) return; settled = true; dlg.close(); dlg.remove(); done(v); };
+      const input = o.input ? el('input', { type: 'text', class: 'ui-in', value: o.value || '', 'aria-label': o.text, spellcheck: 'false' }) : null;
+      const okB = el('button', { type: 'button', class: 'btn ' + (o.danger ? 'danger' : 'primary'), text: o.ok || 'Aceptar', onclick: () => end(input ? input.value : true) });
+      const noB = el('button', { type: 'button', class: 'btn', text: o.cancel || 'Cancelar', onclick: () => end(input ? null : false) });
+      dlg.append(o.title ? el('h2', { text: o.title }) : '', el('p', { class: 'ui-msg', text: o.text }), input, el('div', { class: 'btns ui-btns' }, noB, okB));
+      dlg.addEventListener('cancel', ev => { ev.preventDefault(); end(input ? null : false); });
+      if (input) input.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); end(input.value); } });
+      document.body.append(dlg); dlg.showModal();
+      (input || (o.danger ? noB : okB)).focus(); if (input) input.select();
+    });
+  }
+  V.ui = {
+    confirm: (text, o = {}) => ask({ ...o, text }),
+    prompt: (text, o = {}) => ask({ ...o, text, input: true }),
+  };
+})();
+</script>
 <script>/* =====================================================================
    SHELL — una sola zona de carga, bandeja de archivos y acciones que
    aplican a lo seleccionado. No conoce ninguna función en concreto:
@@ -7662,9 +7721,9 @@ window.Visor = (() => {
   }
 
   /* ¿se puede cerrar lo abierto? (cambios sin guardar). files = solo esos archivos; sin files = toda la vista */
-  function canLeave(files) {
+  async function canLeave(files) {
     if (!open || typeof open.a.confirmLeave !== 'function') return true;
-    try { return open.a.confirmLeave(files) !== false; } catch (e) { console.error(e); return true; }
+    try { return (await open.a.confirmLeave(files)) !== false; } catch (e) { console.error(e); return true; }
   }
 
   function setHeading(a) {
@@ -7673,8 +7732,8 @@ window.Visor = (() => {
     document.title = (a.title || a.label) + ' — sin conexión';
   }
   /* cierra la vista abierta (sin preguntar si force) y vuelve a la bandeja, o al inicio si no hay archivos */
-  function close(force) {
-    if (!force && !canLeave()) return false;
+  async function close(force) {
+    if (!force && !(await canLeave())) return false;
     open = null; hostId = null;
     entering = true; $('#m-meta').click(); entering = false;
     body.classList.remove('mode-host'); $('#host-body').replaceChildren(); $('#alert').replaceChildren();
@@ -7688,7 +7747,7 @@ window.Visor = (() => {
   navIds.forEach(s => $(s).addEventListener('click', () => { if (!entering) { body.classList.remove('mode-host'); hostId = null; } refreshActive(); }));
 
   async function run(a, entries, opts = {}) {
-    if (!opts.keep && open && !canLeave()) return;
+    if (!opts.keep && open && !(await canLeave())) return;
     const files = entries.map(e => e.file);
     const ctx = { entries, workspace: V.workspace, host: $('#host-body'), shell };
     open = { a, ids: entries.map(e => e.id) }; busy++;
@@ -7716,7 +7775,7 @@ window.Visor = (() => {
     if (es.length === 1 && V.prefs && V.prefs.get('autoOpen')) {      // por defecto NO se abre nada solo: la persona elige
       const ok = V.actions.forSelection(es).filter(a => a.auto !== false);
       const a = ok.find(isActive) || ok[0];
-      if (a && (!open || canLeave())) await run(a, es, { keep: true });
+      if (a && (!open || await canLeave())) await run(a, es, { keep: true });
     } else { const s = $('#shell'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' }); }
   }
   const shell = { ingest, run, goHome, close, pick: (a, es) => run(a, es || V.workspace.selected()), state: () => open ? { action: open.a.id, ids: open.ids.slice() } : null };
@@ -7734,8 +7793,8 @@ window.Visor = (() => {
     else close(true);
   }
   function resetEngines() { try { window.__batch.set([]); window.__tools.set([]); window.__qual.clear(); } catch (e) { console.error(e); } }
-  function removeEntry(e) {
-    if (open && open.ids.includes(e.id) && !canLeave([e.file])) return;
+  async function removeEntry(e) {
+    if (open && open.ids.includes(e.id) && !(await canLeave([e.file]))) return;
     V.workspace.remove(e.id);
     if (!V.workspace.selected().length && V.workspace.entries.length) V.workspace.selectAll();   // que nunca quede todo desmarcado sin motivo
   }
@@ -7791,8 +7850,8 @@ window.Visor = (() => {
   /* ---- botones del shell ---- */
   $('#sh-add').addEventListener('click', () => $('#file').click());
   $('#sh-all').addEventListener('click', () => { const es = V.workspace.entries; if (V.workspace.selected().length === es.length) V.workspace.select([]); else V.workspace.selectAll(); });
-  $('#sh-clear').addEventListener('click', () => {
-    if (!canLeave()) return;
+  $('#sh-clear').addEventListener('click', async () => {
+    if (!(await canLeave())) return;
     open = null;   // ya se preguntó: no volver a preguntar al cerrar
     V.workspace.clear(); resetEngines(); close(true);
   });
@@ -7817,7 +7876,7 @@ window.Visor = (() => {
    ===================================================================== */
 (() => {
   'use strict';
-  const KEY = 'sinrastro.ajustes', DEF = { showInstall: true, autoOpen: false, hideTray: false, zipDate: false };
+  const KEY = 'sinrastro.ajustes', DEF = { showInstall: true, autoOpen: false, hideTray: false, zipDate: false, warnClose: true };
   const P = Object.assign({}, DEF), subs = [];
   try { Object.assign(P, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* sin almacenamiento */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { /* sin almacenamiento */ } };
@@ -7862,6 +7921,7 @@ window.Visor = (() => {
       opt('autoOpen', 'Abrir la primera acción al subir un archivo', 'Si está apagado, al subir un archivo eliges tú qué hacer con él.'),
       opt('hideTray', 'Ocultar la lista de archivos mientras edito', 'Deja más espacio para el contenido. También puedes usar el botón «Ocultar archivos» de arriba.'),
       opt('zipDate', 'Descargar en un .zip con la fecha original', 'El navegador no puede cambiar la fecha de un archivo que descarga. Dentro de un .zip la conserva: al extraerlo, el archivo vuelve a tener su fecha original y mantiene su lugar en la galería.'),
+      opt('warnClose', 'Avisar al cerrar la pestaña con cambios sin guardar', 'Es el único aviso que muestra el propio navegador (no se puede personalizar). Si lo apagas, la app nunca usa ventanas del navegador.'),
       t('div', { class: 'btns', style: 'margin-top:14px' }, done, reset));
     dlg.addEventListener('close', () => dlg.remove());
     document.body.append(dlg); dlg.showModal();
@@ -8107,7 +8167,7 @@ window.Visor = (() => {
   /* aviso al cerrar o recargar con trabajo que no está guardado en ningún proyecto (el navegador muestra su propio texto) */
   addEventListener('beforeunload', ev => {
     try {
-      if (!V.workspace.entries.length) return;
+      if (!V.workspace.entries.length || (V.prefs && V.prefs.get('warnClose') === false)) return;
       if (V.prefs && V.prefs.get('autoSave') && active.id) return;          // el autoguardado ya lo cubre
       const conEdicion = window.__svg && window.__svg.edited && window.__svg.edited().length;
       if (!conEdicion && !active.id) return;                                  // solo molesta si hay ediciones o un proyecto en marcha
@@ -8159,7 +8219,7 @@ window.Visor = (() => {
         });
         const eb = t('button', { type: 'button', class: 'btn', text: 'Exportar' }); eb.onclick = act(eb, async () => { await exportRecord(r); say('Descargado «' + r.name + '.sinrastro».'); });
         const db_ = t('button', { type: 'button', class: 'btn', text: 'Borrar' });
-        db_.onclick = act(db_, async () => { if (!confirm('¿Borrar el proyecto «' + r.name + '» de este navegador? No se puede deshacer.')) return; await dbDel(r.id); if (active.id === r.id) { active.id = ''; refreshBtn(); } say('Proyecto borrado.'); await fill(); });
+        db_.onclick = act(db_, async () => { if (!(await V.ui.confirm('¿Borrar el proyecto «' + r.name + '» de este navegador? No se puede deshacer.', { ok: 'Borrar', danger: true }))) return; await dbDel(r.id); if (active.id === r.id) { active.id = ''; refreshBtn(); } say('Proyecto borrado.'); await fill(); });
         return t('div', { class: 'pj-row' + (r.id === active.id ? ' on' : '') }, nm, t('small', { text: r.items.length + (r.items.length === 1 ? ' archivo · ' : ' archivos · ') + size(r.bytes) + ' · guardado ' + when(r.updated) + (r.id === active.id ? ' · proyecto actual' : '') }), t('div', { class: 'btns' }, ob, eb, db_));
       }));
       if (navigator.storage && navigator.storage.estimate) { try { const q = await navigator.storage.estimate(); usage.textContent = 'Espacio del navegador usado: ' + size(q.usage || 0) + (q.quota ? ' de unos ' + size(q.quota) : '') + '.'; } catch (_) { /* sin dato */ } }
@@ -8560,7 +8620,7 @@ Visor.actions.register({
     title: 'Markdown',
     lede: 'Lee y edita tus archivos .md con formato, sin conexión. Si el archivo trae un encabezado con datos (autor, fecha…), también lo verás.',
     accepts: es => Visor.all(es, 'markdown'),
-    confirmLeave: files => !live || !live.dirty(files) || confirm(files ? 'Ese archivo tiene cambios sin guardar. ¿Quitarlo y descartarlos?' : 'Tienes cambios sin guardar en el Markdown. ¿Descartarlos?'),
+    confirmLeave: files => !live || !live.dirty(files) || Visor.ui.confirm(files ? 'Ese archivo tiene cambios sin guardar. ¿Quitarlo y descartarlos?' : 'Tienes cambios sin guardar en el Markdown. ¿Descartarlos?', { ok: 'Descartar', danger: true }),
     update: files => live && live.update(files),
     async render(host, files) {
       const t = (tag, props, ...kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); e.append(...kids); return e; };
@@ -8650,7 +8710,7 @@ Visor.actions.register({
         cur.orig = cur.text; status('Descargado como «' + cur.f.name + '» (UTF-8).');
       }
       bSave.onclick = save;
-      bReset.onclick = () => { if (!cur || cur.text === cur.orig || !confirm('¿Volver al texto como estaba al abrirlo o guardarlo por última vez?')) return; cur.text = cur.orig; if (mode === 'edit') { ta.value = cur.text; changed(); } draw(); };
+      bReset.onclick = async () => { if (!cur || cur.text === cur.orig || !(await Visor.ui.confirm('¿Volver al texto como estaba al abrirlo o guardarlo por última vez?', { ok: 'Restaurar', danger: true }))) return; cur.text = cur.orig; if (mode === 'edit') { ta.value = cur.text; changed(); } draw(); };
 
       function status(msg) {
         if (!cur) return;
@@ -9452,7 +9512,7 @@ Visor.actions.register({
     title: 'SVG',
     lede: 'Abre tus gráficos SVG: míralos, edita el código o cada elemento, y quita los datos escondidos (programa, rutas, comentarios, ubicación de imágenes incrustadas).',
     accepts: es => Visor.all(es, 'svg'),
-    confirmLeave: files => !live || !live.dirty(files) || confirm(files ? 'Ese SVG tiene cambios sin guardar. ¿Quitarlo y descartarlos?' : 'Tienes cambios sin guardar en el SVG. ¿Descartarlos?'),
+    confirmLeave: files => !live || !live.dirty(files) || Visor.ui.confirm(files ? 'Ese SVG tiene cambios sin guardar. ¿Quitarlo y descartarlos?' : 'Tienes cambios sin guardar en el SVG. ¿Descartarlos?', { ok: 'Descartar', danger: true }),
     update: files => live && live.update(files),
     async render(host, files) {
       let docs = files.map(f => ({ f, text: null, orig: null, enc: '', gz: false, handle: null, hist: [], doc: null, err: null, pt: null, sel: [], collapsed: null, url: null, urlText: null, blobs: [] }));
@@ -9467,7 +9527,7 @@ Visor.actions.register({
       const bar = t('div', { class: 'md-bar svg-bar' });
       const pick = files.length > 1 ? t('select', { 'aria-label': 'Archivo' }) : null;
       if (pick) { files.forEach((f, i) => pick.append(new Option(f.name, i))); pick.onchange = () => show(docs[+pick.value]); bar.append(pick); }
-      const TABS = [['view', 'Vista'], ['code', 'Código'], ['tree', 'Elementos'], ['nodes', 'Nodos'], ['opt', 'Optimizar'], ['var', 'Variantes'], ['meta', 'Metadatos']];
+      const TABS = [['view', 'Vista'], ['code', 'Código'], ['tree', 'Elementos'], ['canvas', 'Lienzo'], ['nodes', 'Nodos'], ['opt', 'Optimizar'], ['var', 'Variantes'], ['meta', 'Metadatos']];
       const tog = t('div', { class: 'btns md-tog' }, TABS.map(([id, txt]) => t('button', { type: 'button', class: 'btn', 'data-m': id, text: txt, onclick: () => setTab(id) })));
       const bSave = t('button', { type: 'button', class: 'btn primary', text: 'Descargar SVG', onclick: () => save() });
       const bPng = t('button', { type: 'button', class: 'btn', text: 'Descargar PNG', onclick: () => pngDialog() });
@@ -9521,7 +9581,7 @@ Visor.actions.register({
       function flash(kind, text) { msg.replaceChildren(text ? t('p', { class: 'alert ' + kind, text }) : ''); }
       function redo() { if (!cur.fut || !cur.fut.length) return; const nx = cur.fut.pop(); cur.hist.push(cur.text); setText(nx, { noHist: true }); flash('ok', 'Cambio rehecho.'); redraw(); }
       function undo() { if (!cur.hist.length) return; const prev = cur.hist.pop(); (cur.fut = cur.fut || []).push(cur.text); setText(prev, { noHist: true }); flash('ok', 'Cambio deshecho.'); redraw(); }
-      function restore() { if (cur.text === cur.orig || !confirm('¿Volver al SVG como estaba al abrirlo o guardarlo por última vez?')) return; cur.hist.push(cur.text); cur.text = cur.orig; flash('ok', 'SVG restaurado.'); status(); redraw(); }
+      async function restore() { if (cur.text === cur.orig || !(await Visor.ui.confirm('¿Volver al SVG como estaba al abrirlo o guardarlo por última vez? (Después puedes usar «Deshacer».)', { ok: 'Restaurar' }))) return; cur.hist.push(cur.text); cur.text = cur.orig; flash('ok', 'SVG restaurado.'); status(); redraw(); }
 
       /* ----- guardar, copiar, PNG ----- */
       /* al descargar o copiar: asegura el xmlns y quita clases autogeneradas (sc-…) que no usa ningún <style> */
@@ -9695,7 +9755,7 @@ Visor.actions.register({
         stage.addEventListener('pointerdown', e => {
           if (e.pointerType === 'mouse' && e.button !== 0) return;
           ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-          if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, on: false };
+          if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, on: false, marq: !!(opts.marquee && opts.marquee()) };
           else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: scale() }; drag = null; }
         });
         stage.addEventListener('pointermove', e => {
@@ -9704,11 +9764,17 @@ Visor.actions.register({
           if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; view.zoom = Math.min(maxZoom(), Math.max(0.05, pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d)); suppress = true; layout(); return; }
           if (!drag) return;
           const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+          if (drag.marq) {                                   // selección por área: se dibuja un rectángulo en vez de mover el dibujo
+            if (!drag.on && Math.hypot(dx, dy) > 4) { drag.on = true; try { stage.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ } drag.el = t('div', { class: 'svg-marq', 'aria-hidden': 'true' }); stage.append(drag.el); }
+            if (drag.on) { const sr = stage.getBoundingClientRect(), l = Math.min(drag.x, e.clientX), tp = Math.min(drag.y, e.clientY); drag.el.style.cssText = 'left:' + (l - sr.left) + 'px;top:' + (tp - sr.top) + 'px;width:' + Math.abs(dx) + 'px;height:' + Math.abs(dy) + 'px'; drag.rect = { l, t: tp, r: l + Math.abs(dx), b: tp + Math.abs(dy) }; }
+            return;
+          }
           if (!drag.on && Math.hypot(dx, dy) > 4) { drag.on = true; try { stage.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ } stage.classList.add('panning'); }
           if (drag.on) { view.x = drag.vx + dx; view.y = drag.vy + dy; inner.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px)'; }
         });
         const up = e => {
           ptrs.delete(e.pointerId);
+          if (drag && drag.marq && drag.on) { if (drag.el) drag.el.remove(); if (drag.rect && e.type === 'pointerup' && opts.onMarquee) opts.onMarquee(drag.rect, e.shiftKey || e.ctrlKey || e.metaKey); }
           if (drag && drag.on) suppress = true;
           if (suppress) setTimeout(() => { suppress = false; }, 0);
           stage.classList.remove('panning'); drag = null; if (ptrs.size < 2) pinch = null;
@@ -9822,7 +9888,7 @@ Visor.actions.register({
           t('button', { type: 'button', text: 'Embellecer', title: 'Ordenar con sangrías', onclick: () => fmt(true) }),
           t('button', { type: 'button', text: 'Minificar', title: 'Quitar sangrías y espacios sobrantes', onclick: () => fmt(false) }),
           (() => { const b2 = t('button', { type: 'button', text: 'Ajuste de línea', title: 'Partir las líneas largas para no tener que desplazar a la derecha', 'aria-pressed': String(wrapOn), onclick: () => { wrapOn = !wrapOn; b2.setAttribute('aria-pressed', String(wrapOn)); try { localStorage.setItem('sinrastro.svgwrap', wrapOn ? '1' : '0'); } catch (_) { /* da igual */ } applyWrap(); } }); return b2; })(),
-          t('button', { type: 'button', text: 'Ir a línea…', onclick: () => { const n = parseInt(prompt('Número de línea:') || '', 10); if (n > 0) jump(n); } }));
+          t('button', { type: 'button', text: 'Ir a línea…', onclick: async () => { const n = parseInt((await Visor.ui.prompt('Número de línea:', { ok: 'Ir' })) || '', 10); if (n > 0) jump(n); } }));
         const ed = t('div', { class: 'svg-ed' }, gut, ta, band, mirror);
         const note2 = t('p', { class: 'md-info svg-codenote', hidden: !cur.blobs.length, text: 'Las imágenes incrustadas se muestran abreviadas (⟦…⟧) para que editar sea fluido. Al guardar o copiar se restauran completas; si borras una marca, esa imagen se pierde.' });
         body.replaceChildren(t('div', { class: 'tpanel svg-code' }, t('div', { class: 'svg-codecol' }, bar2, ed, errLine, note2), t('div', { class: 'svg-prevcol' }, t('div', { class: 'md-prevlbl', text: 'Vista previa' }), codePrev.el)));
@@ -9869,18 +9935,32 @@ Visor.actions.register({
         let sel = nodeAt(root, cur.sel);
         if (!cur.collapsed) { cur.collapsed = new Set(); const total = root.querySelectorAll('*').length; if (total > 300) (function f(n, d) { if (d >= 2 && hasEl(n)) cur.collapsed.add(pathOf(root, n).join('.')); for (const c of n.children) f(c, d + 1); })(root, 0); }
         let clone = null;
-        const v = viewer({ onLayout: place, ref: true }); const ov = t('div', { class: 'svg-sel', hidden: true }); v.inner.append(ov);
+        const msel = new Set(), GRAPHIC = /^(path|rect|circle|ellipse|polygon|polyline|line|text|image|use)$/, HIDDEN_IN = 'defs,clipPath,mask,pattern,symbol,marker,linearGradient,radialGradient,filter';
+        let marqOn = !!cur._marq, order = [], anchor = null;
+        const v = viewer({ onLayout: place, ref: true, marquee: () => marqOn, onMarquee: (rc, add) => marqueePick(rc, add) });
+        const ov = t('div', { class: 'svg-sel', hidden: true }), ovm = t('div', { class: 'svg-selm', 'aria-hidden': 'true' }); v.inner.append(ov, ovm);
+        const selbar = t('div', { class: 'svg-selbar' }); v.stage.classList.toggle('marq', marqOn);
         const treeBox = t('div', { class: 'svg-tree', role: 'tree', 'aria-label': 'Elementos del SVG' }), insp = t('div', { class: 'svg-insp' });
         function paint() {
           clone = inlineClone(doc); v.set(clone.host, intrinsic(root));
           clone.host.addEventListener('click', e => {
             let n = e.composedPath()[0]; while (n && !clone.rev.has(n)) n = n.parentNode;
-            if (n) choose(clone.rev.get(n), true);
+            if (n) pick(clone.rev.get(n), e, true);
           });
         }
+        function placeMulti() {
+          ovm.replaceChildren(); if (!clone || !msel.size) return;
+          const b = v.inner.getBoundingClientRect(); let k = 0;
+          for (const n of msel) {
+            const e = clone.map.get(n); if (!e || k++ > 400) continue;
+            const q = e.getBoundingClientRect(); if (!q.width && !q.height) continue;
+            ovm.append(t('div', { class: 'svg-sel multi', style: 'left:' + (q.left - b.left) + 'px;top:' + (q.top - b.top) + 'px;width:' + Math.max(q.width, 2) + 'px;height:' + Math.max(q.height, 2) + 'px' }));
+          }
+        }
         function place() {
+          placeMulti();
           const el = clone && clone.map.get(sel); ov.hidden = true;
-          if (!el) return;
+          if (!el || msel.size > 1) return;
           const r = el.getBoundingClientRect(), b = v.inner.getBoundingClientRect();
           if (!r.width && !r.height) return;
           ov.style.cssText = 'left:' + (r.left - b.left) + 'px;top:' + (r.top - b.top) + 'px;width:' + Math.max(r.width, 2) + 'px;height:' + Math.max(r.height, 2) + 'px'; ov.hidden = false;
@@ -9888,24 +9968,80 @@ Visor.actions.register({
         function choose(n, reveal) {
           sel = n; cur.sel = pathOf(root, n);
           if (reveal) for (let a = n.parentElement; a; a = a.parentElement) cur.collapsed.delete(pathOf(root, a).join('.'));
-          rows(); inspector(); place();
+          rows(); inspector(); place(); bar();
           const b = treeBox.querySelector('.on'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest' });
         }
         function rows() {
-          const out = []; let count = 0;
+          const out = []; let count = 0; order = [];
           (function f(n, d) {
             if (count++ > 3000) return;
+            order.push(n);
             const key = pathOf(root, n).join('.'), open = !cur.collapsed.has(key), kids = hasEl(n);
             const id = n.getAttribute('id'), cls = (n.getAttribute('class') || '').trim().split(/\s+/)[0];
             const own = !kids && TEXT_TAGS.has(n.localName) ? trunc(n.textContent.trim().replace(/\s+/g, ' '), 22) : '';
-            const row = t('div', { class: 'svg-row' + (n === sel ? ' on' : ''), style: 'padding-left:' + (6 + d * 14) + 'px', role: 'treeitem', 'aria-selected': String(n === sel) },
+            const row = t('div', { class: 'svg-row' + (n === sel ? ' on' : '') + (msel.has(n) ? ' msel' : ''), style: 'padding-left:' + (6 + d * 14) + 'px', role: 'treeitem', 'aria-selected': String(n === sel) },
               kids ? t('button', { type: 'button', class: 'tw', 'aria-label': open ? 'Contraer' : 'Expandir', text: open ? '▾' : '▸', onclick: e => { e.stopPropagation(); open ? cur.collapsed.add(key) : cur.collapsed.delete(key); rows(); } }) : t('span', { class: 'tw' }),
-              t('button', { type: 'button', class: 'nm', onclick: () => choose(n) }, t('b', { text: '<' + tagName(n) + '>' }), id ? t('span', { class: 'id', text: ' #' + id }) : null, cls ? t('span', { class: 'id', text: ' .' + cls }) : null, own ? t('span', { class: 'tx', text: ' “' + own + '”' }) : null));
+              n === root ? t('span', { class: 'ms' }) : t('input', { type: 'checkbox', class: 'ms', checked: msel.has(n), 'aria-label': 'Marcar <' + tagName(n) + '> para borrar o editar varios', onchange: () => toggleM(n) }),
+              t('button', { type: 'button', class: 'nm', title: 'Clic: elegir · Ctrl/Mayús + clic: elegir varios', onclick: ev => pick(n, ev) }, t('b', { text: '<' + tagName(n) + '>' }), id ? t('span', { class: 'id', text: ' #' + id }) : null, cls ? t('span', { class: 'id', text: ' .' + cls }) : null, own ? t('span', { class: 'tx', text: ' “' + own + '”' }) : null));
             out.push(row);
             if (kids && open) for (const c of n.children) f(c, d + 1);
           })(root, 0);
           if (count > 3000) out.push(t('p', { class: 'md-info', text: 'Hay más de 3000 elementos: contrae ramas para ver el resto.' }));
           const st = treeBox.scrollTop; treeBox.replaceChildren(...out); treeBox.scrollTop = st;
+        }
+        /* ----- selección múltiple ----- */
+        const fillOf = n => n.getAttribute('fill') || (/(?:^|;)\s*fill\s*:\s*([^;]+)/.exec(n.getAttribute('style') || '') || [])[1] || (n.closest('[fill]') || {}).getAttribute && n.closest('[fill]').getAttribute('fill') || '';
+        function refreshMulti() { rows(); bar(); placeMulti(); }
+        function toggleM(n) { if (n === root) return; if (msel.has(n)) msel.delete(n); else { msel.add(n); anchor = n; } refreshMulti(); }
+        function rangeTo(n) {
+          const a = order.indexOf(anchor || sel), b2 = order.indexOf(n); if (a < 0 || b2 < 0) { toggleM(n); return; }
+          for (let i = Math.min(a, b2); i <= Math.max(a, b2); i++) if (order[i] !== root) msel.add(order[i]);
+          refreshMulti();
+        }
+        function pick(n, ev, fromCanvas) {
+          if (ev && (ev.ctrlKey || ev.metaKey)) { toggleM(n); return; }
+          if (ev && ev.shiftKey) { fromCanvas ? toggleM(n) : rangeTo(n); return; }
+          msel.clear(); anchor = n; choose(n, fromCanvas);
+        }
+        function marqueePick(rc, add) {
+          if (!clone) return; if (!add) msel.clear(); let n = 0;
+          for (const orig of root.querySelectorAll('*')) {
+            const ce = clone.map.get(orig);
+            if (!ce || !GRAPHIC.test(orig.localName) || orig.closest(HIDDEN_IN)) continue;
+            const q = ce.getBoundingClientRect(); if (!q.width && !q.height) continue;
+            if (q.left >= rc.l - 1 && q.right <= rc.r + 1 && q.top >= rc.t - 1 && q.bottom <= rc.b + 1) { msel.add(orig); n++; }
+          }
+          flash(n ? 'ok' : 'warn', n ? n + ' elemento(s) dentro del área. Revisa y pulsa «Eliminar» o sigue rodeando más (Mayús suma).' : 'No hay elementos completos dentro del área: rodéalos por completo.'); refreshMulti();
+        }
+        function selectSame(kind) {
+          if (sel === root) { flash('warn', 'Primero elige un elemento del dibujo.'); return; }
+          const tag = sel.localName, fl = fillOf(sel); let n = 0;
+          for (const e of root.querySelectorAll('*')) {
+            if (!GRAPHIC.test(e.localName) || e.closest(HIDDEN_IN)) continue;
+            if (kind === 'tag' ? e.localName === tag : (e.localName === tag || kind === 'fill') && fillOf(e) === fl) { msel.add(e); n++; }
+          }
+          msel.add(sel); flash('ok', n + ' elemento(s) ' + (kind === 'tag' ? 'del mismo tipo (<' + tag + '>)' : 'con el mismo relleno' + (fl ? ' (' + fl + ')' : '')) + '. Mira cuáles son y pulsa «Eliminar».'); refreshMulti();
+        }
+        function delMany(list) {
+          let nodes = (list || (msel.size ? [...msel] : [sel])).filter(n => n && n !== root && root.contains(n));
+          if (!nodes.length) return false;
+          nodes = nodes.filter(n => !nodes.some(o => o !== n && o.contains(n)));          // si se borra un grupo, no hace falta borrar lo de adentro
+          const par = nodes[0].parentElement || root; nodes.forEach(rm);
+          msel.clear(); sel = root.contains(par) ? par : root; cur.sel = pathOf(root, sel); commit(true);
+          msg.replaceChildren(t('div', { class: 'alert ok' }, t('p', { text: nodes.length === 1 ? 'Eliminé 1 elemento.' : 'Eliminé ' + nodes.length + ' elementos.' }),
+            t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn primary', text: 'Quitar el espacio sobrante', onclick: () => { try { const rr = window.__svgCanvasTrim(ctx); flash('ok', 'Lienzo ajustado al contenido (' + +rr.W.toFixed(1) + ' × ' + +rr.H.toFixed(1) + '). Puedes deshacerlo.'); } catch (er) { flash('err', er.message || String(er)); } } }),
+              t('button', { type: 'button', class: 'btn', text: 'Deshacer', onclick: () => undo() }))));
+          return true;
+        }
+        function bar() {
+          const n = msel.size;
+          selbar.replaceChildren(
+            t('button', { type: 'button', class: 'btn', 'aria-pressed': String(marqOn), title: 'Arrastra sobre el dibujo para rodear varios elementos completos; Mayús suma a lo ya elegido', text: marqOn ? '⬚ Por área: activada' : '⬚ Elegir por área', onclick: () => { marqOn = cur._marq = !marqOn; v.stage.classList.toggle('marq', marqOn); bar(); } }),
+            t('button', { type: 'button', class: 'btn', text: 'Mismo relleno', title: 'Elige todos los elementos con el mismo color de relleno que el seleccionado', onclick: () => selectSame('fill'), disabled: sel === root }),
+            t('button', { type: 'button', class: 'btn', text: 'Mismo tipo', title: 'Elige todos los <path>, <rect>… como el seleccionado', onclick: () => selectSame('tag'), disabled: sel === root }),
+            t('span', { class: 'svg-selcount', 'aria-live': 'polite', text: n ? n + ' elegido(s)' : '' }),
+            t('button', { type: 'button', class: 'btn danger', text: n ? 'Eliminar ' + n : 'Eliminar', disabled: !n, onclick: () => delMany() }),
+            t('button', { type: 'button', class: 'btn', text: 'Limpiar', disabled: !n, onclick: () => { msel.clear(); refreshMulti(); } }));
         }
         function commit(structural) {
           setText(ser(doc, cur.orig), { doc });                              // el modelo sigue siendo este mismo documento
@@ -9926,7 +10062,7 @@ Visor.actions.register({
             nm('↑ Subir', 'Dibujarlo más atrás (antes del elemento anterior)', () => mv(-1), isRoot || !sel.previousElementSibling),
             nm('↓ Bajar', 'Dibujarlo más adelante (después del siguiente)', () => mv(1), isRoot || !sel.nextElementSibling),
             nm('Duplicar', 'Copiar este elemento justo después', () => { const c = sel.cloneNode(true); sel.after(c); sel = c; commit(true); }, isRoot),
-            nm('Eliminar', 'Quitar este elemento', () => { if (!confirm('¿Eliminar <' + tagName(sel) + '> y todo lo que contiene?')) return; const par = sel.parentElement; rm(sel); sel = par; cur.sel = pathOf(root, par); commit(true); }, isRoot)));
+            nm('Eliminar', 'Quitar este elemento (puedes deshacerlo)', () => delMany([sel]), isRoot)));
           const list = t('div', { class: 'svg-attrs' });
           for (const a of [...sel.attributes]) {
             if (a.namespaceURI === NS.xmlns) continue;
@@ -9964,8 +10100,9 @@ Visor.actions.register({
           insp.replaceChildren(...kids);
         }
         if (!document.getElementById('svg-attr-names')) { const dl = t('datalist', { id: 'svg-attr-names' }); 'fill stroke stroke-width opacity fill-opacity stroke-opacity transform d x y width height cx cy r rx ry class id style display visibility fill-rule stroke-linecap stroke-linejoin stroke-dasharray font-family font-size font-weight text-anchor clip-path mask filter'.split(' ').forEach(n => dl.append(new Option(n))); document.body.append(dl); }
-        paint(); rows(); inspector();
-        body.replaceChildren(t('div', { class: 'tpanel svg-tree-wrap' }, t('div', { class: 'svg-treecol' }, t('p', { class: 'md-info', text: 'Toca un elemento en el dibujo o en la lista para editarlo. Los cambios se aplican al código.' }), treeBox, insp), t('div', { class: 'svg-prevcol' }, v.el)));
+        window.__svgDelete = () => treeBox.isConnected && delMany();
+        paint(); rows(); inspector(); bar();
+        body.replaceChildren(t('div', { class: 'tpanel svg-tree-wrap' }, t('div', { class: 'svg-treecol' }, t('p', { class: 'md-info', text: 'Toca un elemento para editarlo. Para borrar varios: marca las casillas, usa Ctrl/Mayús + clic, «Elegir por área» (rodea las letras) o «Mismo relleno». Todo se puede deshacer.' }), selbar, treeBox, insp), t('div', { class: 'svg-prevcol' }, v.el)));
         place();
       }
 
@@ -10091,7 +10228,8 @@ Visor.actions.register({
       live = { dirty, update, host, docs: () => docs, tab: () => tab, refresh: () => { if (pick) { const v = pick.value; pick.replaceChildren(...docs.map((d, i) => new Option(d.f.name, i))); pick.value = v; } status(); } };
       window.__svgSave = () => host.contains(bar) && save();
       window.__svgUndo = redoIt => host.contains(bar) && (redoIt ? redo() : undo());
-      if (!window.__svgKeys) { window.__svgKeys = true; addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.classList.contains('mode-host') && document.querySelector('#host-body .svg-bar')) { e.preventDefault(); window.__svgSave(); } else if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[zy]$/i.test(e.key) && document.body.classList.contains('mode-host') && window.__svgUndo) { const tg = e.target; if (tg && /^(TEXTAREA|INPUT|SELECT)$/.test(tg.tagName)) return; e.preventDefault(); (e.key.toLowerCase() === 'y' || e.shiftKey) ? window.__svgUndo(true) : window.__svgUndo(false); } }); }
+      if (!window.__svgKeys) { window.__svgKeys = true; addEventListener('keydown', e => { if ((e.key === 'Delete' || e.key === 'Backspace') && !e.ctrlKey && !e.metaKey && !e.altKey && window.__svgDelete && document.body.classList.contains('mode-host') && !/^(TEXTAREA|INPUT|SELECT)$/.test((e.target || {}).tagName || '') && window.__svgDelete()) e.preventDefault(); });
+      addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.classList.contains('mode-host') && document.querySelector('#host-body .svg-bar')) { e.preventDefault(); window.__svgSave(); } else if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[zy]$/i.test(e.key) && document.body.classList.contains('mode-host') && window.__svgUndo) { const tg = e.target; if (tg && /^(TEXTAREA|INPUT|SELECT)$/.test(tg.tagName)) return; e.preventDefault(); (e.key.toLowerCase() === 'y' || e.shiftKey) ? window.__svgUndo(true) : window.__svgUndo(false); } }); }
       await show(docs[0]);
     },
   });
@@ -10702,7 +10840,90 @@ Visor.actions.register({
     c.body.replaceChildren(t('div', { class: 'tpanel svg-var' }, compareCard(c, say), fit, cc, inv, syncCard, out));
   }
 
-  window.__svgTabs = { nodes: drawNodes, opt: drawOpt, var: drawVar };
+
+  /* ================= LIENZO: quitar espacio sobrante y fijar el tamaño final ================= */
+  /* mide el contenido visible (sin tocar el SVG real) y devuelve su caja en unidades del dibujo */
+  function canvasInfo(c) {
+    const r = c.parse(c.cur.text); if (r.err) throw new Error('Corrige primero el error de sintaxis.');
+    const m = measure(c, r.doc), it = c.intrinsic(m.root);
+    return { b: m.b, hasBg: !!m.bg, vb: m.vb, w: it.w, h: it.h };
+  }
+  /* o = { mode: 'trim', margin (en % del lado mayor del contenido) } | { mode: 'size', W, H, margin (px) } ; o.bg = ajustar también el fondo */
+  function canvasApply(c, o, text) {
+    const info = canvasInfo(c), b = info.b, bw = b.x2 - b.x, bh = b.y2 - b.y;
+    if (!(bw > 0 && bh > 0)) throw new Error('El dibujo no tiene tamaño medible.');
+    const r = c.parse(text || c.cur.text), doc = r.doc, root = doc.documentElement;
+    const first = [...root.children].find(e => e.namespaceURI === SVGNS && !SKIP.has(e.localName));
+    const bg = info.hasBg ? first : null;
+    let box, W, H;
+    if (o.mode === 'trim') {
+      const mg = Math.max(0, o.margin || 0) / 100 * Math.max(bw, bh);
+      box = [b.x - mg, b.y - mg, bw + 2 * mg, bh + 2 * mg];
+      W = info.w * box[2] / info.vb[2]; H = info.h * box[3] / info.vb[3];
+    } else {
+      W = Math.round(o.W); H = Math.round(o.H); const mg = Math.max(0, o.margin || 0);
+      if (!(W > 0 && H > 0)) throw new Error('Pon un ancho y un alto válidos.');
+      if (W - 2 * mg <= 0 || H - 2 * mg <= 0) throw new Error('El margen es demasiado grande para ese tamaño.');
+      const sc = Math.min((W - 2 * mg) / bw, (H - 2 * mg) / bh), vw = W / sc, vh = H / sc, cx = (b.x + b.x2) / 2, cy = (b.y + b.y2) / 2;
+      box = [cx - vw / 2, cy - vh / 2, vw, vh];
+    }
+    root.setAttribute('viewBox', box.map(f4).join(' '));
+    root.setAttribute('width', String(+W.toFixed(2))); root.setAttribute('height', String(+H.toFixed(2)));
+    root.removeAttribute('x'); root.removeAttribute('y');
+    let note = '';
+    if (bg && o.bg !== false) {
+      if (bg.localName === 'rect') { bg.setAttribute('x', f4(box[0])); bg.setAttribute('y', f4(box[1])); bg.setAttribute('width', f4(box[2])); bg.setAttribute('height', f4(box[3])); bg.removeAttribute('transform'); note = 'El fondo se ajustó al nuevo lienzo. '; }
+      else note = 'Hay un fondo que no es un rectángulo: no lo pude ajustar. ';
+    }
+    return { txt: c.format(doc, true, c.cur.text), note, box, W, H, content: [bw, bh] };
+  }
+
+  function drawCanvas(c) {
+    const t = c.t, cur = c.cur, p = c.parsed();
+    if (p.err) { c.body.replaceChildren(c.errorBox(p)); return; }
+    let info; try { info = canvasInfo(c); } catch (e) { c.body.replaceChildren(t('p', { class: 'alert err', text: e.message || String(e) })); return; }
+    const b = info.b, bw = b.x2 - b.x, bh = b.y2 - b.y, vb = info.vb, num = (v, d = 2) => String(+(+v).toFixed(d));
+    const free = [b.x - vb[0], b.y - vb[1], vb[0] + vb[2] - b.x2, vb[1] + vb[3] - b.y2].map(v => Math.round(v / (vb[2] || 1) * 1000) / 10);
+    const out = t('div', { 'aria-live': 'polite' }), say = (k, x) => out.replaceChildren(t('p', { class: 'alert ' + k, text: x }));
+    const run = fn => { try { fn(); } catch (e) { say('err', e.message || String(e)); } };
+    const card = (title, desc, ...kids) => t('section', { class: 'svg-vcard' }, t('h3', { text: title }), t('p', { class: 'md-info', text: desc }), ...kids);
+    const nin = (lbl, val, min, max, step, id) => { const i = t('input', { type: 'number', min, max, step, value: val, id, 'aria-label': lbl }); return [t('label', { class: 'svg-nxy', htmlFor: id }, lbl + ' ', i), i]; };
+    const thumb = (txt, label) => { const img = t('img', { alt: label, class: 'cv-img', src: URL.createObjectURL(new Blob([txt], { type: 'image/svg+xml' })) }); img.addEventListener('load', () => URL.revokeObjectURL(img.src)); return t('figure', { class: 'cv-fig' }, t('div', { class: 'cv-box bg-checker' }, img), t('figcaption', { text: label })); };
+    const prev = t('div', { class: 'cv-prev' });
+    const showPrev = fn => { try { const r = fn(); prev.replaceChildren(thumb(c.cur.text, 'Ahora'), thumb(r.txt, 'Después: ' + num(r.W) + ' × ' + num(r.H) + ' px')); out.replaceChildren(); return r; } catch (e) { prev.replaceChildren(); say('err', e.message || String(e)); return null; } };
+
+    /* 1) quitar el espacio sobrante */
+    const [mgL, mg] = nin('Margen (% del dibujo)', 0, 0, 50, 1, 'cv-mg'), bgK = t('input', { type: 'checkbox', id: 'cv-bgk', checked: true });
+    const trimOpts = () => ({ mode: 'trim', margin: +mg.value || 0, bg: bgK.checked });
+    const trimCard = card('Quitar el espacio sobrante', 'Mide lo que realmente se ve y ajusta el lienzo (viewBox) a eso. Úsalo después de borrar letras o piezas. El dibujo no se mueve ni se deforma, y mantiene la misma escala en pantalla.',
+      t('p', { class: 'md-info', text: 'Espacio libre ahora: izquierda ' + free[0] + ' %, arriba ' + free[1] + ' %, derecha ' + free[2] + ' %, abajo ' + free[3] + ' % (del ancho del lienzo).' }),
+      t('div', { class: 'svg-nxy-row' }, mgL), t('label', { class: 'svg-check', htmlFor: 'cv-bgk' }, bgK, ' Ajustar también el fondo, si hay uno'),
+      t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn', text: 'Ver cómo quedaría', onclick: () => showPrev(() => canvasApply(c, trimOpts())) }),
+        t('button', { type: 'button', class: 'btn primary', text: 'Recortar al contenido', onclick: () => run(() => { const r = canvasApply(c, trimOpts()); c.setText(r.txt); c.redraw(); c.flash('ok', r.note + 'Lienzo ajustado al contenido: ' + num(r.W) + ' × ' + num(r.H) + '. Puedes deshacerlo.'); }) })));
+
+    /* 2) tamaño final en píxeles */
+    const [wL, wI] = nin('Ancho (px)', Math.max(16, Math.round(info.w)) || 256, 1, 8192, 1, 'cv-w'), [hL, hI] = nin('Alto (px)', Math.max(16, Math.round(info.h)) || 256, 1, 8192, 1, 'cv-h'), [mL, mI] = nin('Margen (px)', 0, 0, 2048, 1, 'cv-m');
+    const ratio = t('select', { 'aria-label': 'Proporción' }, [['draw', 'Alto automático (la proporción del dibujo)'], ['sq', 'Cuadrado (alto = ancho)'], ['free', 'Ancho y alto libres']].map(([k, l]) => new Option(l, k)));
+    const bg2 = t('input', { type: 'checkbox', id: 'cv-bg2', checked: true });
+    const sync = () => {
+      const m = +mI.value || 0, W = +wI.value || 0;
+      if (ratio.value === 'sq') hI.value = W; else if (ratio.value === 'draw') hI.value = Math.max(1, Math.round((W - 2 * m) * bh / bw + 2 * m));
+      hI.disabled = ratio.value !== 'free';
+    };
+    const sizeOpts = () => ({ mode: 'size', W: +wI.value, H: +hI.value, margin: +mI.value || 0, bg: bg2.checked });
+    const upd = () => { sync(); showPrev(() => canvasApply(c, sizeOpts())); };
+    [wI, mI].forEach(i => i.addEventListener('input', upd)); hI.addEventListener('input', () => showPrev(() => canvasApply(c, sizeOpts()))); ratio.onchange = upd;
+    const presets = t('div', { class: 'btns cv-pre' }, ...[16, 24, 32, 48, 64, 128, 256, 512].map(n => t('button', { type: 'button', class: 'btn', text: n + ' px', onclick: () => { wI.value = n; upd(); } })));
+    const sizeCard = card('Tamaño final en píxeles', 'Escribe cuánto quieres que mida el SVG. Se escala el dibujo hasta llenar ese tamaño sin deformarlo y se centra, con el margen que pongas. Sirve para dejar todos los logos de la misma medida.',
+      t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Proporción' }), ratio), t('div', { class: 'svg-nxy-row' }, wL, hL, mL), presets,
+      t('label', { class: 'svg-check', htmlFor: 'cv-bg2' }, bg2, ' Ajustar también el fondo, si hay uno'),
+      t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn primary', text: 'Aplicar este tamaño', onclick: () => run(() => { sync(); const r = canvasApply(c, sizeOpts()); c.setText(r.txt); c.redraw(); c.flash('ok', r.note + 'Listo: ' + num(r.W) + ' × ' + num(r.H) + ' px, centrado. Puedes deshacerlo.'); }) })));
+    sync();
+    c.body.replaceChildren(t('div', { class: 'tpanel svg-panel svg-vtab' },
+      t('p', { class: 'md-info', text: 'Lienzo actual: viewBox ' + vb.map(v => num(v)).join(' ') + ' · ' + num(info.w) + ' × ' + num(info.h) + ' px · el dibujo ocupa ' + num(bw) + ' × ' + num(bh) + ' unidades' + (info.hasBg ? ' (tiene un fondo)' : '') + '.' }), trimCard, sizeCard, prev, out));
+  }
+  window.__svgCanvasTrim = c => { const r = canvasApply(c, { mode: 'trim', margin: 0 }); c.setText(r.txt); c.redraw(); return r; };
+  window.__svgTabs = { nodes: drawNodes, opt: drawOpt, var: drawVar, canvas: drawCanvas };
 })();
 </script>
 <script>/* Acción: editar una imagen — recortar en formas, quitar el fondo y convertirla en SVG.
@@ -11475,7 +11696,7 @@ Visor.actions.register({
     title: 'Convertir a MP4',
     lede: 'Elige la mejor forma de convertirlo: primero intenta solo cambiar el contenedor (sin recodificar); si no se puede, usa H.264 y AAC con alta calidad.',
     accepts: es => es.length === 1 && (Visor.is(es[0], 'video') || EXTS.test(es[0].name)),
-    confirmLeave: () => !Engine.busy || confirm('Hay una conversión en curso. Si sales, se cancela. ¿Salir?'),
+    confirmLeave: () => !Engine.busy || Visor.ui.confirm('Hay una conversión en curso. Si sales, se cancela. ¿Salir?', { ok: 'Salir', danger: true }),
     async render(host, files) {
       const file = files[0], my = ++session, live = () => my === session && host.isConnected;
       if (current && current.url) URL.revokeObjectURL(current.url);
@@ -11670,7 +11891,7 @@ Visor.actions.register({
     title: 'Comprimir video',
     lede: 'Por defecto no cambia la resolución ni los FPS y el audio se copia sin tocar. Tú decides cuánto comprimir.',
     accepts: es => es.length === 1 && (Visor.is(es[0], 'video') || EXTS.test(es[0].name)),
-    confirmLeave: () => !E.busy || confirm('Hay una compresión en curso. Si sales, se cancela. ¿Salir?'),
+    confirmLeave: () => !E.busy || Visor.ui.confirm('Hay una compresión en curso. Si sales, se cancela. ¿Salir?', { ok: 'Salir', danger: true }),
     async render(host, files) {
       const file = files[0], my = ++session, live = () => my === session && host.isConnected;
       freeUrls(); E.dispose();

@@ -93,7 +93,7 @@
     title: 'Comprimir video',
     lede: 'Por defecto no cambia la resolución ni los FPS y el audio se copia sin tocar. Tú decides cuánto comprimir.',
     accepts: es => es.length === 1 && (Visor.is(es[0], 'video') || EXTS.test(es[0].name)),
-    confirmLeave: () => !E.busy || confirm('Hay una compresión en curso. Si sales, se cancela. ¿Salir?'),
+    confirmLeave: () => !E.busy || Visor.ui.confirm('Hay una compresión en curso. Si sales, se cancela. ¿Salir?', { ok: 'Salir', danger: true }),
     async render(host, files) {
       const file = files[0], my = ++session, live = () => my === session && host.isConnected;
       freeUrls(); E.dispose();

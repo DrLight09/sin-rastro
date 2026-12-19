@@ -2532,7 +2532,7 @@ function pendingCount() {
   const protect = collectProtect();
   return Object.keys(changes).length + Object.keys(toggles).length + (protect.enabled && protect.password ? 1 : 0);
 }
-const confirmDiscard = () => (pendingCount() === 0 && !(S && S.dirty)) || confirm('Tienes cambios sin descargar. ¿Descartarlos?');
+const confirmDiscard = async () => (pendingCount() === 0 && !(S && S.dirty)) || Visor.ui.confirm('Tienes cambios sin descargar. ¿Descartarlos?', { ok: 'Descartar', danger: true });
 
 function refresh() {
   if (!S || S.mode !== 'edit') return;
@@ -2595,8 +2595,8 @@ $('#edit').addEventListener('click', () => {
   const first = form.querySelector('input:not([type=checkbox]),textarea');
   if (first) first.focus({ preventScroll: true });
 });
-$('#cancel').addEventListener('click', () => {
-  if (!confirmDiscard()) return;
+$('#cancel').addEventListener('click', async () => {
+  if (!(await confirmDiscard())) return;
   showAlert('', '');
   S.mode = 'view';
   render();
