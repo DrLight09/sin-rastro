@@ -31,15 +31,15 @@
     const doc = p.doc, root = doc.documentElement;
     const shapes = () => [...root.querySelectorAll(SHAPES)];
     if (!shapes().length) { c.body.replaceChildren(t('div', { class: 'tpanel' }, t('p', { class: 'alert warn', text: 'Este SVG no tiene trazados (path, polygon o polyline) cuyos nodos se puedan editar. Las formas básicas (rect, circle…) se editan en «Elementos».' }))); return; }
-    let sel = null, segs = null, selSeg = -1, readErr = '', cl = null, drag = null, lastTap = { i: -1, t: 0 };
-    const O = { merge: 1.5, collinear: true, snap: false, smooth: false, tol: 1, scope: 'sel', dragSnap: false };
-    const load = el => { sel = el; segs = null; selSeg = -1; readErr = ''; if (!el) return; try { segs = readSegs(el); } catch (e) { readErr = e.message; } };
+    let sel = null, segs = null, selSeg = -1, readErr = '', cl = null, drag = null, lastTap = { i: -1, t: 0 }, multi = [], focusSeg = -1, guides = null, nodePts = [];
+    const O = { merge: 1.5, collinear: true, snap: false, smooth: false, tol: 1, scope: 'sel', dragSnap: false, magnet: true, allCtl: false, stTol: 0 };
+    const load = el => { sel = el; segs = null; selSeg = -1; multi = []; focusSeg = -1; readErr = ''; if (!el) return; try { segs = readSegs(el); } catch (e) { readErr = e.message; } };
     load(shapes()[Math.min(cur.nsel || 0, shapes().length - 1)]);
 
-    const v = c.viewer({ onLayout: place, ref: true });
+    const v = c.viewer({ onLayout: place, ref: true, marquee: e => !!(e && e.shiftKey), onMarquee: (rc, add) => marqueePick(rc, add), keepArrows: () => selSeg >= 0 });
     const ovl = document.createElementNS(SVGNS, 'svg'); ovl.setAttribute('class', 'svg-nodes-ovl'); v.inner.append(ovl);
-    const picker = t('select', { 'aria-label': 'Trazado a editar', class: 'svg-npick' }), insp = t('div', { class: 'svg-ninsp' }), cleanBox = t('div', { class: 'svg-nclean' }), jagBox = t('div');
-    const hint = t('p', { class: 'md-info', text: 'Toca un trazado para elegirlo. Arrastra sus nodos para moverlos; doble clic (o Supr) borra el nodo; toca un «+» en medio de un tramo para agregar ahí un nodo (y arrástralo al instante).' });
+    const picker = t('select', { 'aria-label': 'Trazado a editar', class: 'svg-npick' }), insp = t('div', { class: 'svg-ninsp' }), cleanBox = t('div', { class: 'svg-nclean' }), alignBox = t('div', { class: 'svg-nclean svg-nalbox' }), jagBox = t('div');
+    const hint = t('p', { class: 'md-info', text: 'Toca un trazado para elegirlo y un tramo para ver sus controles. Arrastra los nodos; doble clic (o Supr) borra; «+» en medio de un tramo agrega un nodo. Los rombos naranjas curvan el tramo (los huecos curvan una recta). Mayús + clic o + arrastrar elige varios nodos; con Mayús al arrastrar solo se mueve en horizontal o vertical; las flechas mueven el nodo (Mayús ×10, Alt ×0,1).' });
 
     function fillPicker() {
       const all = shapes(); picker.replaceChildren(...all.map((el, i) => { let n = null; if (all.length <= 300) { try { n = g.nodeCount(readSegs(el)); } catch (_) { n = '?'; } } return new Option(labelOf(el, i, n), i); }));
@@ -57,86 +57,164 @@
     }
     const toLocal = (x, y) => { const el = cl.map.get(sel), m = el && el.getScreenCTM(); if (!m) return null; const q = new DOMPoint(x, y).matrixTransform(m.inverse()); return [q.x, q.y]; };
     const nodeSegs = () => segs ? segs.map((s, i) => [s, i]).filter(([s]) => s.c !== 'Z') : [];
+    const numOf = i => nodeSegs().findIndex(([, j]) => j === i) + 1;                  // número de nodo que ve el usuario (1, 2, 3…)
+    const unitTol = () => { const vb = viewBoxOf(c, root); return Math.max(.01, Math.max(vb[2], vb[3]) * .004); };     // «casi alineado»: 0,4 % del lienzo
+    const f2 = v => String(+v.toFixed(2)).replace('.', ',');
+    /* selección: un nodo, o varios (Mayús + clic o Mayús + arrastrar un área). El primero que eliges es la referencia al alinear. */
+    function select(i, add) {
+      if (add) { const k = multi.indexOf(i); if (k >= 0) { multi.splice(k, 1); selSeg = multi.length ? multi[multi.length - 1] : -1; } else { multi.push(i); selSeg = i; } } else { multi = [i]; selSeg = i; }
+      focusSeg = -1;
+    }
+    /* todos los tramos: de dónde a dónde van (un Z cierra hasta el inicio del subtrazado) */
+    function segGeo() {
+      const out = []; segs.forEach((s, k) => {
+        if (s.c === 'M') return; const a = g.pointBefore(segs, k), e = s.c === 'Z' ? g.startOfSub(segs, k) : g.endOf(s);
+        if (a && e) out.push({ k, s, a, e, node: s.c === 'Z' ? k - 1 : k });
+      }); return out;
+    }
+    /* nodos del mismo trazado alineados (o casi) con el nodo elegido, en X o en Y */
+    function alignInfo() {
+      if (selSeg < 0 || !segs || !segs[selSeg] || segs[selSeg].c === 'Z') return null;
+      const me = g.endOf(segs[selSeg]), tol = unitTol(), r = { sameX: [], sameY: [], nearX: [], nearY: [] };
+      for (const [s, i] of nodeSegs()) {
+        if (i === selSeg) continue; const q = g.endOf(s), dx = Math.abs(q[0] - me[0]), dy = Math.abs(q[1] - me[1]); if (dx < 1e-9 && dy < 1e-9) continue;     // un gemelo en el mismo punto no cuenta
+        if (dx < 1e-6) r.sameX.push({ i, p: q }); else if (dx <= tol) r.nearX.push({ i, p: q, d: dx });
+        if (dy < 1e-6) r.sameY.push({ i, p: q }); else if (dy <= tol) r.nearY.push({ i, p: q, d: dy });
+      }
+      return r;
+    }
+    /* imán: coordenadas de otros nodos (del mismo trazado y de otros trazados sin giro), en el sistema del trazado elegido */
+    function snapCands(movers, base) {
+      const el = cl.map.get(sel), m = el && el.getScreenCTM(); if (!m) return null; const inv = m.inverse(), xs = [], ys = [], mv = new Set(movers), orig = movers.map(i => g.endOf(base[i]));
+      const skip = p => orig.some(o => Math.abs(o[0] - p[0]) < 1e-9 && Math.abs(o[1] - p[1]) < 1e-9);
+      base.forEach((s, i) => { if (s.c === 'Z' || mv.has(i)) return; const p = g.endOf(s); if (skip(p)) return; xs.push(p[0]); ys.push(p[1]); });
+      let budget = 4000;
+      for (const o of shapes()) {
+        if (o === sel || budget <= 0) continue; const oe = cl.map.get(o), mo = oe && oe.getScreenCTM(); if (!mo) continue;
+        const rel = inv.multiply(mo); if (Math.abs(rel.b) > 1e-6 || Math.abs(rel.c) > 1e-6) continue;       // girado respecto al trazado elegido: sus ejes no coinciden
+        let os; try { os = readSegs(o); } catch (_) { continue; }
+        for (const s of os) { if (s.c === 'Z') continue; const e = g.endOf(s); xs.push(rel.a * e[0] + rel.e); ys.push(rel.d * e[1] + rel.f); budget--; }
+      }
+      return { xs, ys, thr: 7 / (Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) || 1) };       // 7 px de pantalla
+    }
+    const nearest = (list, v, thr) => { let best = null, bd = thr; for (const x of list) { const d = Math.abs(x - v); if (d <= bd) { bd = d; best = x; } } return best; };
 
     function place() {
-      ovl.replaceChildren(); if (!cl || !sel || !segs) return;
+      ovl.replaceChildren(); nodePts = []; if (!cl || !sel || !segs) return;
       const el = cl.map.get(sel), m = el && el.getScreenCTM(); if (!m) return;
       const b = v.inner.getBoundingClientRect(), P = (x, y) => [m.a * x + m.c * y + m.e - b.left, m.b * x + m.d * y + m.f - b.top];
       const ns = nodeSegs(); if (ns.length > 3000) { ovl.append(Object.assign(document.createElementNS(SVGNS, 'text'), { textContent: 'Demasiados nodos para dibujarlos (' + ns.length + '): usa la limpieza.' })); return; }
-      const mk = (tag, at) => { const e = document.createElementNS(SVGNS, tag); for (const k in at) e.setAttribute(k, at[k]); ovl.append(e); return e; };
-      let prev = null;
-      segs.forEach((s, i) => {
-        if (s.c === 'Z') return;
-        const e = g.endOf(s), showCtl = i === selSeg || i === selSeg + 1;
-        if (showCtl && prev) {
-          if (s.c === 'C') { const a = P(s.p[0], s.p[1]), z = P(s.p[2], s.p[3]), pe = P(prev[0], prev[1]), ee = P(e[0], e[1]); mk('line', { x1: pe[0], y1: pe[1], x2: a[0], y2: a[1], class: 'ctl-l' }); mk('line', { x1: ee[0], y1: ee[1], x2: z[0], y2: z[1], class: 'ctl-l' }); ctl(a, i, 0); ctl(z, i, 2); }
-          if (s.c === 'Q') { const a = P(s.p[0], s.p[1]), pe = P(prev[0], prev[1]), ee = P(e[0], e[1]); mk('line', { x1: pe[0], y1: pe[1], x2: a[0], y2: a[1], class: 'ctl-l' }); mk('line', { x1: ee[0], y1: ee[1], x2: a[0], y2: a[1], class: 'ctl-l' }); ctl(a, i, 0); }
-        }
-        prev = e;
-      });
-      function ctl(pt, i, k) { const h = mk('rect', { x: pt[0] - 4, y: pt[1] - 4, width: 8, height: 8, class: 'ctl-h', transform: 'rotate(45 ' + pt[0] + ' ' + pt[1] + ')' }); h.addEventListener('pointerdown', ev => startDrag(ev, i, 'c', k)); }
-      if (ns.length <= 600) {                                           // «+» en la mitad de cada tramo: tocarlo agrega un nodo justo ahí
-        let pe = null;
-        segs.forEach((s, k) => {
-          if (s.c === 'M') { pe = g.endOf(s); return; }
-          let mp = null;
-          if (s.c === 'Z') { let j = k; while (j > 0 && segs[j].c !== 'M') j--; if (pe) mp = mid(pe, g.endOf(segs[j])); }
-          else if (pe) {
-            const e = g.endOf(s);
-            if (s.c === 'L') mp = mid(pe, e);
-            else if (s.c === 'C') { const q = (a, b, c2, d) => (a + 3 * b + 3 * c2 + d) / 8; mp = [q(pe[0], s.p[0], s.p[2], s.p[4]), q(pe[1], s.p[1], s.p[3], s.p[5])]; }
-            else if (s.c === 'Q') { const q = (a, b, d) => (a + 2 * b + d) / 4; mp = [q(pe[0], s.p[0], s.p[2]), q(pe[1], s.p[1], s.p[3])]; }
-          }
-          if (s.c !== 'Z') pe = g.endOf(s);
-          if (!mp || s.c === 'A') return;
-          const pt = P(mp[0], mp[1]), gp = document.createElementNS(SVGNS, 'g'); gp.setAttribute('class', 'mid-h'); ovl.append(gp);
-          const ci = document.createElementNS(SVGNS, 'circle'); ci.setAttribute('cx', pt[0]); ci.setAttribute('cy', pt[1]); ci.setAttribute('r', 7); gp.append(ci);
-          const pl = document.createElementNS(SVGNS, 'path'); pl.setAttribute('d', 'M' + (pt[0] - 3.5) + ' ' + pt[1] + 'h7M' + pt[0] + ' ' + (pt[1] - 3.5) + 'v7'); gp.append(pl);
-          const title = document.createElementNS(SVGNS, 'title'); title.textContent = 'Agregar un nodo aquí'; gp.append(title);
-          gp.addEventListener('pointerdown', ev => { if (ev.button && ev.button !== 0) return; ev.stopPropagation(); ev.preventDefault(); if (splitSeg(k, true)) startDrag(ev, k, 'n'); });
+      const mk = (tag, at, parent) => { const e = document.createElementNS(SVGNS, tag); for (const k in at) e.setAttribute(k, at[k]); (parent || ovl).append(e); return e; };
+      const ctlOf = new Set(); if (selSeg >= 0) { ctlOf.add(selSeg); ctlOf.add(selSeg + 1); } if (focusSeg >= 0) ctlOf.add(focusSeg);
+      const geo = segGeo(), small = ns.length > 600;
+      /* guías de alineación mientras arrastras (líneas largas) y la alineación del nodo elegido (líneas entre nodos) */
+      if (guides) { if (guides.x != null) { const q = P(guides.x, 0); mk('line', { x1: q[0], y1: -1e4, x2: q[0], y2: 1e4, class: 'gd-l' }); } if (guides.y != null) { const q = P(0, guides.y); mk('line', { x1: -1e4, y1: q[1], x2: 1e4, y2: q[1], class: 'gd-l' }); } }
+      else if (!small && selSeg >= 0 && !drag) {
+        const al = alignInfo(), me = al && segs[selSeg] && g.endOf(segs[selSeg]);
+        if (al) { const line = (q, cls) => { const a = P(me[0], me[1]), z = P(q.p[0], q.p[1]); mk('line', { x1: a[0], y1: a[1], x2: z[0], y2: z[1], class: cls }); }; al.sameX.concat(al.sameY).forEach(q => line(q, 'al-ok')); al.nearX.concat(al.nearY).forEach(q => line(q, 'al-near')); }
+      }
+      /* zonas de clic de cada tramo (para elegir un tramo tocando la línea) */
+      if (!small) for (const q of geo) {
+        const a = P(q.a[0], q.a[1]), e = P(q.e[0], q.e[1]); let d = 'M' + a[0] + ' ' + a[1];
+        if (q.s.c === 'C') { const c1 = P(q.s.p[0], q.s.p[1]), c2 = P(q.s.p[2], q.s.p[3]); d += 'C' + c1[0] + ' ' + c1[1] + ' ' + c2[0] + ' ' + c2[1] + ' ' + e[0] + ' ' + e[1]; }
+        else if (q.s.c === 'Q') { const c1 = P(q.s.p[0], q.s.p[1]); d += 'Q' + c1[0] + ' ' + c1[1] + ' ' + e[0] + ' ' + e[1]; } else d += 'L' + e[0] + ' ' + e[1];
+        const hit = mk('path', { d, class: 'seg-hit' + (q.k === focusSeg ? ' on' : '') }); const title = document.createElementNS(SVGNS, 'title'); title.textContent = 'Tocar para elegir este tramo'; hit.append(title);
+        hit.addEventListener('click', () => { if (drag) return; select(q.node, false); focusSeg = q.k; place(); inspector(); });
+      }
+      /* manejadores de curva (naranjas) y «fantasmas» en los tramos rectos, para poder curvarlos arrastrando */
+      for (const q of geo) {
+        if (!(ctlOf.has(q.k) || O.allCtl)) continue; const a = P(q.a[0], q.a[1]), e = P(q.e[0], q.e[1]);
+        if (q.s.c === 'C') { const c1 = P(q.s.p[0], q.s.p[1]), c2 = P(q.s.p[2], q.s.p[3]); mk('line', { x1: a[0], y1: a[1], x2: c1[0], y2: c1[1], class: 'ctl-l' }); mk('line', { x1: e[0], y1: e[1], x2: c2[0], y2: c2[1], class: 'ctl-l' }); ctl(c1, q.k, 0, false); ctl(c2, q.k, 2, false); }
+        else if (q.s.c === 'Q') { const c1 = P(q.s.p[0], q.s.p[1]); mk('line', { x1: a[0], y1: a[1], x2: c1[0], y2: c1[1], class: 'ctl-l' }); mk('line', { x1: e[0], y1: e[1], x2: c1[0], y2: c1[1], class: 'ctl-l' }); ctl(c1, q.k, 0, false); }
+        else if ((q.s.c === 'L' || q.s.c === 'Z') && (Math.abs(q.a[0] - q.e[0]) > 1e-9 || Math.abs(q.a[1] - q.e[1]) > 1e-9) && ctlOf.has(q.k)) { ctl([a[0] + (e[0] - a[0]) / 3, a[1] + (e[1] - a[1]) / 3], q.k, 0, true); ctl([a[0] + (e[0] - a[0]) * 2 / 3, a[1] + (e[1] - a[1]) * 2 / 3], q.k, 2, true); }
+      }
+      function ctl(pt, k, kk, ghost) {
+        const h = mk('rect', { x: pt[0] - 4, y: pt[1] - 4, width: 8, height: 8, class: 'ctl-h' + (ghost ? ' ghost' : ''), transform: 'rotate(45 ' + pt[0] + ' ' + pt[1] + ')' });
+        const ti = document.createElementNS(SVGNS, 'title'); ti.textContent = ghost ? 'Arrastra para curvar este tramo recto' : 'Controla la curva de este tramo'; h.append(ti);
+        h.addEventListener('pointerdown', ev => {
+          if (!ghost) { startDrag(ev, k, 'c', kk); return; }
+          const pre = clone(segs); g.curveSeg(segs, k); if (!segs[k] || segs[k].c !== 'C') { segs = pre; return; }
+          startDrag(ev, k, 'c', kk, pre);
         });
       }
+      /* «+» en la mitad de cada tramo: tocarlo agrega un nodo justo ahí */
+      if (!small) for (const q of geo) {
+        const s = q.s; let mp = null;
+        if (s.c === 'L' || s.c === 'Z') mp = mid(q.a, q.e); else if (s.c === 'C') { const f = (a2, b2, c2, d2) => (a2 + 3 * b2 + 3 * c2 + d2) / 8; mp = [f(q.a[0], s.p[0], s.p[2], s.p[4]), f(q.a[1], s.p[1], s.p[3], s.p[5])]; } else if (s.c === 'Q') { const f = (a2, b2, d2) => (a2 + 2 * b2 + d2) / 4; mp = [f(q.a[0], s.p[0], s.p[2]), f(q.a[1], s.p[1], s.p[3])]; }
+        if (!mp || s.c === 'A') continue;
+        const A = P(q.a[0], q.a[1]), E = P(q.e[0], q.e[1]); if (ctlOf.has(q.k) && (s.c === 'L' || s.c === 'Z') && Math.hypot(E[0] - A[0], E[1] - A[1]) < 90) continue;     // no estorbar a los fantasmas en tramos cortos
+        const pt = P(mp[0], mp[1]), gp = mk('g', { class: 'mid-h' }); mk('circle', { cx: pt[0], cy: pt[1], r: 7 }, gp); mk('path', { d: 'M' + (pt[0] - 3.5) + ' ' + pt[1] + 'h7M' + pt[0] + ' ' + (pt[1] - 3.5) + 'v7' }, gp);
+        const title = document.createElementNS(SVGNS, 'title'); title.textContent = 'Agregar un nodo aquí'; gp.append(title);
+        gp.addEventListener('pointerdown', ev => { if (ev.button && ev.button !== 0) return; ev.stopPropagation(); ev.preventDefault(); if (splitSeg(q.k, true)) startDrag(ev, q.k, 'n'); });
+      }
       segs.forEach((s, i) => {
-        if (s.c === 'Z') return; const e = g.endOf(s), pt = P(e[0], e[1]);
-        const h = mk('circle', { cx: pt[0], cy: pt[1], r: i === selSeg ? 6.5 : 5, class: 'nd-h' + (i === selSeg ? ' on' : '') + (s.c === 'M' ? ' first' : '') });
+        if (s.c === 'Z') return; const e = g.endOf(s), pt = P(e[0], e[1]), on = multi.includes(i) || i === selSeg;
+        nodePts.push({ i, x: pt[0] + b.left, y: pt[1] + b.top });
+        const h = mk('circle', { cx: pt[0], cy: pt[1], r: i === selSeg ? 6.5 : 5, class: 'nd-h' + (on ? ' on' : '') + (i === selSeg ? ' main' : '') + (s.c === 'M' ? ' first' : '') });
         h.addEventListener('pointerdown', ev => {
-          const now = Date.now();                                                        // doble toque/clic = borrar (place() rehace los círculos, así que no sirve el evento dblclick)
-          if (lastTap.i === i && now - lastTap.t < 380) { ev.preventDefault(); ev.stopPropagation(); lastTap = { i: -1, t: 0 }; delSeg(i); return; }
-          lastTap = { i, t: now }; startDrag(ev, i, 'n');
+          if (ev.button && ev.button !== 0) return; const now = Date.now();
+          if (ev.shiftKey || ev.ctrlKey || ev.metaKey) { ev.preventDefault(); ev.stopPropagation(); select(i, true); place(); inspector(); return; }       // Mayús/Ctrl + clic: suma o quita de la selección
+          if (lastTap.i === i && now - lastTap.t < 380) { ev.preventDefault(); ev.stopPropagation(); lastTap = { i: -1, t: 0 }; delSeg(i); return; }          // doble toque/clic = borrar (place() rehace los círculos, así que no sirve el evento dblclick)
+          lastTap = { i, t: now };
+          if (multi.length > 1 && multi.includes(i)) { selSeg = i; focusSeg = -1; } else select(i, false);
+          startDrag(ev, i, 'n');
         });
       });
     }
+    /* selección por área (Mayús + arrastrar sobre el dibujo) */
+    function marqueePick(rc, add) {
+      const hit = nodePts.filter(p => p.x >= rc.l && p.x <= rc.r && p.y >= rc.t && p.y <= rc.b).map(p => p.i);
+      if (!hit.length) { if (!add) { multi = []; selSeg = -1; focusSeg = -1; place(); inspector(); } return; }
+      if (!add) multi = []; for (const i of hit) if (!multi.includes(i)) multi.push(i); selSeg = multi[multi.length - 1]; focusSeg = -1; place(); inspector();
+    }
 
     /* ---- arrastrar ---- */
-    function startDrag(ev, i, kind, k) {
+    /* Un manejador de curva «suave» (los dos lados alineados y opuestos) arrastra a su par: la curva sigue sin pico. Alt = mover solo uno. */
+    function coupling(base, i, k) {
+      const s = base[i]; if (s.c !== 'C') return null; let N, opp = null;
+      if (k === 2) { N = [s.p[4], s.p[5]]; const nx = base[i + 1]; if (nx && nx.c === 'C') opp = { seg: i + 1, key: 0 }; }
+      else { N = g.pointBefore(base, i); const pv = base[i - 1]; if (pv && pv.c === 'C') opp = { seg: i - 1, key: 2 }; }
+      if (!opp || !N) return null;
+      const hp = k === 2 ? [s.p[2], s.p[3]] : [s.p[0], s.p[1]], op = [base[opp.seg].p[opp.key], base[opp.seg].p[opp.key + 1]], hv = [hp[0] - N[0], hp[1] - N[1]], ov = [op[0] - N[0], op[1] - N[1]], hl = Math.hypot(hv[0], hv[1]), ol = Math.hypot(ov[0], ov[1]);
+      if (hl < 1e-9 || ol < 1e-9) return null;
+      if (Math.abs(hv[0] * ov[1] - hv[1] * ov[0]) / (hl * ol) > .02 || hv[0] * ov[0] + hv[1] * ov[1] > 0) return null;
+      return { N, opp, ol, sym: Math.abs(hl - ol) / Math.max(hl, ol) < .02 };
+    }
+    function startDrag(ev, i, kind, k, pre) {
       if (ev.button && ev.button !== 0) return;
       ev.stopPropagation(); ev.preventDefault();
       const base = clone(segs), p0 = toLocal(ev.clientX, ev.clientY); if (!p0) return;
       const pos = kind === 'n' ? g.endOf(base[i]) : [base[i].p[k], base[i].p[k + 1]], off = [pos[0] - p0[0], pos[1] - p0[1]];
-      selSeg = i; drag = { moved: false }; inspector();
-      const subOf = idx => { let a = idx; while (a > 0 && base[a].c !== 'M') a--; let b = idx; while (b + 1 < base.length && base[b + 1].c !== 'M') b++; return [a, b]; };
+      const movers = kind === 'n' ? (multi.length > 1 && multi.includes(i) ? multi.slice() : [i]) : [], cp = kind === 'c' && !ev.altKey ? coupling(base, i, k) : null;
+      let cands = null; selSeg = i; if (kind === 'c') focusSeg = i;
+      drag = { moved: false }; inspector();
       const mv = e2 => {
         const q = toLocal(e2.clientX, e2.clientY); if (!q) return;
-        let nx = q[0] + off[0], ny = q[1] + off[1]; if (O.dragSnap) { nx = Math.round(nx); ny = Math.round(ny); }
         if (!drag.moved && Math.hypot(e2.clientX - ev.clientX, e2.clientY - ev.clientY) < 3) return;
-        drag.moved = true; segs = clone(base);
-        if (kind === 'c') { segs[i].p[k] = nx; segs[i].p[k + 1] = ny; }
-        else {
-          const dx = nx - pos[0], dy = ny - pos[1], [a, b] = subOf(i), todo = [i];
-          const orig = g.endOf(base[i]); const first = a, last = b;                         // un nodo que coincide con el inicio del subtrazado se mueve junto
-          if (i === first && base[last].c !== 'Z') { const e = g.endOf(base[last]); if (last !== first && Math.hypot(e[0] - orig[0], e[1] - orig[1]) < 1e-9) todo.push(last); }
-          if (i === last && last !== first) { const e = g.endOf(base[first]); if (Math.hypot(e[0] - orig[0], e[1] - orig[1]) < 1e-9) todo.push(first); }
-          if (base[last].c === 'Z' && i === last - 1 && last - 1 !== first) { const e = g.endOf(base[first]); if (Math.hypot(e[0] - orig[0], e[1] - orig[1]) < 1e-9) todo.push(first); }
-          for (const j of new Set(todo)) {
-            const s = segs[j], n = s.p.length; s.p[n - 2] += dx; s.p[n - 1] += dy;
-            if (s.c === 'C') { s.p[2] += dx; s.p[3] += dy; }
-            const nx2 = segs[j + 1]; if (nx2 && nx2.c === 'C') { nx2.p[0] += dx; nx2.p[1] += dy; }
+        if (!drag.moved && kind === 'n' && O.magnet) cands = snapCands(movers, base);
+        drag.moved = true; segs = clone(base); guides = null;
+        let nx = q[0] + off[0], ny = q[1] + off[1]; if (O.dragSnap) { nx = Math.round(nx); ny = Math.round(ny); }
+        if (kind === 'c') {
+          segs[i].p[k] = nx; segs[i].p[k + 1] = ny;
+          if (cp) { const hx = nx - cp.N[0], hy = ny - cp.N[1], hl = Math.hypot(hx, hy); if (hl > 1e-9) { const L = cp.sym ? hl : cp.ol; segs[cp.opp.seg].p[cp.opp.key] = cp.N[0] - hx / hl * L; segs[cp.opp.seg].p[cp.opp.key + 1] = cp.N[1] - hy / hl * L; } }
+        } else {
+          let dx = nx - pos[0], dy = ny - pos[1];
+          if (e2.shiftKey) { if (Math.abs(dx) >= Math.abs(dy)) dy = 0; else dx = 0; }               // Mayús: solo horizontal o solo vertical
+          if (cands) {                                                                                // imán: se pega a la X o la Y de otro nodo y dibuja la guía
+            const sx = e2.shiftKey && dx === 0 ? null : nearest(cands.xs, pos[0] + dx, cands.thr), sy = e2.shiftKey && dy === 0 ? null : nearest(cands.ys, pos[1] + dy, cands.thr);
+            if (sx != null) { dx = sx - pos[0]; guides = guides || {}; guides.x = sx; } if (sy != null) { dy = sy - pos[1]; guides = guides || {}; guides.y = sy; }
           }
+          g.moveNodes(segs, movers, dx, dy);
         }
         const el = cl.map.get(sel); if (el) writeSegs(el, segs, 3);
         place();
       };
-      const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (drag && drag.moved) { writeSegs(sel, segs); commit(false); } drag = null; place(); inspector(); };
+      const up = () => {
+        removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+        const moved = drag && drag.moved; drag = null; guides = null;
+        if (moved) { writeSegs(sel, segs); commit(false); } else if (pre) segs = pre;                  // un clic sobre un fantasma sin arrastrar no cambia nada
+        place(); inspector();
+      };
       addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
       place();
     }
@@ -147,6 +225,7 @@
       if (repaint) { paint(); }
       c.status(); fillPicker();
     }
+    const edited = msg => { writeSegs(sel, segs); multi = selSeg >= 0 ? [selSeg] : []; commit(true); place(); inspector(); if (msg) c.flash('ok', msg); };
     function delSeg(i) {
       const s = segs[i]; if (!s || s.c === 'Z') return;
       const total = nodeSegs().length;
@@ -156,13 +235,13 @@
       else segs.splice(i, 1);
       segs = segs.filter((q, idx, a) => !(q.c === 'M' && (!a[idx + 1] || a[idx + 1].c === 'M' || a[idx + 1].c === 'Z')) && !(q.c === 'Z' && a[idx - 1] && a[idx - 1].c === 'Z'));
       if (!segs.length) { c.flash('warn', 'Borraste todos los nodos; usa «Deshacer» para recuperarlos.'); }
-      writeSegs(sel, segs); selSeg = Math.min(i, segs.length - 1); if (segs[selSeg] && segs[selSeg].c === 'Z') selSeg--; commit(true); place(); inspector();
+      selSeg = Math.min(i, segs.length - 1); if (segs[selSeg] && segs[selSeg].c === 'Z') selSeg--; focusSeg = -1; edited();
     }
     /* parte el tramo segs[k] (el que llega al nodo k, o el cierre Z) en dos; el nodo nuevo queda en el índice k */
     function splitSeg(k, silent) {
       const s0 = segs[k]; if (!s0 || s0.c === 'M') return false;
       let j = k; while (j > 0 && segs[j].c !== 'M') j--;
-      const a = g.endOf(segs[k - 1]);
+      const a = g.pointBefore(segs, k);
       if (s0.c === 'Z') segs.splice(k, 0, { c: 'L', p: mid(a, g.endOf(segs[j])) });
       else if (s0.c === 'L') segs.splice(k, 0, { c: 'L', p: mid(a, s0.p) });
       else if (s0.c === 'C') {
@@ -171,8 +250,8 @@
       } else if (s0.c === 'Q') {
         const p1 = [s0.p[0], s0.p[1]], p2 = [s0.p[2], s0.p[3]], a1 = mid(a, p1), b1 = mid(p1, p2), m = mid(a1, b1);
         segs.splice(k, 1, { c: 'Q', p: [...a1, ...m] }, { c: 'Q', p: [...b1, ...p2] });
-      } else { if (!silent) c.flash('warn', 'No sé partir un arco (A) en dos; conviértelo primero.'); return false; }
-      writeSegs(sel, segs); selSeg = k; commit(true); place(); inspector(); return true;
+      } else { if (!silent) c.flash('warn', 'Para partir un arco primero conviértelo en curva (botón «Curvar» del tramo).'); return false; }
+      writeSegs(sel, segs); selSeg = k; multi = [k]; focusSeg = -1; commit(true); place(); inspector(); return true;
     }
     /* «antes» = en el tramo que llega al nodo elegido; «después» = en el tramo que sale de él */
     function insertNear(after) {
@@ -187,23 +266,98 @@
     }
     const insertAfter = () => insertNear(true);
 
+    /* ---- recto ↔ curvo, alinear ---- */
+    function curveIt(k) {
+      const add = g.curveSeg(segs, k); if (segs[k] && segs[k].c !== 'C') { c.flash('warn', 'No pude curvar ese tramo.'); return; }
+      if (selSeg >= k) selSeg += add; focusSeg = k; edited('Tramo convertido en curva: arrastra sus manejadores naranjas. La forma no cambió.');
+    }
+    function straightIt(k) { if (g.straightSeg(segs, k)) { focusSeg = k; edited('Tramo enderezado entre sus dos nodos.'); } }
+    /* mueve el nodo elegido para que el tramo hacia `other` quede exactamente horizontal (igual Y) o vertical (igual X) */
+    function alignTo(axis, other) {
+      const me = g.endOf(segs[selSeg]), dx = axis === 'v' ? other[0] - me[0] : 0, dy = axis === 'h' ? other[1] - me[1] : 0; if (!dx && !dy) return;
+      g.moveNodes(segs, [selSeg], dx, dy); edited(axis === 'h' ? 'Listo: el tramo quedó horizontal.' : 'Listo: el tramo quedó vertical.');
+    }
+    function alignSel(axis) {                                                       // varios nodos: toman la X o la Y del primero que elegiste
+      const ref = g.endOf(segs[multi[0]]), val = axis === 'x' ? ref[0] : ref[1]; let n = 0;
+      for (const i of multi.slice(1)) { const e = g.endOf(segs[i]), d = val - e[axis === 'x' ? 0 : 1]; if (Math.abs(d) < 1e-12) continue; g.moveNodes(segs, [i], axis === 'x' ? d : 0, axis === 'x' ? 0 : d); n++; }
+      const keep = multi.slice(); edited(n ? n + (n === 1 ? ' nodo alineado' : ' nodos alineados') + (axis === 'x' ? ' en vertical (misma X)' : ' en horizontal (misma Y)') + '.' : 'Ya estaban alineados.'); multi = keep; place(); inspector();
+    }
+    function distribute(axis) {
+      const ax = axis === 'x' ? 0 : 1, list = multi.map(i => ({ i, v: g.endOf(segs[i])[ax] })).sort((a, b) => a.v - b.v); if (list.length < 3) return;
+      const lo = list[0].v, hi = list[list.length - 1].v; list.forEach((q, n) => { const d = lo + (hi - lo) * n / (list.length - 1) - g.endOf(segs[q.i])[ax]; if (Math.abs(d) > 1e-12) g.moveNodes(segs, [q.i], ax ? 0 : d, ax ? d : 0); });
+      const keep = multi.slice(); edited('Nodos repartidos a la misma distancia.'); multi = keep; place(); inspector();
+    }
+    function smoothIt() {
+      const k = selSeg; for (const j of [k + 1, k]) { const sg = segs[j]; if (sg && sg.c !== 'M' && sg.c !== 'Z' && sg.c !== 'C') { const add = g.curveSeg(segs, j); if (j === k) selSeg += add; } }
+      if (g.smoothNode(segs, selSeg)) edited('Nodo suavizado: sus dos manejadores quedaron alineados.'); else c.flash('warn', 'Ese nodo necesita un tramo antes y otro después para poder suavizarlo.');
+    }
+    /* tramos rectos que casi son horizontales o verticales, en el trazado elegido (o en todos) */
+    function nearCount(list) {
+      let n = 0, tol = unitTol(); for (const el of list) { let sg; try { sg = readSegs(el); } catch (_) { continue; } for (let k = 0; k < sg.length; k++) { const s = sg[k]; if (s.c !== 'L' && s.c !== 'Z') continue; const a = g.pointBefore(sg, k), e = s.c === 'Z' ? g.startOfSub(sg, k) : s.p; if (a && e && /^casi/.test(g.lineKind(a, e, tol).kind)) n++; } } return n;
+    }
+    function straightenRun(all) {
+      const targets = all ? shapes() : sel ? [sel] : [], tol = O.stTol || unitTol(); let moved = 0, paths = 0;
+      for (const el of targets) { let sg; try { sg = readSegs(el); } catch (_) { continue; } const n = g.straighten(sg, tol, false); if (n) { writeSegs(el, sg); moved += n; paths++; } }
+      if (!moved) { c.flash('ok', 'No encontré tramos casi rectos que enderezar.'); return; }
+      load(sel); multi = []; selSeg = -1; commit(true); place(); inspector(); c.flash('ok', 'Enderezado: ' + moved + (moved === 1 ? ' nodo ajustado' : ' nodos ajustados') + ' en ' + paths + (paths === 1 ? ' trazado' : ' trazados') + '. Los tramos casi rectos ahora son exactos. Puedes deshacerlo.');
+    }
+
     /* ---- panel derecho ---- */
+    function segRow(k, label) {                                                     // una fila por tramo vecino del nodo elegido
+      const s = segs[k]; if (!s || s.c === 'M') return null;
+      const a = g.pointBefore(segs, k), e = s.c === 'Z' ? g.startOfSub(segs, k) : g.endOf(s); if (!a || !e) return null;
+      const btn = (txt, ti, fn, dis) => t('button', { type: 'button', class: 'btn sm', text: txt, title: ti, disabled: !!dis, onclick: fn }), tol = unitTol(), btns = [];
+      let state = '';
+      if (s.c === 'L' || s.c === 'Z') {
+        const lk = g.lineKind(a, e, tol), other = k === selSeg ? a : e, mine = k === selSeg + 1 || k === selSeg;
+        state = { h: 'Recta · horizontal ✓', v: 'Recta · vertical ✓', d: 'Recta · diagonal', punto: 'Recta · sin largo', 'casi-h': 'Recta · casi horizontal (desvío ' + f2(Math.abs(lk.dy)) + ')', 'casi-v': 'Recta · casi vertical (desvío ' + f2(Math.abs(lk.dx)) + ')' }[lk.kind];
+        if (mine && lk.kind !== 'punto' && s.c !== 'Z') { btns.push(btn('Horizontal', 'Mueve este nodo para que el tramo quede perfectamente horizontal', () => alignTo('h', other), lk.kind === 'h'), btn('Vertical', 'Mueve este nodo para que el tramo quede perfectamente vertical', () => alignTo('v', other), lk.kind === 'v')); }
+        else if (s.c === 'Z' && lk.kind !== 'punto') { const me = k - 1 === selSeg; if (me) btns.push(btn('Horizontal', 'Mueve este nodo para que el cierre quede horizontal', () => alignTo('h', e), lk.kind === 'h'), btn('Vertical', 'Mueve este nodo para que el cierre quede vertical', () => alignTo('v', e), lk.kind === 'v')); }
+        btns.push(btn('Curvar', 'Convertir en curva: aparecen manejadores naranjas para modificarla', () => curveIt(k)));
+      } else if (s.c === 'C' || s.c === 'Q') { state = 'Curva'; btns.push(btn('Enderezar', 'Convertir en una línea recta entre los dos nodos', () => straightIt(k))); }
+      else if (s.c === 'A') { state = 'Arco (sin manejadores)'; btns.push(btn('Curvar', 'Convertir el arco en curvas editables, con manejadores', () => curveIt(k))); }
+      return t('div', { class: 'svg-segrow' }, t('div', { class: 'svg-segname' }, t('strong', { text: label + ' ' }), state), t('div', { class: 'btns' }, btns));
+    }
     function inspector() {
       const kids = [];
       if (readErr) kids.push(t('p', { class: 'alert err', text: 'No pude leer este trazado: ' + readErr }));
       else if (segs) {
-        const ns = nodeSegs(), idx = ns.findIndex(([, i]) => i === selSeg);
-        kids.push(t('p', { class: 'md-info', text: ns.length + ' nodos' + (idx >= 0 ? ' · nodo ' + (idx + 1) + ' seleccionado' : ' · ningún nodo seleccionado') }));
-        if (idx >= 0) {
-          const e = g.endOf(segs[selSeg]), setXY = (k, val) => { if (!isFinite(val)) return; const s = segs[selSeg], n = s.p.length, d = val - s.p[n - 2 + k]; s.p[n - 2 + k] = val; if (s.c === 'C') s.p[2 + k] += d; const nx = segs[selSeg + 1]; if (nx && nx.c === 'C') nx.p[k] += d; writeSegs(sel, segs); commit(true); place(); };
+        const ns = nodeSegs(), idx = ns.findIndex(([, i]) => i === selSeg), many = multi.length > 1;
+        kids.push(t('p', { class: 'md-info', text: ns.length + ' nodos' + (many ? ' · ' + multi.length + ' elegidos' : idx >= 0 ? ' · nodo ' + (idx + 1) + ' seleccionado' : ' · ningún nodo seleccionado') }));
+        if (many) {
+          kids.push(t('div', { class: 'svg-nalign' }, t('p', { class: 'md-info', text: 'Se alinean con el primero que elegiste (nodo ' + numOf(multi[0]) + '); ese no se mueve.' }),
+            t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn', text: 'Misma altura (Y)', title: 'Deja los nodos en una línea horizontal', onclick: () => alignSel('y') }), t('button', { type: 'button', class: 'btn', text: 'Misma X', title: 'Deja los nodos en una línea vertical', onclick: () => alignSel('x') }),
+              multi.length > 2 ? t('button', { type: 'button', class: 'btn', text: 'Repartir en X', title: 'Misma distancia horizontal entre nodos', onclick: () => distribute('x') }) : null, multi.length > 2 ? t('button', { type: 'button', class: 'btn', text: 'Repartir en Y', title: 'Misma distancia vertical entre nodos', onclick: () => distribute('y') }) : null)));
+        }
+        if (idx >= 0 && !many) {
+          const e = g.endOf(segs[selSeg]), setXY = (k, val) => { if (!isFinite(val)) return; g.moveNodes(segs, [selSeg], k ? 0 : val - e[0], k ? val - e[1] : 0); edited(); };
           const mkIn = (lbl, k) => { const i = t('input', { type: 'number', step: '0.1', value: String(+e[k].toFixed(3)), 'aria-label': lbl }); i.addEventListener('change', () => setXY(k, parseFloat(i.value))); return t('label', { class: 'svg-nxy' }, lbl + ' ', i); };
           kids.push(t('div', { class: 'svg-nxy-row' }, mkIn('X', 0), mkIn('Y', 1)));
           kids.push(t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn', text: 'Borrar nodo', onclick: () => delSeg(selSeg) }), t('button', { type: 'button', class: 'btn', text: 'Insertar antes', title: 'Agrega un nodo en el tramo que llega a este nodo', onclick: () => insertNear(false) }), t('button', { type: 'button', class: 'btn', text: 'Insertar después', title: 'Agrega un nodo en el tramo que sale de este nodo', onclick: () => insertNear(true) })));
+          const rows = [segs[selSeg].c !== 'M' ? segRow(selSeg, 'Tramo anterior:') : null, segs[selSeg + 1] && segs[selSeg + 1].c !== 'M' ? segRow(selSeg + 1, 'Tramo siguiente:') : null].filter(Boolean);
+          if (rows.length) kids.push(t('div', { class: 'svg-segs' }, ...rows, segs[selSeg].c === 'C' && segs[selSeg + 1] && segs[selSeg + 1].c === 'C' ? t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn sm', text: 'Suavizar nodo', title: 'Alinea los dos manejadores para que la curva pase sin pico', onclick: () => smoothIt() })) : null));
+          const al = alignInfo();
+          if (al) {
+            const nm = l => l.slice(0, 4).map(q => numOf(q.i)).join(', ') + (l.length > 4 ? '…' : ''), lines = [];
+            if (al.sameX.length) lines.push('Misma X (vertical) que el nodo ' + nm(al.sameX) + '.'); if (al.sameY.length) lines.push('Misma Y (horizontal) que el nodo ' + nm(al.sameY) + '.');
+            const near = []; for (const q of al.nearX.slice(0, 2)) near.push(t('button', { type: 'button', class: 'btn sm', text: 'Igualar X con el nodo ' + numOf(q.i), title: 'Casi alineados (diferencia ' + f2(q.d) + '): mueve este nodo', onclick: () => alignTo('v', q.p) })); for (const q of al.nearY.slice(0, 2)) near.push(t('button', { type: 'button', class: 'btn sm', text: 'Igualar Y con el nodo ' + numOf(q.i), title: 'Casi alineados (diferencia ' + f2(q.d) + '): mueve este nodo', onclick: () => alignTo('h', q.p) }));
+            if (lines.length || near.length) kids.push(t('div', { class: 'svg-nal' }, ...lines.map(x => t('p', { class: 'md-info al-ok', text: '✓ ' + x })), near.length ? t('p', { class: 'md-info al-near', text: '≈ Casi alineado con otros nodos:' }) : null, near.length ? t('div', { class: 'btns' }, near) : null));
+          }
         }
-        const dsn = t('input', { type: 'checkbox', id: 'nd-snap', checked: O.dragSnap, onchange: () => { O.dragSnap = dsn.checked; } });
-        kids.push(t('label', { class: 'svg-check', htmlFor: 'nd-snap' }, dsn, ' Al arrastrar, pegar a números enteros'));
+        const chk = (lbl, key, id, ti) => { const i = t('input', { type: 'checkbox', id, checked: O[key], onchange: () => { O[key] = i.checked; if (key === 'allCtl') place(); } }); return t('label', { class: 'svg-check', htmlFor: id, title: ti || null }, i, ' ' + lbl); };
+        kids.push(chk('Imán: alinear con otros nodos al arrastrar', 'magnet', 'nd-mag', 'Se pega a la X o la Y de otros nodos y muestra una guía. Mayús al arrastrar: solo horizontal o vertical.'), chk('Al arrastrar, pegar a números enteros', 'dragSnap', 'nd-snap'), chk('Ver los controles de todas las curvas', 'allCtl', 'nd-all'));
       }
-      insp.replaceChildren(...kids);
+      insp.replaceChildren(...kids); alignUi();
+    }
+    /* enderezar: detecta los tramos «casi rectos» y los deja exactos */
+    function alignUi() {
+      const near = sel ? nearCount([sel]) : 0, total = shapes().length > 1 ? nearCount(shapes()) : near;
+      const tolIn = t('input', { type: 'range', min: .05, max: Math.max(1, +(unitTol() * 8).toFixed(2)), step: .05, value: O.stTol || unitTol(), 'aria-label': 'Tolerancia' }), tolOut = t('output', { text: f2(+tolIn.value) + ' u' });
+      tolIn.addEventListener('input', () => { O.stTol = +tolIn.value; tolOut.textContent = f2(+tolIn.value) + ' u'; });
+      alignBox.replaceChildren(t('h3', { text: 'Rectas perfectas' }),
+        t('p', { class: near ? 'md-info al-near' : 'md-info al-ok', text: near ? '≈ ' + near + (near === 1 ? ' tramo recto está casi' : ' tramos rectos están casi') + ' horizontal(es) o vertical(es) en este trazado, pero no exactos.' : '✓ Los tramos rectos de este trazado ya son exactos.' }),
+        t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn' + (near ? ' primary' : ''), text: 'Enderezar este trazado', disabled: !sel, onclick: () => straightenRun(false) }), total > near ? t('button', { type: 'button', class: 'btn', text: 'Enderezar todos (' + total + ')', onclick: () => straightenRun(true) }) : null),
+        t('details', { class: 'svg-nadv' }, t('summary', { text: 'Ajuste fino' }), t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Qué tan «casi» cuenta' }), t('span', { class: 'ie-inl' }, tolIn, tolOut)), t('p', { class: 'md-info', text: 'Unidades del dibujo. Los nodos unidos por tramos casi verticales (u horizontales) pasan a tener exactamente la misma X (o Y).' })));
     }
 
     function cleanUi() {
@@ -263,13 +417,18 @@
     const syncHud = () => { pick2.replaceChildren(...[...picker.options].map(o => new Option(o.text, o.value))); pick2.value = picker.value; const n = segs ? nodeSegs().length : 0; hudInfo.textContent = n + ' nodos'; hudSnap.checked = O.dragSnap; };
     const _insp = inspector; inspector = function () { _insp(); syncHud(); };
     const _fp = fillPicker; fillPicker = function () { _fp(); syncHud(); };
-    const side = t('div', { class: 'svg-nside' }, fsBtn, picker, jagBox, insp, cleanBox, hint);
+    const side = t('div', { class: 'svg-nside' }, fsBtn, picker, jagBox, insp, alignBox, cleanBox, hint);
     c.body.replaceChildren(t('div', { class: 'tpanel svg-nodes' }, t('div', { class: 'svg-nmain' }, v.el, hud), side));
     fillPicker(); paint(); inspector(); cleanUi(); jag();
     const kd = e => {
       if (!document.body.contains(side)) { document.removeEventListener('keydown', kd); return; }
       if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName)) return;
-      if ((e.key === 'Delete' || e.key === 'Backspace') && selSeg >= 0) { e.preventDefault(); delSeg(selSeg); }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selSeg >= 0) { e.preventDefault(); delSeg(selSeg); return; }
+      const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], ae = document.activeElement;
+      if (arrow && selSeg >= 0 && !e.ctrlKey && !e.metaKey && (ae === document.body || v.stage.contains(ae))) {          // flechas: empujar el/los nodos elegidos
+        e.preventDefault(); const st = e.shiftKey ? 10 : e.altKey ? .1 : 1, keep = multi.length > 1 ? multi.slice() : null;
+        g.moveNodes(segs, multi.length ? multi : [selSeg], arrow[0] * st, arrow[1] * st); edited(); if (keep) { multi = keep; place(); inspector(); }
+      }
     };
     document.addEventListener('keydown', kd);
   }
@@ -668,5 +827,8 @@
       t('p', { class: 'md-info', text: 'Lienzo actual: viewBox ' + vb.map(v => num(v)).join(' ') + ' · ' + num(info.w) + ' × ' + num(info.h) + ' px · el dibujo ocupa ' + num(bw) + ' × ' + num(bh) + ' unidades' + (info.hasBg ? ' (tiene un fondo)' : '') + '.' }), trimCard, sizeCard, prev, out));
   }
   window.__svgCanvasTrim = c => { const r = canvasApply(c, { mode: 'trim', margin: 0 }); c.setText(r.txt); c.redraw(); return r; };
-  window.__svgTabs = { nodes: drawNodes, opt: drawOpt, var: drawVar, canvas: drawCanvas };
+  /* lo usa el visor: caja del dibujo real (sin espacio vacío ni fondo) y recorte del lienzo con margen (en % del lado mayor) */
+  const contentBox = c => { const i = canvasInfo(c); return { b: i.b, hasBg: i.hasBg, vb: i.vb }; };
+  const trimCanvas = (c, margin) => { const r = canvasApply(c, { mode: 'trim', margin: margin || 0 }); c.setText(r.txt); c.redraw(); return r; };
+  window.__svgTabs = { nodes: drawNodes, opt: drawOpt, var: drawVar, canvas: drawCanvas, contentBox, trimCanvas };
 })();

@@ -429,5 +429,110 @@
     return out;
   }
 
-  window.__svgGeo = { scanTags, parsePath, stringify, split, nodesOf, nodeCount, cleanSegs, analyze, parsePoints, pointsToSegs, segsToPoints, asRect, optimize, fixXmlns, endOf, fnum, rdp, fitCurve };
+  /* ---------- tramos: recto ↔ curvo, arcos, mover nodos, enderezar ---------- */
+  const lerp2 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+  /* el punto donde empieza el tramo k (después de una Z, el trazo vuelve al inicio del subtrazado) */
+  function pointBefore(segs, k) {
+    if (k <= 0) return null; const s = segs[k - 1];
+    if (s.c !== 'Z') return endOf(s);
+    let j = k - 1; while (j > 0 && segs[j].c !== 'M') j--; return segs[j].c === 'M' ? endOf(segs[j]) : null;
+  }
+  const startOfSub = (segs, k) => { let j = k; while (j > 0 && segs[j].c !== 'M') j--; return segs[j].c === 'M' ? endOf(segs[j]) : null; };
+  /* una recta a→b dibujada como cúbica: manejadores a 1/3 y 2/3, así que la forma NO cambia */
+  const lineAsCubic = (a, b) => ({ c: 'C', p: [...lerp2(a, b, 1 / 3), ...lerp2(a, b, 2 / 3), b[0], b[1]] });
+  const quadAsCubic = (a, s) => { const q = [s.p[0], s.p[1]], e = [s.p[2], s.p[3]]; return { c: 'C', p: [a[0] + 2 / 3 * (q[0] - a[0]), a[1] + 2 / 3 * (q[1] - a[1]), e[0] + 2 / 3 * (q[0] - e[0]), e[1] + 2 / 3 * (q[1] - e[1]), e[0], e[1]] }; };
+  /* arco elíptico (A) → una o más cúbicas (como máximo una por cuarto de vuelta); algoritmo del apéndice F.6 de la especificación SVG */
+  function arcToCubics(p0, A) {
+    let [rx, ry, phi, fa, fs, x, y] = A.p; rx = Math.abs(rx); ry = Math.abs(ry); const [x0, y0] = p0;
+    if (!rx || !ry || (x0 === x && y0 === y)) return [lineAsCubic(p0, [x, y])];
+    const ph = phi * Math.PI / 180, cs = Math.cos(ph), sn = Math.sin(ph), dx = (x0 - x) / 2, dy = (y0 - y) / 2, x1 = cs * dx + sn * dy, y1 = -sn * dx + cs * dy;
+    const lam = x1 * x1 / (rx * rx) + y1 * y1 / (ry * ry); if (lam > 1) { const k = Math.sqrt(lam); rx *= k; ry *= k; }
+    const num = rx * rx * ry * ry - rx * rx * y1 * y1 - ry * ry * x1 * x1, den = rx * rx * y1 * y1 + ry * ry * x1 * x1, co = (fa === fs ? -1 : 1) * Math.sqrt(Math.max(0, num / den));
+    const cxp = co * rx * y1 / ry, cyp = -co * ry * x1 / rx, cx = cs * cxp - sn * cyp + (x0 + x) / 2, cy = sn * cxp + cs * cyp + (y0 + y) / 2;
+    const th1 = Math.atan2((y1 - cyp) / ry, (x1 - cxp) / rx), ux = (x1 - cxp) / rx, uy = (y1 - cyp) / ry, vx = (-x1 - cxp) / rx, vy = (-y1 - cyp) / ry;
+    let dth = Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+    if (!fs && dth > 0) dth -= 2 * Math.PI; else if (fs && dth < 0) dth += 2 * Math.PI;
+    const n = Math.max(1, Math.ceil(Math.abs(dth) / (Math.PI / 2) - 1e-9)), d = dth / n, kk = 4 / 3 * Math.tan(d / 4), out = [];
+    const P = (u, v) => [cx + cs * rx * u - sn * ry * v, cy + sn * rx * u + cs * ry * v];
+    for (let i = 0; i < n; i++) {
+      const a1 = th1 + i * d, a2 = a1 + d, c1 = P(Math.cos(a1) - kk * Math.sin(a1), Math.sin(a1) + kk * Math.cos(a1)), c2 = P(Math.cos(a2) + kk * Math.sin(a2), Math.sin(a2) - kk * Math.cos(a2)), e = i === n - 1 ? [x, y] : P(Math.cos(a2), Math.sin(a2));
+      out.push({ c: 'C', p: [...c1, ...c2, ...e] });
+    }
+    return out;
+  }
+  /* Convierte el tramo k en una curva cúbica editable (con manejadores). La forma no cambia.
+     Devuelve cuántas posiciones se agregaron a la lista (0 si ya era cúbica o no se pudo). Un arco puede pasar a varias cúbicas;
+     la recta de cierre (Z) pasa a ser una cúbica explícita hasta el inicio, justo antes de la Z. */
+  function curveSeg(segs, k) {
+    const s = segs[k]; if (!s || s.c === 'M' || s.c === 'C') return 0;
+    if (s.c === 'Z') { const a = pointBefore(segs, k), b = startOfSub(segs, k); if (!a || !b || (a[0] === b[0] && a[1] === b[1])) return 0; segs.splice(k, 0, lineAsCubic(a, b)); return 1; }
+    const a = pointBefore(segs, k); if (!a) return 0;
+    if (s.c === 'L') { segs[k] = lineAsCubic(a, s.p); return 0; }
+    if (s.c === 'Q') { segs[k] = quadAsCubic(a, s); return 0; }
+    if (s.c === 'A') { const cs = arcToCubics(a, s); segs.splice(k, 1, ...cs); return cs.length - 1; }
+    return 0;
+  }
+  /* curva → recta entre los mismos dos nodos */
+  function straightSeg(segs, k) { const s = segs[k]; if (!s || (s.c !== 'C' && s.c !== 'Q' && s.c !== 'A')) return false; segs[k] = { c: 'L', p: endOf(s) }; return true; }
+  /* mueve nodos (con sus manejadores); un nodo que coincide con el inicio/fin de su subtrazado arrastra a su gemelo */
+  function moveNodes(segs, idxs, dx, dy) {
+    const todo = new Set(idxs), sub = i => { let a = i; while (a > 0 && segs[a].c !== 'M') a--; let b = i; while (b + 1 < segs.length && segs[b + 1].c !== 'M') b++; return [a, b]; };
+    for (const i of [...todo]) {
+      const s0 = segs[i]; if (!s0 || s0.c === 'Z') continue; const orig = endOf(s0), [a, b] = sub(i), last = segs[b].c === 'Z' ? b - 1 : b;
+      const eq = j => { const q = segs[j]; if (!q || q.c === 'Z') return false; const e = endOf(q); return Math.hypot(e[0] - orig[0], e[1] - orig[1]) < 1e-9; };
+      if (i === a && last !== a && eq(last)) todo.add(last);
+      if (i === last && last !== a && eq(a)) todo.add(a);
+    }
+    for (const j of todo) {
+      const s = segs[j]; if (!s || s.c === 'Z') continue; const n = s.p.length; s.p[n - 2] += dx; s.p[n - 1] += dy; if (s.c === 'C') { s.p[2] += dx; s.p[3] += dy; }
+      const nx = segs[j + 1]; if (nx && nx.c === 'C') { nx.p[0] += dx; nx.p[1] += dy; }
+    }
+  }
+  /* ¿el tramo a→b es horizontal/vertical, casi, o diagonal? (tol en unidades del dibujo) */
+  function lineKind(a, b, tol) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], ax = Math.abs(dx), ay = Math.abs(dy);
+    if (ax < 1e-6 && ay < 1e-6) return { kind: 'punto', dx, dy };
+    if (ay < 1e-6) return { kind: 'h', dx, dy }; if (ax < 1e-6) return { kind: 'v', dx, dy };
+    if (ay <= tol && ay < ax / 3) return { kind: 'casi-h', dx, dy }; if (ax <= tol && ax < ay / 3) return { kind: 'casi-v', dx, dy };
+    return { kind: 'd', dx, dy };
+  }
+  /* Endereza un trazado: los nodos unidos por rectas «casi» verticales (u horizontales) pasan a compartir exactamente la misma X (o Y),
+     con el valor medio del grupo (o redondeado si snap). Devuelve cuántos nodos se movieron. */
+  function straighten(segs, tol, snap) {
+    const nodes = []; segs.forEach((s, i) => { if (s.c !== 'Z') nodes.push(i); });
+    const mk = () => { const m = new Map(); nodes.forEach(i => m.set(i, i)); return m; };
+    const UX = mk(), UY = mk(), find = (U, i) => { while (U.get(i) !== i) { U.set(i, U.get(U.get(i))); i = U.get(i); } return i; }, uni = (U, a, b) => { a = find(U, a); b = find(U, b); if (a !== b) U.set(b, a); };
+    let prev = -1, first = -1;
+    const link = (a, b) => {
+      const A = endOf(segs[a]), B = endOf(segs[b]), dx = Math.abs(A[0] - B[0]), dy = Math.abs(A[1] - B[1]);
+      if (dx > 1e-9 && dx <= tol && dy > Math.max(tol * 3, dx * 3)) uni(UX, a, b);
+      if (dy > 1e-9 && dy <= tol && dx > Math.max(tol * 3, dy * 3)) uni(UY, a, b);
+    };
+    segs.forEach((s, i) => {
+      if (s.c === 'M') { prev = first = i; return; }
+      if (s.c === 'Z') { if (prev >= 0 && first >= 0 && prev !== first) link(prev, first); return; }
+      if (s.c === 'L' && prev >= 0) link(prev, i);
+      prev = i;
+    });
+    let moved = 0;
+    for (const [U, axis] of [[UX, 0], [UY, 1]]) {
+      const groups = new Map(); for (const i of nodes) { const r = find(U, i); (groups.get(r) || groups.set(r, []).get(r)).push(i); }
+      for (const list of groups.values()) {
+        if (list.length < 2) continue;
+        let target = list.reduce((a, i) => a + endOf(segs[i])[axis], 0) / list.length; if (snap) target = Math.round(target);
+        for (const i of list) { const d = target - endOf(segs[i])[axis]; if (Math.abs(d) < 1e-12) continue; moveNodes(segs, [i], axis ? 0 : d, axis ? d : 0); moved++; }
+      }
+    }
+    return moved;
+  }
+  /* «suavizar» un nodo: sus dos manejadores quedan alineados con la dirección prev→siguiente (curva continua, sin pico) */
+  function smoothNode(segs, i) {
+    const s = segs[i], nx = segs[i + 1]; if (!s || s.c !== 'C' || !nx || nx.c !== 'C') return false;
+    const N = endOf(s), a = pointBefore(segs, i), b = endOf(nx); if (!a || !b) return false;
+    let dx = b[0] - a[0], dy = b[1] - a[1]; const L = Math.hypot(dx, dy); if (L < 1e-9) return false; dx /= L; dy /= L;
+    const li = Math.hypot(N[0] - a[0], N[1] - a[1]) / 3, lo = Math.hypot(b[0] - N[0], b[1] - N[1]) / 3;
+    s.p[2] = N[0] - dx * li; s.p[3] = N[1] - dy * li; nx.p[0] = N[0] + dx * lo; nx.p[1] = N[1] + dy * lo; return true;
+  }
+
+  window.__svgGeo = { scanTags, parsePath, stringify, split, nodesOf, nodeCount, cleanSegs, analyze, parsePoints, pointsToSegs, segsToPoints, asRect, optimize, fixXmlns, endOf, fnum, rdp, fitCurve, pointBefore, startOfSub, lineAsCubic, arcToCubics, curveSeg, straightSeg, moveNodes, lineKind, straighten, smoothNode };
 })();
