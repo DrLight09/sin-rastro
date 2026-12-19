@@ -312,7 +312,8 @@
       let docs = files.map(f => ({ f, text: null, orig: null, enc: '', gz: false, handle: null, hist: [], doc: null, err: null, pt: null, sel: [], collapsed: null, url: null, urlText: null, blobs: [] }));
       let tab = 'view', cur = null, note = '';
       if (window.__svg && window.__svg.next) { if (window.__svg.next.tab) tab = window.__svg.next.tab; window.__svg.next = null; }       // al reabrir un proyecto vuelve a la pestaña donde estabas
-      const view = { zoom: 'fit', bg: 'checker', x: 0, y: 0, grid: true, key: '' };      // bg y grid son preferencias; zoom/x/y/key se guardan por archivo
+      const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } }, lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* sin almacenamiento */ } };
+      const view = { zoom: 'fit', bg: 'checker', x: 0, y: 0, grid: lsGet('sr-svg-grid', 0), key: '' };      // bg y grid son preferencias; zoom/x/y/key se guardan por archivo
       const dirty = files => document.body.contains(bar) && docs.some(d => d.text != null && d.text !== d.orig && (!files || files.includes(d.f)));
       if (!window.__svgUnload) { window.__svgUnload = true; addEventListener('beforeunload', e => { if (window.__svgDirty && window.__svgDirty()) { e.preventDefault(); e.returnValue = ''; } }); }
       window.__svgDirty = dirty;
@@ -457,8 +458,8 @@
       /* ----- visor con zoom y fondo (lo usan Vista, Código, Elementos y Nodos) ----- */
       /* Imagen de referencia: vive en UNIDADES DEL DIBUJO (x, y, w, h), no en porcentajes del lienzo. Así sigue pegada a la figura aunque el lienzo
          sea enorme, aunque cambies el zoom o recortes el lienzo después. Mientras está desbloqueada se mueve y escala arrastrándola; bloqueada, no estorba. */
-      const REF_DEF = { opacity: .45, over: true, on: true };
-      const refSave = R => { if (R) cur.refPrefs = { opacity: R.opacity, over: R.over, on: R.on }; };
+      const REF_DEF = { opacity: .45, over: true, on: true, snap: true };
+      const refSave = R => { if (R) cur.refPrefs = { opacity: R.opacity, over: R.over, on: R.on, snap: R.snap }; };
       /* caja del contenido real (sin el espacio vacío ni el fondo) en unidades del dibujo; null si no se puede medir */
       function contentBox() {
         if (cur._cb && cur._cb.text === cur.text) return cur._cb.v;
@@ -510,7 +511,7 @@
           adv.addEventListener('toggle', () => { cur.refOpen = adv.open; });
           bar.replaceChildren(t('div', { class: 'svg-refrow' }, t('strong', { text: 'Referencia' }), t('span', { class: 'svg-refname', text: trunc(R.name, 28), title: R.name }),
             check('Mostrar', () => R.on, v => { R.on = v; again(); }, 'rf-on'), t('label', { class: 'ie-row svg-refop' }, t('span', { class: 'ie-l', text: 'Opacidad' }), t('span', { class: 'ie-inl' }, opr, op)),
-            check('Encima del dibujo', () => R.over, v => { R.over = v; again(); }, 'rf-over'), lock, file), adv); bar.sync();
+            check('Encima del dibujo', () => R.over, v => { R.over = v; again(); }, 'rf-over'), check('Imán', () => R.snap !== false, v => { R.snap = v; again(); }, 'rf-snap'), lock, file), adv); bar.sync();
         };
         bar.fill(); return bar;
       }
@@ -520,10 +521,10 @@
         const label = t('span', { class: 'svg-zl', 'aria-live': 'polite' });
         let node = null, intr = null;
         const refEl = t('img', { class: 'svg-ref', hidden: true, alt: '', draggable: false }); inner.append(refEl);
-        const refBox = t('div', { class: 'svg-refbox', hidden: true }, ['nw', 'ne', 'sw', 'se'].map(c => t('span', { class: 'svg-refh', 'data-c': c }))); inner.append(refBox);
+        const refGuides = t('div', { class: 'svg-refguides', 'aria-hidden': 'true' }); const refBox = t('div', { class: 'svg-refbox', hidden: true }, ['nw', 'ne', 'sw', 'se'].map(c => t('span', { class: 'svg-refh', 'data-c': c }))); inner.append(refBox, refGuides);
         const gridEl = t('div', { class: 'svg-grid', hidden: true, 'aria-hidden': 'true' }); inner.append(gridEl);
         let refBar = null;
-        const refHint = t('div', { class: 'svg-refhint', hidden: true }, t('span', { text: 'Mueve la referencia arrastrándola; cambia su tamaño con las esquinas (Mayús = sin proporción).' }),
+        const refHint = t('div', { class: 'svg-refhint', hidden: true }, t('span', { text: 'Mueve la referencia arrastrándola; cambia su tamaño con las esquinas (Mayús = sin proporción). Se pega sola al dibujo; Alt = sin imán.' }),
           t('button', { type: 'button', class: 'btn primary', text: '🔒 Bloquear', onclick: () => { if (cur.ref) { cur.ref.locked = true; refSave(cur.ref); layout(); if (refBar) refBar.fill(); } } }));
         refHint.addEventListener('pointerdown', e => e.stopPropagation()); stage.append(refHint);
         /* equivalencia dibujo ↔ píxeles: el viewBox se ajusta al tamaño del SVG sin deformarse (xMidYMid meet) */
@@ -542,24 +543,42 @@
           if (e.button) return; const R = cur && cur.ref; if (!R) return; e.stopPropagation(); e.preventDefault();
           const c = (e.target.dataset && e.target.dataset.c) || 'move', k = um().u * scale(), st = { x: R.x, y: R.y, w: R.w, h: R.h }, px = e.clientX, py = e.clientY;
           try { refBox.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ }
+          /* imán: bordes y centro de la referencia se pegan a los bordes y al centro del dibujo y del lienzo (Alt = sin imán) */
+          const cb = (contentBox() || {}).b, cv = canvasBox(), Xt = [], Yt = [];
+          for (const b of [cb, cv]) if (b) { Xt.push(b.x, (b.x + b.x2) / 2, b.x2); Yt.push(b.y, (b.y + b.y2) / 2, b.y2); }
+          const thr = 8 / k, near = (list, v) => { let best = null, bd = thr; for (const q of list) { const d = Math.abs(q - v); if (d <= bd) { bd = d; best = q; } } return best; };
+          const drawGuides = (gx, gy) => {
+            const m = um(), s = scale(), ps = [];
+            if (gx != null) ps.push('left:' + ((gx - m.vb[0]) * m.u + m.ox) * s + 'px;top:-5000px;width:0;height:10000px;border-left:1px dashed #e0309a');
+            if (gy != null) ps.push('top:' + ((gy - m.vb[1]) * m.u + m.oy) * s + 'px;left:-5000px;height:0;width:10000px;border-top:1px dashed #e0309a');
+            refGuides.replaceChildren(...ps.map(css => t('div', { style: 'position:absolute;' + css })));
+          };
           const mv = ev => {
-            const dx = (ev.clientX - px) / k, dy = (ev.clientY - py) / k;
-            if (c === 'move') { R.x = st.x + dx; R.y = st.y + dy; }
+            const dx = (ev.clientX - px) / k, dy = (ev.clientY - py) / k, snap = R.snap !== false && !ev.altKey; let gx = null, gy = null;
+            if (c === 'move') {
+              R.x = st.x + dx; R.y = st.y + dy;
+              if (snap) {
+                let bx = null, bd = thr; for (const o of [0, R.w / 2, R.w]) { const q = near(Xt, R.x + o); if (q != null && Math.abs(q - (R.x + o)) <= bd) { bd = Math.abs(q - (R.x + o)); bx = q - o; gx = q; } } if (bx != null) R.x = bx;
+                let by = null; bd = thr; for (const o of [0, R.h / 2, R.h]) { const q = near(Yt, R.y + o); if (q != null && Math.abs(q - (R.y + o)) <= bd) { bd = Math.abs(q - (R.y + o)); by = q - o; gy = q; } } if (by != null) R.y = by;
+              }
+            }
             else {
               const west = c.includes('w'), north = c.includes('n'), ax = west ? st.x + st.w : st.x, ay = north ? st.y + st.h : st.y, ratio = st.w / st.h;
-              let w = Math.abs((west ? st.x : st.x + st.w) + dx - ax), h = Math.abs((north ? st.y : st.y + st.h) + dy - ay);
-              if (R.keep && !ev.shiftKey) { if (w / ratio > h) h = w / ratio; else w = h * ratio; }
+              let mx = (west ? st.x : st.x + st.w) + dx, my = (north ? st.y : st.y + st.h) + dy;
+              const sx = snap ? near(Xt, mx) : null, sy = snap ? near(Yt, my) : null; if (sx != null) { mx = sx; gx = sx; } if (sy != null) { my = sy; gy = sy; }
+              let w = Math.abs(mx - ax), h = Math.abs(my - ay);
+              if (R.keep && !ev.shiftKey) { if (sx != null) { h = w / ratio; gy = null; } else if (sy != null) { w = h * ratio; gx = null; } else if (w / ratio > h) h = w / ratio; else w = h * ratio; }
               w = Math.max(w, st.w * .02, 1e-3); h = Math.max(h, st.h * .02, 1e-3); R.w = w; R.h = h; R.x = west ? ax - w : ax; R.y = north ? ay - h : ay;
             }
-            refUpdate(); if (refBar) refBar.sync();
+            drawGuides(gx, gy); refUpdate(); if (refBar) refBar.sync();
           };
-          const up = () => { refBox.removeEventListener('pointermove', mv); refBox.removeEventListener('pointerup', up); refBox.removeEventListener('pointercancel', up); };
+          const up = () => { refGuides.replaceChildren(); refBox.removeEventListener('pointermove', mv); refBox.removeEventListener('pointerup', up); refBox.removeEventListener('pointercancel', up); };
           refBox.addEventListener('pointermove', mv); refBox.addEventListener('pointerup', up); refBox.addEventListener('pointercancel', up);
         });
         /* cuadrícula de 1×1 unidades del dibujo: aparece sola cuando el zoom pasa de 400 % */
         const gridUpdate = () => {
           gridEl.hidden = true; if (!node || !view.grid || !cur) return;
-          const m = um(), ppu = scale() * m.u; if (!(ppu >= 4)) return;
+          const m = um(), ppu = scale() * m.u * view.grid; if (!(ppu >= 6)) return;               // si las líneas quedarían a menos de 6 px una de otra, no se dibujan
           gridEl.style.cssText = 'left:' + m.ox * scale() + 'px;top:' + m.oy * scale() + 'px;width:' + m.vb[2] * ppu + 'px;height:' + m.vb[3] * ppu + 'px;background-size:' + ppu + 'px ' + ppu + 'px;background-position:' + (-m.vb[0] * ppu) + 'px ' + (-m.vb[1] * ppu) + 'px';
           gridEl.hidden = false;
         };
@@ -604,7 +623,7 @@
         bg.value = view.bg;
         const tools = t('div', { class: 'svg-vtools' }, zb('−', 'Alejar (tecla −)', () => zoomBy(1 / 1.25)), label, zb('+', 'Acercar (tecla +)', () => zoomBy(1.25)), zb('Ajustar', 'Ver el lienzo completo (tecla 0)', fitAll),
           zb('Al dibujo', 'Acercar al dibujo y dejar fuera el espacio vacío del lienzo (tecla F)', fitContent), zb('100 %', 'Tamaño real (tecla 1)', () => zoomTo(1)), bg,
-          (() => { const gi = t('input', { type: 'checkbox', checked: view.grid, onchange: () => { view.grid = gi.checked; layout(); } }); return t('label', { class: 'svg-gridck', title: 'Cuadrícula de 1×1 unidades (se ve al pasar de 400 %)' }, gi, ' Cuadrícula'); })(), t('span', { class: 'svg-hint', text: 'Arrastra para mover · rueda para acercar' }));
+          (() => { const gs = t('select', { 'aria-label': 'Cuadrícula', title: 'Cuadrícula: una línea cada tantas unidades del dibujo (aparece al acercar lo suficiente)', onchange: () => { view.grid = +gs.value; lsSet('sr-svg-grid', view.grid); layout(); } }, [[0, 'Cuadrícula: no'], [1, 'Cada 1 unidad'], [5, 'Cada 5'], [10, 'Cada 10'], [50, 'Cada 50'], [100, 'Cada 100']].map(([v, l]) => new Option(l, v))); gs.value = String(view.grid); return gs; })(), t('span', { class: 'svg-hint', text: 'Arrastra para mover · rueda para acercar' }));
         refBar = opts.ref ? refControls(layout) : null;
         if (typeof ResizeObserver === 'function') { let w = 0, h = 0; new ResizeObserver(() => { if (stage.clientWidth !== w || stage.clientHeight !== h) { w = stage.clientWidth; h = stage.clientHeight; layout(); } }).observe(stage); }   // al mostrar/ocultar la bandeja el recuadro cambia de ancho: se recoloca todo (cuadrícula y selección)
         /* la manito: arrastrar con el botón izquierdo (o un dedo) mueve el dibujo; dos dedos acercan y mueven. Un toque sin arrastrar sigue siendo un clic. El botón del medio siempre mueve. */

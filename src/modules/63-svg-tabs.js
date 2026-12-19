@@ -32,7 +32,9 @@
     const shapes = () => [...root.querySelectorAll(SHAPES)];
     if (!shapes().length) { c.body.replaceChildren(t('div', { class: 'tpanel' }, t('p', { class: 'alert warn', text: 'Este SVG no tiene trazados (path, polygon o polyline) cuyos nodos se puedan editar. Las formas básicas (rect, circle…) se editan en «Elementos».' }))); return; }
     let sel = null, segs = null, selSeg = -1, readErr = '', cl = null, drag = null, lastTap = { i: -1, t: 0 }, multi = [], focusSeg = -1, guides = null, nodePts = [];
-    const O = { merge: 1.5, collinear: true, snap: false, smooth: false, tol: 1, scope: 'sel', dragSnap: false, magnet: true, allCtl: false, stTol: 0 };
+    const O = { merge: 1.5, collinear: true, snap: false, smooth: false, tol: 1, scope: 'sel', dragSnap: false, magnet: true, allCtl: false, stTol: 0, alMode: 'none', alMax: 2, alNear: false };
+    try { Object.assign(O, JSON.parse(localStorage.getItem('sr-nodes-prefs') || '{}')); } catch (_) { /* sin preferencias guardadas */ }
+    const savePrefs = () => { try { localStorage.setItem('sr-nodes-prefs', JSON.stringify({ alMode: O.alMode, alMax: O.alMax, alNear: O.alNear, magnet: O.magnet, dragSnap: O.dragSnap })); } catch (_) { /* sin almacenamiento */ } };
     const load = el => { sel = el; segs = null; selSeg = -1; multi = []; focusSeg = -1; readErr = ''; if (!el) return; try { segs = readSegs(el); } catch (e) { readErr = e.message; } };
     load(shapes()[Math.min(cur.nsel || 0, shapes().length - 1)]);
 
@@ -109,9 +111,14 @@
       const geo = segGeo(), small = ns.length > 600;
       /* guías de alineación mientras arrastras (líneas largas) y la alineación del nodo elegido (líneas entre nodos) */
       if (guides) { if (guides.x != null) { const q = P(guides.x, 0); mk('line', { x1: q[0], y1: -1e4, x2: q[0], y2: 1e4, class: 'gd-l' }); } if (guides.y != null) { const q = P(0, guides.y); mk('line', { x1: -1e4, y1: q[1], x2: 1e4, y2: q[1], class: 'gd-l' }); } }
-      else if (!small && selSeg >= 0 && !drag) {
+      else if (!small && selSeg >= 0 && !drag && O.alMode !== 'none') {                // líneas entre el nodo elegido y los alineados con él: solo las que pidas, y las más cercanas
         const al = alignInfo(), me = al && segs[selSeg] && g.endOf(segs[selSeg]);
-        if (al) { const line = (q, cls) => { const a = P(me[0], me[1]), z = P(q.p[0], q.p[1]); mk('line', { x1: a[0], y1: a[1], x2: z[0], y2: z[1], class: cls }); }; al.sameX.concat(al.sameY).forEach(q => line(q, 'al-ok')); al.nearX.concat(al.nearY).forEach(q => line(q, 'al-near')); }
+        if (al) {
+          const wantH = O.alMode === 'h' || O.alMode === 'both', wantV = O.alMode === 'v' || O.alMode === 'both';
+          const line = (q, cls) => { const a = P(me[0], me[1]), z = P(q.p[0], q.p[1]); mk('line', { x1: a[0], y1: a[1], x2: z[0], y2: z[1], class: cls }); };
+          const dist = q => Math.hypot(q.p[0] - me[0], q.p[1] - me[1]), pick = (list, cls) => list.slice().sort((a, b) => dist(a) - dist(b)).slice(0, O.alMax).forEach(q => line(q, cls));
+          if (wantV) { pick(al.sameX, 'al-ok'); if (O.alNear) pick(al.nearX, 'al-near'); } if (wantH) { pick(al.sameY, 'al-ok'); if (O.alNear) pick(al.nearY, 'al-near'); }
+        }
       }
       /* zonas de clic de cada tramo (para elegir un tramo tocando la línea) */
       if (!small) for (const q of geo) {
@@ -336,16 +343,26 @@
           kids.push(t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn', text: 'Borrar nodo', onclick: () => delSeg(selSeg) }), t('button', { type: 'button', class: 'btn', text: 'Insertar antes', title: 'Agrega un nodo en el tramo que llega a este nodo', onclick: () => insertNear(false) }), t('button', { type: 'button', class: 'btn', text: 'Insertar después', title: 'Agrega un nodo en el tramo que sale de este nodo', onclick: () => insertNear(true) })));
           const rows = [segs[selSeg].c !== 'M' ? segRow(selSeg, 'Tramo anterior:') : null, segs[selSeg + 1] && segs[selSeg + 1].c !== 'M' ? segRow(selSeg + 1, 'Tramo siguiente:') : null].filter(Boolean);
           if (rows.length) kids.push(t('div', { class: 'svg-segs' }, ...rows, segs[selSeg].c === 'C' && segs[selSeg + 1] && segs[selSeg + 1].c === 'C' ? t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn sm', text: 'Suavizar nodo', title: 'Alinea los dos manejadores para que la curva pase sin pico', onclick: () => smoothIt() })) : null));
-          const al = alignInfo();
+          const al = O.alMode === 'none' ? null : alignInfo();
           if (al) {
+            const wantH = O.alMode === 'h' || O.alMode === 'both', wantV = O.alMode === 'v' || O.alMode === 'both'; if (!wantV) { al.sameX = []; al.nearX = []; } if (!wantH) { al.sameY = []; al.nearY = []; }
             const nm = l => l.slice(0, 4).map(q => numOf(q.i)).join(', ') + (l.length > 4 ? '…' : ''), lines = [];
             if (al.sameX.length) lines.push('Misma X (vertical) que el nodo ' + nm(al.sameX) + '.'); if (al.sameY.length) lines.push('Misma Y (horizontal) que el nodo ' + nm(al.sameY) + '.');
             const near = []; for (const q of al.nearX.slice(0, 2)) near.push(t('button', { type: 'button', class: 'btn sm', text: 'Igualar X con el nodo ' + numOf(q.i), title: 'Casi alineados (diferencia ' + f2(q.d) + '): mueve este nodo', onclick: () => alignTo('v', q.p) })); for (const q of al.nearY.slice(0, 2)) near.push(t('button', { type: 'button', class: 'btn sm', text: 'Igualar Y con el nodo ' + numOf(q.i), title: 'Casi alineados (diferencia ' + f2(q.d) + '): mueve este nodo', onclick: () => alignTo('h', q.p) }));
             if (lines.length || near.length) kids.push(t('div', { class: 'svg-nal' }, ...lines.map(x => t('p', { class: 'md-info al-ok', text: '✓ ' + x })), near.length ? t('p', { class: 'md-info al-near', text: '≈ Casi alineado con otros nodos:' }) : null, near.length ? t('div', { class: 'btns' }, near) : null));
           }
         }
-        const chk = (lbl, key, id, ti) => { const i = t('input', { type: 'checkbox', id, checked: O[key], onchange: () => { O[key] = i.checked; if (key === 'allCtl') place(); } }); return t('label', { class: 'svg-check', htmlFor: id, title: ti || null }, i, ' ' + lbl); };
+        const chk = (lbl, key, id, ti) => { const i = t('input', { type: 'checkbox', id, checked: O[key], onchange: () => { O[key] = i.checked; savePrefs(); if (key === 'allCtl') place(); } }); return t('label', { class: 'svg-check', htmlFor: id, title: ti || null }, i, ' ' + lbl); };
         kids.push(chk('Imán: alinear con otros nodos al arrastrar', 'magnet', 'nd-mag', 'Se pega a la X o la Y de otros nodos y muestra una guía. Mayús al arrastrar: solo horizontal o vertical.'), chk('Al arrastrar, pegar a números enteros', 'dragSnap', 'nd-snap'), chk('Ver los controles de todas las curvas', 'allCtl', 'nd-all'));
+        /* líneas de alineación: apagadas por defecto; eliges si quieres horizontales (misma Y), verticales (misma X) o ambas, y cuántas */
+        const alSel = t('select', { 'aria-label': 'Líneas de alineación', onchange: () => { O.alMode = alSel.value; savePrefs(); place(); inspector(); } }, [['none', 'No mostrar'], ['h', 'Solo horizontales (misma Y)'], ['v', 'Solo verticales (misma X)'], ['both', 'Horizontales y verticales']].map(([v, l]) => new Option(l, v))); alSel.value = O.alMode;
+        kids.push(t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Líneas de alineación' }), alSel));
+        if (O.alMode !== 'none') {
+          const mo = t('output', { class: 'ie-out', text: String(O.alMax) }), mr = t('input', { type: 'range', min: 1, max: 10, step: 1, value: O.alMax, 'aria-label': 'Máximo de líneas por dirección' });
+          mr.addEventListener('input', () => { O.alMax = +mr.value; mo.textContent = mr.value; savePrefs(); place(); });
+          kids.push(t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Máximo de líneas por dirección' }), t('span', { class: 'ie-inl' }, mr, mo)),
+            t('label', { class: 'svg-check', htmlFor: 'nd-aln' }, t('input', { type: 'checkbox', id: 'nd-aln', checked: O.alNear, onchange: e => { O.alNear = e.target.checked; savePrefs(); place(); inspector(); } }), ' Incluir los casi alineados (en naranja)'));
+        }
       }
       insp.replaceChildren(...kids); alignUi();
     }
