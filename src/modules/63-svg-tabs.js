@@ -31,10 +31,10 @@
     const doc = p.doc, root = doc.documentElement;
     const shapes = () => [...root.querySelectorAll(SHAPES)];
     if (!shapes().length) { c.body.replaceChildren(t('div', { class: 'tpanel' }, t('p', { class: 'alert warn', text: 'Este SVG no tiene trazados (path, polygon o polyline) cuyos nodos se puedan editar. Las formas básicas (rect, circle…) se editan en «Elementos».' }))); return; }
-    let sel = null, segs = null, selSeg = -1, readErr = '', cl = null, drag = null, lastTap = { i: -1, t: 0 }, multi = [], focusSeg = -1, guides = null, nodePts = [];
-    const O = { merge: 1.5, collinear: true, snap: false, smooth: false, tol: 1, scope: 'sel', dragSnap: false, magnet: true, allCtl: false, stTol: 0, alMode: 'none', alMax: 2, alNear: false };
+    let sel = null, segs = null, selSeg = -1, readErr = '', cl = null, drag = null, lastTap = { i: -1, t: 0 }, multi = [], focusSeg = -1, guides = null, nodePts = [], selCtl = null;
+    const O = { merge: 1.5, collinear: true, snap: false, smooth: false, tol: 1, scope: 'sel', dragSnap: false, magnet: true, allCtl: false, stTol: 0, alMode: 'none', alMax: 2, alNear: false, linkHandles: false };
     try { Object.assign(O, JSON.parse(localStorage.getItem('sr-nodes-prefs') || '{}')); } catch (_) { /* sin preferencias guardadas */ }
-    const savePrefs = () => { try { localStorage.setItem('sr-nodes-prefs', JSON.stringify({ alMode: O.alMode, alMax: O.alMax, alNear: O.alNear, magnet: O.magnet, dragSnap: O.dragSnap })); } catch (_) { /* sin almacenamiento */ } };
+    const savePrefs = () => { try { localStorage.setItem('sr-nodes-prefs', JSON.stringify({ alMode: O.alMode, alMax: O.alMax, alNear: O.alNear, linkHandles: O.linkHandles, magnet: O.magnet, dragSnap: O.dragSnap })); } catch (_) { /* sin almacenamiento */ } };
     const load = el => { sel = el; segs = null; selSeg = -1; multi = []; focusSeg = -1; readErr = ''; if (!el) return; try { segs = readSegs(el); } catch (e) { readErr = e.message; } };
     load(shapes()[Math.min(cur.nsel || 0, shapes().length - 1)]);
 
@@ -65,7 +65,7 @@
     /* selección: un nodo, o varios (Mayús + clic o Mayús + arrastrar un área). El primero que eliges es la referencia al alinear. */
     function select(i, add) {
       if (add) { const k = multi.indexOf(i); if (k >= 0) { multi.splice(k, 1); selSeg = multi.length ? multi[multi.length - 1] : -1; } else { multi.push(i); selSeg = i; } } else { multi = [i]; selSeg = i; }
-      focusSeg = -1;
+      focusSeg = -1; selCtl = null;
     }
     /* todos los tramos: de dónde a dónde van (un Z cierra hasta el inicio del subtrazado) */
     function segGeo() {
@@ -111,7 +111,15 @@
       const geo = segGeo(), small = ns.length > 600;
       /* guías de alineación mientras arrastras (líneas largas) y la alineación del nodo elegido (líneas entre nodos) */
       if (guides) { if (guides.x != null) { const q = P(guides.x, 0); mk('line', { x1: q[0], y1: -1e4, x2: q[0], y2: 1e4, class: 'gd-l' }); } if (guides.y != null) { const q = P(0, guides.y); mk('line', { x1: -1e4, y1: q[1], x2: 1e4, y2: q[1], class: 'gd-l' }); } }
-      else if (!small && selSeg >= 0 && !drag && O.alMode !== 'none') {                // líneas entre el nodo elegido y los alineados con él: solo las que pidas, y las más cercanas
+      /* REGLA: con las líneas de alineación activas, por el nodo elegido (y por el manejador naranja elegido) pasa una línea horizontal y/o vertical de lado a lado, para comparar a ojo con el resto */
+      if (O.alMode !== 'none') {
+        const wantH = O.alMode === 'h' || O.alMode === 'both', wantV = O.alMode === 'v' || O.alMode === 'both';
+        const rule = pt => { if (wantV) mk('line', { x1: pt[0], y1: -1e4, x2: pt[0], y2: 1e4, class: 'al-rule' }); if (wantH) mk('line', { x1: -1e4, y1: pt[1], x2: 1e4, y2: pt[1], class: 'al-rule' }); };
+        if (selSeg >= 0 && segs[selSeg] && segs[selSeg].c !== 'Z') { const e = g.endOf(segs[selSeg]); rule(P(e[0], e[1])); }
+        const hs = selCtl && segs[selCtl.k] && selCtl.kk < segs[selCtl.k].p.length - 2 ? [segs[selCtl.k].p[selCtl.kk], segs[selCtl.k].p[selCtl.kk + 1]] : null; if (hs) rule(P(hs[0], hs[1]));
+      }
+      /* y se resaltan los nodos que quedan exactamente (verde) o casi (naranja) en la misma línea */
+      if (!small && selSeg >= 0 && O.alMode !== 'none') {
         const al = alignInfo(), me = al && segs[selSeg] && g.endOf(segs[selSeg]);
         if (al) {
           const wantH = O.alMode === 'h' || O.alMode === 'both', wantV = O.alMode === 'v' || O.alMode === 'both';
@@ -136,12 +144,12 @@
         else if ((q.s.c === 'L' || q.s.c === 'Z') && (Math.abs(q.a[0] - q.e[0]) > 1e-9 || Math.abs(q.a[1] - q.e[1]) > 1e-9) && ctlOf.has(q.k)) { ctl([a[0] + (e[0] - a[0]) / 3, a[1] + (e[1] - a[1]) / 3], q.k, 0, true); ctl([a[0] + (e[0] - a[0]) * 2 / 3, a[1] + (e[1] - a[1]) * 2 / 3], q.k, 2, true); }
       }
       function ctl(pt, k, kk, ghost) {
-        const h = mk('rect', { x: pt[0] - 4, y: pt[1] - 4, width: 8, height: 8, class: 'ctl-h' + (ghost ? ' ghost' : ''), transform: 'rotate(45 ' + pt[0] + ' ' + pt[1] + ')' });
+        const h = mk('rect', { x: pt[0] - 4, y: pt[1] - 4, width: 8, height: 8, class: 'ctl-h' + (ghost ? ' ghost' : '') + (!ghost && selCtl && selCtl.k === k && selCtl.kk === kk ? ' on' : ''), transform: 'rotate(45 ' + pt[0] + ' ' + pt[1] + ')' });
         const ti = document.createElementNS(SVGNS, 'title'); ti.textContent = ghost ? 'Arrastra para curvar este tramo recto' : 'Controla la curva de este tramo'; h.append(ti);
         h.addEventListener('pointerdown', ev => {
-          if (!ghost) { startDrag(ev, k, 'c', kk); return; }
+          if (!ghost) { selCtl = { k, kk }; startDrag(ev, k, 'c', kk); return; }
           const pre = clone(segs); g.curveSeg(segs, k); if (!segs[k] || segs[k].c !== 'C') { segs = pre; return; }
-          startDrag(ev, k, 'c', kk, pre);
+          selCtl = { k, kk }; startDrag(ev, k, 'c', kk, pre);
         });
       }
       /* «+» en la mitad de cada tramo: tocarlo agrega un nodo justo ahí */
@@ -163,7 +171,7 @@
           if (ev.shiftKey || ev.ctrlKey || ev.metaKey) { ev.preventDefault(); ev.stopPropagation(); select(i, true); place(); inspector(); return; }       // Mayús/Ctrl + clic: suma o quita de la selección
           if (lastTap.i === i && now - lastTap.t < 380) { ev.preventDefault(); ev.stopPropagation(); lastTap = { i: -1, t: 0 }; delSeg(i); return; }          // doble toque/clic = borrar (place() rehace los círculos, así que no sirve el evento dblclick)
           lastTap = { i, t: now };
-          if (multi.length > 1 && multi.includes(i)) { selSeg = i; focusSeg = -1; } else select(i, false);
+          if (multi.length > 1 && multi.includes(i)) { selSeg = i; focusSeg = -1; selCtl = null; } else select(i, false);
           startDrag(ev, i, 'n');
         });
       });
@@ -192,16 +200,22 @@
       ev.stopPropagation(); ev.preventDefault();
       const base = clone(segs), p0 = toLocal(ev.clientX, ev.clientY); if (!p0) return;
       const pos = kind === 'n' ? g.endOf(base[i]) : [base[i].p[k], base[i].p[k + 1]], off = [pos[0] - p0[0], pos[1] - p0[1]];
-      const movers = kind === 'n' ? (multi.length > 1 && multi.includes(i) ? multi.slice() : [i]) : [], cp = kind === 'c' && !ev.altKey ? coupling(base, i, k) : null;
-      let cands = null; selSeg = i; if (kind === 'c') focusSeg = i;
+      const movers = kind === 'n' ? (multi.length > 1 && multi.includes(i) ? multi.slice() : [i]) : [], cp = kind === 'c' && (!!O.linkHandles !== !!ev.altKey) ? coupling(base, i, k) : null;
+      let cands = null, hAnchor = null; selSeg = i; if (kind === 'c') focusSeg = i;
+      if (kind === 'c') hAnchor = k === 2 ? g.endOf(base[i]) : g.pointBefore(base, i);
       drag = { moved: false }; inspector();
       const mv = e2 => {
         const q = toLocal(e2.clientX, e2.clientY); if (!q) return;
         if (!drag.moved && Math.hypot(e2.clientX - ev.clientX, e2.clientY - ev.clientY) < 3) return;
         if (!drag.moved && kind === 'n' && O.magnet) cands = snapCands(movers, base);
+        if (!drag.moved && kind === 'c') {                                                   // el manejador también se pega a nodos y a otros manejadores (y a la recta de su propio nodo)
+          cands = snapCands([], base); if (cands) { if (hAnchor) { cands.xs.push(hAnchor[0]); cands.ys.push(hAnchor[1]); } base.forEach((sg, j) => { if (sg.c !== 'C' && sg.c !== 'Q') return; for (let m = 0; m + 1 < sg.p.length - 2; m += 2) { if (j === i && m === k) continue; cands.xs.push(sg.p[m]); cands.ys.push(sg.p[m + 1]); } }); }
+        }
         drag.moved = true; segs = clone(base); guides = null;
         let nx = q[0] + off[0], ny = q[1] + off[1]; if (O.dragSnap) { nx = Math.round(nx); ny = Math.round(ny); }
         if (kind === 'c') {
+          if (hAnchor && e2.shiftKey) { if (Math.abs(nx - hAnchor[0]) >= Math.abs(ny - hAnchor[1])) ny = hAnchor[1]; else nx = hAnchor[0]; }          // Mayús: el manejador sale exactamente horizontal o vertical desde su nodo
+          else if (cands && O.magnet) { const sx = nearest(cands.xs, nx, cands.thr), sy = nearest(cands.ys, ny, cands.thr); if (sx != null) { nx = sx; guides = guides || {}; guides.x = sx; } if (sy != null) { ny = sy; guides = guides || {}; guides.y = sy; } }
           segs[i].p[k] = nx; segs[i].p[k + 1] = ny;
           if (cp) { const hx = nx - cp.N[0], hy = ny - cp.N[1], hl = Math.hypot(hx, hy); if (hl > 1e-9) { const L = cp.sym ? hl : cp.ol; segs[cp.opp.seg].p[cp.opp.key] = cp.N[0] - hx / hl * L; segs[cp.opp.seg].p[cp.opp.key + 1] = cp.N[1] - hy / hl * L; } }
         } else {
@@ -232,7 +246,7 @@
       if (repaint) { paint(); }
       c.status(); fillPicker();
     }
-    const edited = msg => { writeSegs(sel, segs); multi = selSeg >= 0 ? [selSeg] : []; commit(true); place(); inspector(); if (msg) c.flash('ok', msg); };
+    const edited = (msg, keepCtl) => { writeSegs(sel, segs); multi = selSeg >= 0 ? [selSeg] : []; if (!keepCtl) selCtl = null; commit(true); place(); inspector(); if (msg) c.flash('ok', msg); };
     function delSeg(i) {
       const s = segs[i]; if (!s || s.c === 'Z') return;
       const total = nodeSegs().length;
@@ -264,11 +278,11 @@
     function insertNear(after) {
       const i = selSeg, s0 = segs[i]; if (!s0 || s0.c === 'Z') { c.flash('warn', 'Elige primero un nodo.'); return; }
       if (after) {
-        const nx = segs[i + 1]; if (!nx || nx.c === 'M') { c.flash('warn', 'Ese nodo es el final del trazado: no hay tramo después.'); return; }
+        const nx = segs[i + 1]; if (!nx || nx.c === 'M') { extendEnd(i); return; }
         splitSeg(i + 1);
       } else if (s0.c === 'M') {
         let z = i + 1; while (z < segs.length && segs[z].c !== 'M' && segs[z].c !== 'Z') z++;
-        if (segs[z] && segs[z].c === 'Z') splitSeg(z); else c.flash('warn', 'Ese nodo es el inicio del trazado: no hay tramo antes.');
+        if (segs[z] && segs[z].c === 'Z') splitSeg(z); else extendStart(i);
       } else splitSeg(i);
     }
     const insertAfter = () => insertNear(true);
@@ -339,6 +353,36 @@
       edited(closed ? 'Trazado abierto en este nodo.' : 'Cortado: ahora son dos subtrazados. Usa «Separar este subtrazado» para que cada uno sea un trazado propio.' + (sel.getAttribute('fill') !== 'none' ? ' Ojo: con relleno, cada parte se rellena por separado.' : ''));
     }
 
+    /* ---- conectar: cerrar el trazado, unir dos extremos, alargarlo ---- */
+    const stepLen = () => { const vb = viewBoxOf(c, root); return Math.max(1, Math.max(vb[2], vb[3]) * .04); };
+    const unit2 = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]); return d < 1e-9 ? [1, 0] : [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
+    /* «insertar después» en el último nodo de un trazado abierto: lo alarga con un nodo nuevo (arrástralo adonde quieras) */
+    function extendEnd(i) {
+      const P = g.endOf(segs[i]), a = g.pointBefore(segs, i), d = a ? unit2(a, P) : [1, 0], L = a ? Math.min(stepLen(), Math.max(.5, Math.hypot(P[0] - a[0], P[1] - a[1]))) : stepLen();
+      segs.splice(i + 1, 0, { c: 'L', p: [P[0] + d[0] * L, P[1] + d[1] * L] }); selSeg = i + 1; edited('Nodo agregado al final. Arrástralo adonde quieras. Para unir el último nodo con el primero usa «Cerrar trazado».');
+    }
+    function extendStart(i) {
+      const P = g.endOf(segs[i]), q = segs[i + 1], Q = q && q.c !== 'M' && q.c !== 'Z' ? g.endOf(q) : null, d = Q ? unit2(Q, P) : [-1, 0], L = Q ? Math.min(stepLen(), Math.max(.5, Math.hypot(P[0] - Q[0], P[1] - Q[1]))) : stepLen();
+      segs.splice(i, 1, { c: 'M', p: [P[0] + d[0] * L, P[1] + d[1] * L] }, { c: 'L', p: P }); selSeg = i; edited('Nodo agregado al inicio. Arrástralo adonde quieras. Para unir el último nodo con el primero usa «Cerrar trazado».');
+    }
+    const isOpen = r => segs[r[1]].c !== 'Z' && r[1] > r[0];
+    /* cierra el subtrazado del nodo elegido: se dibuja una recta del último nodo al primero (luego puedes curvarla) */
+    function closePath(r) {
+      if (r[1] - r[0] < 2) { c.flash('warn', 'Para cerrar hacen falta al menos 3 nodos.'); return; }
+      segs.splice(r[1] + 1, 0, { c: 'Z', p: [] }); edited('Trazado cerrado: el último nodo ya está conectado con el primero. Si lo quieres curvo, elige uno de los dos nodos y toca «Curvar» en ese tramo.');
+    }
+    /* une dos nodos que son extremos de trazados abiertos (del mismo o de dos distintos) */
+    function joinEnds(i, j) {
+      const rs = rangesOf(segs), ri = rs.find(([a, b]) => i >= a && i <= b), rj = rs.find(([a, b]) => j >= a && j <= b), ends = (r, k) => isOpen(r) && (k === r[0] || k === r[1]);
+      if (!ri || !rj || !ends(ri, i) || !ends(rj, j)) { c.flash('warn', 'Solo se pueden unir nodos que sean el primero o el último de un trazado abierto.'); return; }
+      if (ri === rj) { closePath(ri); return; }
+      let A = segs.slice(ri[0], ri[1] + 1), B = segs.slice(rj[0], rj[1] + 1);
+      if (i === ri[0]) A = g.reverseSub(A); if (j === rj[1]) B = g.reverseSub(B);
+      const merged = [...A, { c: 'L', p: B[0].p.slice() }, ...B.slice(1)], lo = ri[0] < rj[0] ? ri : rj, hi = lo === ri ? rj : ri;
+      segs = [...segs.slice(0, lo[0]), ...merged, ...segs.slice(lo[1] + 1, hi[0]), ...segs.slice(hi[1] + 1)]; selSeg = lo[0] + A.length - 1;
+      edited('Listo: los dos trazados quedaron unidos en uno solo.');
+    }
+
     /* ---- panel derecho ---- */
     function segRow(k, label) {                                                     // una fila por tramo vecino del nodo elegido
       const s = segs[k]; if (!s || s.c === 'M') return null;
@@ -371,6 +415,14 @@
           const mkIn = (lbl, k) => { const i = t('input', { type: 'number', step: '0.1', value: String(+e[k].toFixed(3)), 'aria-label': lbl }); i.addEventListener('change', () => setXY(k, parseFloat(i.value))); return t('label', { class: 'svg-nxy' }, lbl + ' ', i); };
           kids.push(t('div', { class: 'svg-nxy-row' }, mkIn('X', 0), mkIn('Y', 1)));
           kids.push(t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn', text: 'Borrar nodo', onclick: () => delSeg(selSeg) }), t('button', { type: 'button', class: 'btn', text: 'Insertar antes', title: 'Agrega un nodo en el tramo que llega a este nodo', onclick: () => insertNear(false) }), t('button', { type: 'button', class: 'btn', text: 'Insertar después', title: 'Agrega un nodo en el tramo que sale de este nodo', onclick: () => insertNear(true) })));
+          if (selCtl && segs[selCtl.k] && (segs[selCtl.k].c === 'C' || segs[selCtl.k].c === 'Q')) {      // manejador naranja elegido: ¿sale derecho de su nodo?
+            const sg = segs[selCtl.k], H = [sg.p[selCtl.kk], sg.p[selCtl.kk + 1]], N = selCtl.kk === 2 ? g.endOf(sg) : g.pointBefore(segs, selCtl.k);
+            if (N) {
+              const lk = g.lineKind(N, H, unitTol()), st = { h: 'horizontal ✓', v: 'vertical ✓', d: 'inclinado', punto: 'sin largo (pegado al nodo)', 'casi-h': 'casi horizontal (desvío ' + f2(Math.abs(lk.dy)) + ')', 'casi-v': 'casi vertical (desvío ' + f2(Math.abs(lk.dx)) + ')' }[lk.kind];
+              const setH = ax => { if (ax === 'h') sg.p[selCtl.kk + 1] = N[1]; else sg.p[selCtl.kk] = N[0]; edited(ax === 'h' ? 'Manejador horizontal: sale recto hacia el lado.' : 'Manejador vertical: sale recto hacia arriba o abajo.', true); };
+              kids.push(t('div', { class: 'svg-segrow' }, t('div', { class: 'svg-segname' }, t('strong', { text: 'Manejador naranja: ' }), st), t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn sm', text: 'Horizontal', title: 'Deja el manejador a la misma altura que su nodo', disabled: lk.kind === 'h' || lk.kind === 'punto', onclick: () => setH('h') }), t('button', { type: 'button', class: 'btn sm', text: 'Vertical', title: 'Deja el manejador justo encima o debajo de su nodo', disabled: lk.kind === 'v' || lk.kind === 'punto', onclick: () => setH('v') }))));
+            }
+          }
           const rows = [segs[selSeg].c !== 'M' ? segRow(selSeg, 'Tramo anterior:') : null, segs[selSeg + 1] && segs[selSeg + 1].c !== 'M' ? segRow(selSeg + 1, 'Tramo siguiente:') : null].filter(Boolean);
           if (rows.length) kids.push(t('div', { class: 'svg-segs' }, ...rows, segs[selSeg].c === 'C' && segs[selSeg + 1] && segs[selSeg + 1].c === 'C' ? t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn sm', text: 'Suavizar nodo', title: 'Alinea los dos manejadores para que la curva pase sin pico', onclick: () => smoothIt() })) : null));
           const al = O.alMode === 'none' ? null : alignInfo();
@@ -382,13 +434,25 @@
             if (lines.length || near.length) kids.push(t('div', { class: 'svg-nal' }, ...lines.map(x => t('p', { class: 'md-info al-ok', text: '✓ ' + x })), near.length ? t('p', { class: 'md-info al-near', text: '≈ Casi alineado con otros nodos:' }) : null, near.length ? t('div', { class: 'btns' }, near) : null));
           }
         }
+        if (sel.localName === 'path') {                                              // conectar nodos
+          const rs = rangesOf(segs), r = (selSeg >= 0 && rs.find(([a, b]) => selSeg >= a && selSeg <= b)) || rs[0];
+          if (many && multi.length === 2) {
+            const ok = multi.every(k => rs.some(q => isOpen(q) && (k === q[0] || k === q[1])));
+            kids.push(t('div', { class: 'svg-sep' }, t('p', { class: 'md-info', text: ok ? 'Puedes unir estos dos nodos (nodo ' + numOf(multi[0]) + ' y nodo ' + numOf(multi[1]) + ') con una línea.' : 'Para unir dos nodos, ambos deben ser el primero o el último de un trazado abierto.' }),
+              t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn sm primary', text: 'Unir estos dos nodos', disabled: !ok, onclick: () => joinEnds(multi[0], multi[1]) }))));
+          } else if (!many && r && isOpen(r)) {
+            const first = numOf(r[0]), last = numOf(r[1]);
+            kids.push(t('div', { class: 'svg-sep' }, t('p', { class: 'md-info', text: 'Este trazado está abierto: el nodo ' + last + ' (último) no se conecta con el nodo ' + first + ' (primero).' }),
+              t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn sm primary', text: 'Cerrar trazado (unir ' + last + ' con ' + first + ')', title: 'Dibuja una línea del último nodo al primero', onclick: () => closePath(r) }))));
+          }
+        }
         if (sel.localName === 'path') {                                              // separar en trazados independientes
           const n = rangesOf(segs).length, one = idx >= 0 && !many, bt = (txt, ti, fn, dis) => t('button', { type: 'button', class: 'btn sm', text: txt, title: ti, disabled: !!dis, onclick: fn });
           kids.push(t('div', { class: 'svg-sep' }, t('p', { class: 'md-info', text: n > 1 ? 'Este trazado tiene ' + n + ' partes sueltas (subtrazados) dentro de un mismo <path>.' : 'Este trazado tiene una sola parte.' }),
             t('div', { class: 'btns' }, bt('Separar este subtrazado', 'La parte del nodo elegido pasa a ser un trazado nuevo, con nodos independientes', () => separate(false), n < 2 || !one), bt('Separar todos', 'Cada parte pasa a ser su propio trazado', () => separate(true), n < 2), bt('Cortar en este nodo', 'Parte el trazado en el nodo elegido (o lo abre si es cerrado)', () => cutHere(), !one))));
         }
         const chk = (lbl, key, id, ti) => { const i = t('input', { type: 'checkbox', id, checked: O[key], onchange: () => { O[key] = i.checked; savePrefs(); if (key === 'allCtl') place(); } }); return t('label', { class: 'svg-check', htmlFor: id, title: ti || null }, i, ' ' + lbl); };
-        kids.push(chk('Imán: alinear con otros nodos al arrastrar', 'magnet', 'nd-mag', 'Se pega a la X o la Y de otros nodos y muestra una guía. Mayús al arrastrar: solo horizontal o vertical.'), chk('Al arrastrar, pegar a números enteros', 'dragSnap', 'nd-snap'), chk('Ver los controles de todas las curvas', 'allCtl', 'nd-all'));
+        kids.push(chk('Imán: alinear con otros nodos al arrastrar', 'magnet', 'nd-mag', 'Se pega a la X o la Y de otros nodos y muestra una guía. Mayús al arrastrar: solo horizontal o vertical.'), chk('Al arrastrar, pegar a números enteros', 'dragSnap', 'nd-snap'), chk('Ver los controles de todas las curvas', 'allCtl', 'nd-all'), chk('Mover juntos los dos manejadores de un nodo suave (Alt hace lo contrario)', 'linkHandles', 'nd-link', 'Apagado: cada manejador naranja se mueve por separado. Encendido: si los dos están alineados con el nodo, uno arrastra al otro.'));
         /* líneas de alineación: apagadas por defecto; eliges si quieres horizontales (misma Y), verticales (misma X) o ambas, y cuántas */
         const alSel = t('select', { 'aria-label': 'Líneas de alineación', onchange: () => { O.alMode = alSel.value; savePrefs(); place(); inspector(); } }, [['none', 'No mostrar'], ['h', 'Solo horizontales (misma Y)'], ['v', 'Solo verticales (misma X)'], ['both', 'Horizontales y verticales']].map(([v, l]) => new Option(l, v))); alSel.value = O.alMode;
         kids.push(t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Líneas de alineación' }), alSel));

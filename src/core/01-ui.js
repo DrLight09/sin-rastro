@@ -11,7 +11,7 @@
       const input = o.input ? el('input', { type: 'text', class: 'ui-in', value: o.value || '', 'aria-label': o.text, spellcheck: 'false' }) : null;
       const okB = el('button', { type: 'button', class: 'btn ' + (o.danger ? 'danger' : 'primary'), text: o.ok || 'Aceptar', onclick: () => end(input ? input.value : true) });
       const noB = el('button', { type: 'button', class: 'btn', text: o.cancel || 'Cancelar', onclick: () => end(input ? null : false) });
-      dlg.append(o.title ? el('h2', { text: o.title }) : '', el('p', { class: 'ui-msg', text: o.text }), input, el('div', { class: 'btns ui-btns' }, noB, okB));
+      dlg.append(...[o.title ? el('h2', { text: o.title }) : null, el('p', { class: 'ui-msg', text: o.text }), input, el('div', { class: 'btns ui-btns' }, noB, okB)].filter(Boolean));   // sin filtrar, el input vacío se escribía como la palabra «null»
       dlg.addEventListener('cancel', ev => { ev.preventDefault(); end(input ? null : false); });
       if (input) input.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); end(input.value); } });
       document.body.append(dlg); dlg.showModal();

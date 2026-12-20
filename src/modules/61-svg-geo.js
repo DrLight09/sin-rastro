@@ -534,5 +534,15 @@
     s.p[2] = N[0] - dx * li; s.p[3] = N[1] - dy * li; nx.p[0] = N[0] + dx * lo; nx.p[1] = N[1] + dy * lo; return true;
   }
 
-  window.__svgGeo = { scanTags, parsePath, stringify, split, nodesOf, nodeCount, cleanSegs, analyze, parsePoints, pointsToSegs, segsToPoints, asRect, optimize, fixXmlns, endOf, fnum, rdp, fitCurve, pointBefore, startOfSub, lineAsCubic, arcToCubics, curveSeg, straightSeg, moveNodes, lineKind, straighten, smoothNode };
+  /* recorre un subtrazado abierto [M, …] al revés (mismo dibujo, otro sentido) */
+  function reverseSub(list) {
+    const P = list.map(q => endOf(q)), out = [{ c: 'M', p: P[P.length - 1].slice() }];
+    for (let i = list.length - 1; i >= 1; i--) {
+      const q = list[i], to = P[i - 1];
+      if (q.c === 'L') out.push({ c: 'L', p: to.slice() }); else if (q.c === 'C') out.push({ c: 'C', p: [q.p[2], q.p[3], q.p[0], q.p[1], to[0], to[1]] });
+      else if (q.c === 'Q') out.push({ c: 'Q', p: [q.p[0], q.p[1], to[0], to[1]] }); else if (q.c === 'A') out.push({ c: 'A', p: [q.p[0], q.p[1], q.p[2], q.p[3], q.p[4] ? 0 : 1, to[0], to[1]] });
+    }
+    return out;
+  }
+  window.__svgGeo = { scanTags, parsePath, stringify, split, nodesOf, nodeCount, cleanSegs, analyze, parsePoints, pointsToSegs, segsToPoints, asRect, optimize, fixXmlns, endOf, fnum, rdp, fitCurve, pointBefore, startOfSub, lineAsCubic, arcToCubics, curveSeg, straightSeg, moveNodes, lineKind, straighten, smoothNode, reverseSub };
 })();

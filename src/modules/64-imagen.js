@@ -445,10 +445,10 @@
         const fmtSel = sel([['png', 'PNG (sin pérdida, conserva transparencia)'], ['jpg', 'JPG (liviano, para fotos)'], ['webp', 'WebP (liviano, con transparencia)']], st.fmt, v => { st.fmt = v; qS.el.hidden = v === 'png'; });
         const qS = slide('Calidad', 60, 100, 1, 92, v => v + ' %', v => { st.q = v / 100; }); qS.el.hidden = st.fmt === 'png';
         const warn = t('p', { class: 'md-info ie-warn', hidden: true }), res = t('p', { class: 'ie-result' });
-        const cropSec = t('div', { class: 'ie-sec' }, t('p', { class: 'md-info', text: 'Arrastra sobre la imagen para elegir el área que quieres conservar, o ajusta el recuadro con sus lados y esquinas.' }), row('Proporción', ratioSel), pair('Área', cw, ch),
+        const cropSec = t('div', { class: 'ie-sec' }, pair('Área', cw, ch), row('Proporción', ratioSel),
           advanced('Posición exacta', pair('Desde', cx0, cy0), t('button', { type: 'button', class: 'btn', text: 'Elegir toda la imagen', onclick: () => { cr = { x: 0, y: 0, w: IW, h: IH }; sync(); } })));
-        const sizeNote = t('p', { class: 'md-info' }), sizeSec = t('div', { class: 'ie-sec' }, sizeNote, pair('Tamaño', sw, sh), t('label', { class: 'svg-check', htmlFor: 'ie-lock' }, lockCk, ' Mantener la proporción'), row('', presetSel));
-        const modes = [['crop', 'Recortar', 'Conserva solo el área que elijas. No cambia la resolución.'], ['resize', 'Redimensionar', 'Cambia el tamaño de toda la imagen, sin recortarla.'], ['both', 'Recortar y redimensionar', 'Primero eliges el área y después el tamaño final.']];
+        const sizeNote = t('p', { class: 'md-info', hidden: true }), sizeSec = t('div', { class: 'ie-sec' }, sizeNote, pair('Tamaño', sw, sh), t('label', { class: 'svg-check', htmlFor: 'ie-lock' }, lockCk, ' Mantener la proporción'), advanced('Tamaños rápidos', presetSel));
+        const modes = [['crop', 'Recortar', 'Arrastra sobre la imagen para elegir lo que quieres conservar.'], ['resize', 'Cambiar tamaño', 'Escribe el ancho o el alto que quieres; la imagen no se recorta.'], ['both', 'Recortar y cambiar tamaño', 'Elige el área y escribe el tamaño final (por ejemplo, 200 × 200).']];
         const modeInfo = t('p', { class: 'md-info ie-modeinfo' });
         const tog = t('div', { class: 'btns md-tog ie-modes', role: 'group', 'aria-label': 'Operación' }, modes.map(([id, l]) => t('button', { type: 'button', class: 'btn', 'data-m': id, text: l, onclick: () => setMode(id) })));
         function setMode(m) {
@@ -482,7 +482,7 @@
         }
         const bDown = t('button', { type: 'button', class: 'btn primary', text: 'Descargar', onclick: async () => { try { const c = make(), suf = st.mode === 'crop' ? '-recorte' : st.mode === 'resize' ? '-' + c.width + 'x' + c.height : '-recorte-' + c.width + 'x' + c.height; flash('ok', (await exportCanvas(c, st.fmt, st.q, suf)).text); } catch (e) { flash('err', 'No pude exportarlo: ' + e.message); } } });
         body.replaceChildren(t('div', { class: 'tpanel ie-grid' }, t('div', { class: 'ie-ctl' }, tog, modeInfo, cropSec, sizeSec, warn, res,
-          row('Formato', fmtSel), qS.el, t('div', { class: 'btns' }, bDown, useBtn(async () => make(), 'Usar para seguir editando')), advanced('Opciones de guardado', saveOpts())), view.el));
+          t('div', { class: 'btns' }, bDown, useBtn(async () => make(), 'Usar para seguir editando')), advanced('Formato y guardado', row('Formato', fmtSel), qS.el, saveOpts())), view.el));
         sync();
       }
 

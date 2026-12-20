@@ -68,6 +68,7 @@
       const chosen = es.filter(e => (rec.open.names || []).includes(e.name));
       if (chosen.length && a.accepts(chosen)) { if (rec.tab && window.__svg) window.__svg.next = { tab: rec.tab }; await V.shell.pick(a, chosen); }
     }
+    lastSig = signature(); setTimeout(() => { lastSig = signature(); }, 800);      // recién abierto no hay nada sin guardar: así el navegador no pregunta al cerrar la pestaña
     return true;
   }
 
