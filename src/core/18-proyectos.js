@@ -18,6 +18,7 @@
   const size = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(2) + ' GB';
   const when = ms => { try { return new Date(ms).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' }); } catch (_) { return new Date(ms).toISOString(); } };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const DRAFT = 'auto-draft';                                                // copia automática de seguridad (no es un proyecto: no sale en la lista)
   const BIG = 100 * 1048576;                                                 // desde aquí, el archivo no se marca solo para guardar
 
   /* ---------- IndexedDB ---------- */
@@ -36,15 +37,16 @@
   function snapshot(include) {
     const es = V.workspace.entries.filter(e => !include || include.has(e.id));
     const edits = new Map(((window.__svg && window.__svg.edited && window.__svg.edited()) || []).map(x => [x.file, x.text]));
+    const refs = new Map(((window.__svg && window.__svg.refs && window.__svg.refs()) || []).map(r => [r.file, r]));
     const st = V.shell.state && V.shell.state(), svgSt = window.__svg && window.__svg.state && window.__svg.state();
     const items = es.map(e => {
       const txt = edits.get(e.file), blob = txt != null ? new Blob([txt], { type: 'image/svg+xml' }) : e.file;
-      return { name: e.name, type: e.file.type || blob.type || '', lastModified: e.file.lastModified, blob, from: e.from || null, edited: txt != null, selected: V.workspace.isSelected(e.id) };
+      return { name: e.name, type: e.file.type || blob.type || '', lastModified: e.file.lastModified, blob, from: e.from || null, edited: txt != null, selected: V.workspace.isSelected(e.id), ref: refs.has(e.file) ? { blob: refs.get(e.file).blob, name: refs.get(e.file).refName, meta: refs.get(e.file).meta } : null };
     });
     const names = st ? V.workspace.entries.filter(e => st.ids.includes(e.id)).map(e => e.name) : [];
     return { items, open: st ? { action: st.action, names } : null, tab: svgSt ? svgSt.tab : null, bytes: items.reduce((n, i) => n + i.blob.size, 0) };
   }
-  const signature = () => { const s = snapshot(); return JSON.stringify([s.items.map(i => [i.name, i.blob.size, i.edited, i.selected, i.lastModified]), s.open, s.tab, ((window.__svg && window.__svg.edited && window.__svg.edited()) || []).map(x => x.text.length + ':' + x.text.slice(-40))]); };
+  const signature = () => { const s = snapshot(); return JSON.stringify([s.items.map(i => [i.name, i.blob.size, i.edited, i.selected, i.lastModified]), s.open, s.tab, ((window.__svg && window.__svg.edited && window.__svg.edited()) || []).map(x => x.text.length + ':' + x.text.slice(-40)), s.items.map(i => i.ref ? JSON.stringify(i.ref.meta) + i.ref.name : '')]); };
 
   async function saveProject(name, include, id) {
     const snap = snapshot(include); if (!snap.items.length) throw new Error('No hay archivos para guardar.');
@@ -62,11 +64,11 @@
     const es = V.workspace.add(files, { quiet: true });
     es.forEach((e, k) => { if (rec.items[k].from) e.from = rec.items[k].from; });
     V.workspace.select(es.filter((e, k) => rec.items[k].selected !== false).map(e => e.id));
-    active.id = rec.id;
+    if (!rec.auto) active.id = rec.id;
     const a = rec.open && V.actions.get(rec.open.action);
     if (a) {
       const chosen = es.filter(e => (rec.open.names || []).includes(e.name));
-      if (chosen.length && a.accepts(chosen)) { if (rec.tab && window.__svg) window.__svg.next = { tab: rec.tab }; await V.shell.pick(a, chosen); }
+      if (chosen.length && a.accepts(chosen)) { const refs = rec.items.filter(i => i.ref && i.ref.blob).map(i => ({ name: i.name, refName: i.ref.name, blob: i.ref.blob, meta: i.ref.meta })); if ((rec.tab || refs.length) && window.__svg) window.__svg.next = { tab: rec.tab, refs }; await V.shell.pick(a, chosen); }
     }
     lastSig = signature(); setTimeout(() => { lastSig = signature(); }, 800);      // recién abierto no hay nada sin guardar: así el navegador no pregunta al cerrar la pestaña
     return true;
@@ -76,7 +78,7 @@
   async function exportRecord(rec) {
     if (typeof JSZip === 'undefined') throw new Error('Falta la librería para crear el archivo del proyecto.');
     const z = new JSZip(), man = { app: 'sin-rastro', v: 1, name: rec.name, created: rec.created, updated: rec.updated, open: rec.open, tab: rec.tab, items: [] };
-    rec.items.forEach((i, k) => { const p = 'files/' + String(k + 1).padStart(3, '0') + '-' + i.name.replace(/[\\/:*?"<>|]/g, '_'); z.file(p, i.blob, { binary: true }); man.items.push({ path: p, name: i.name, type: i.type, lastModified: i.lastModified, from: i.from, selected: i.selected }); });
+    rec.items.forEach((i, k) => { const p = 'files/' + String(k + 1).padStart(3, '0') + '-' + i.name.replace(/[\\/:*?"<>|]/g, '_'); z.file(p, i.blob, { binary: true }); const mi = { path: p, name: i.name, type: i.type, lastModified: i.lastModified, from: i.from, selected: i.selected }; if (i.ref && i.ref.blob) { const rp = 'refs/' + String(k + 1).padStart(3, '0') + '-' + String(i.ref.name || 'referencia').replace(/[\\/:*?"<>|]/g, '_'); z.file(rp, i.ref.blob, { binary: true }); mi.ref = { path: rp, name: i.ref.name, type: i.ref.blob.type || '', meta: i.ref.meta }; } man.items.push(mi); });
     z.file('manifest.json', JSON.stringify(man, null, 1));
     const blob = await z.generateAsync({ type: 'blob', compression: 'STORE' });
     const name = (rec.name || 'proyecto').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'proyecto';
@@ -88,7 +90,7 @@
     const mf = z.file('manifest.json'); if (!mf) throw new Error('«' + f.name + '» no es un proyecto de esta app.');
     const man = JSON.parse(await mf.async('string')); if (man.app !== 'sin-rastro' || man.v !== 1 || !Array.isArray(man.items)) throw new Error('«' + f.name + '» no es un proyecto compatible.');
     const items = [];
-    for (const i of man.items) { const e = z.file(i.path); if (!e) continue; const b = await e.async('blob'); items.push({ name: String(i.name), type: String(i.type || ''), lastModified: +i.lastModified || Date.now(), blob: new Blob([b], { type: String(i.type || '') }), from: i.from || null, edited: false, selected: i.selected !== false }); }
+    for (const i of man.items) { const e = z.file(i.path); if (!e) continue; const b = await e.async('blob'); items.push({ name: String(i.name), type: String(i.type || ''), lastModified: +i.lastModified || Date.now(), blob: new Blob([b], { type: String(i.type || '') }), from: i.from || null, edited: false, selected: i.selected !== false, ref: i.ref && z.file(i.ref.path) ? { blob: new Blob([await z.file(i.ref.path).async('blob')], { type: String(i.ref.type || '') }), name: String(i.ref.name || 'referencia'), meta: i.ref.meta || {} } : null }); }
     if (!items.length) throw new Error('El proyecto no trae archivos.');
     const now = Date.now(), rec = { id: uid(), name: String(man.name || f.name.replace(/\.sinrastro$/i, '')), created: +man.created || now, updated: now, items, open: man.open || null, tab: man.tab || null, bytes: items.reduce((n, i) => n + i.blob.size, 0) };
     await dbPut(rec); return rec;
@@ -112,6 +114,30 @@
     try { const sig = signature(); if (!force && sig === lastSig) return; busySave = true; await saveProject(null, null, active.id); lastSig = sig; refreshBtn(); } catch (e) { console.warn('[Proyectos] guardado automático', e); } finally { busySave = false; }
   }
   setInterval(() => autoSave(false), 4000);
+  /* ---------- copia automática de seguridad: si el PC se reinicia o se cierra la pestaña, el trabajo se puede recuperar ---------- */
+  let lastDraft = '', busyDraft = false, hadFiles = false;
+  const draftOn = () => !(V.prefs && V.prefs.get('autoDraft') === false);
+  async function autoDraft(force) {
+    if (busyDraft || !draftOn()) return;
+    try {
+      if (!V.workspace.entries.length) { if (hadFiles) { hadFiles = false; lastDraft = ''; await dbDel(DRAFT); } return; }      // vaciaste la bandeja a propósito: no queda copia
+      hadFiles = true; const sig = signature(); if (!force && sig === lastDraft) return;
+      const include = new Set(V.workspace.entries.filter(e => e.size < BIG).map(e => e.id)); if (!include.size) return;
+      busyDraft = true; const snap = snapshot(include), now = Date.now();
+      await dbPut({ id: DRAFT, auto: true, name: 'Copia automática', created: now, updated: now, items: snap.items, open: snap.open, tab: snap.tab, bytes: snap.bytes }); lastDraft = sig;
+    } catch (e) { console.warn('[Proyectos] copia automática', e); } finally { busyDraft = false; }
+  }
+  setInterval(() => autoDraft(false), 5000);
+  async function offerRecovery() {
+    try {
+      if (!draftOn() || V.workspace.entries.length) return; const rec = await dbGet(DRAFT); if (!rec || !rec.items || !rec.items.length) return;
+      const names = rec.items.slice(0, 3).map(i => i.name).join(', ') + (rec.items.length > 3 ? '…' : '');
+      const ok = await V.ui.confirm('Encontré tu trabajo anterior (' + names + '), guardado automáticamente el ' + when(rec.updated) + '. ¿Quieres recuperarlo? Incluye tus ediciones y la imagen de referencia. Si eliges «Descartar», se borra.', { ok: 'Recuperar', cancel: 'Descartar' });
+      if (!ok) { await dbDel(DRAFT); return; }
+      await openProject(rec, 'replace'); hadFiles = true;
+    } catch (e) { console.warn('[Proyectos] recuperación', e); }
+  }
+  setTimeout(offerRecovery, 700);
   /* aviso al cerrar o recargar con trabajo que no está guardado en ningún proyecto (el navegador muestra su propio texto) */
   addEventListener('beforeunload', ev => {
     try {
@@ -120,11 +146,66 @@
       const conEdicion = window.__svg && window.__svg.edited && window.__svg.edited().length;
       if (!conEdicion && !active.id) return;                                  // solo molesta si hay ediciones o un proyecto en marcha
       if (signature() === lastSig) return;                                    // nada nuevo desde el último guardado
+      if (draftOn() && signature() === lastDraft) return;                     // la copia automática ya tiene todo: no se pierde nada
       ev.preventDefault(); ev.returnValue = '';
     } catch (_) { /* sin aviso */ }
   });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autoSave(true); });
-  addEventListener('pagehide', () => autoSave(true));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { autoSave(true); autoDraft(true); } });
+  addEventListener('pagehide', () => { autoSave(true); autoDraft(true); });
+
+  /* ---------- carpetas → proyectos: subes una carpeta (o varias) y cada una queda guardada como proyecto ---------- */
+  const JUNK = /^(~\$|thumbs\.db$|desktop\.ini$)/i, MAXF = 400;
+  const asFile = en => new Promise((ok, no) => en.file(ok, no));
+  async function walk(en, prefix, out) {                                      // recorre una carpeta soltada (el navegador la entrega por tandas)
+    if (en.isFile) { out.push({ file: await asFile(en), path: prefix + en.name }); return; }
+    if (!en.isDirectory) return; const rd = en.createReader(); let batch;
+    do { batch = await new Promise((ok, no) => rd.readEntries(ok, no)); for (const c of batch) await walk(c, prefix + en.name + '/', out); } while (batch.length);
+  }
+  async function createFolderProjects(list) {                                 // list: [{ file, path: 'Carpeta/sub/archivo.ext' }]
+    const roots = new Map();
+    for (const x of list) {
+      const seg = x.path.split('/'); if (seg.length < 2 || seg.some((q, i) => q.startsWith('.') || (i === seg.length - 1 && JUNK.test(q)))) continue;      // sin ocultos ni basura del sistema
+      (roots.get(seg[0]) || roots.set(seg[0], []).get(seg[0])).push(x);
+    }
+    let groups = [...roots].map(([name, files]) => ({ name, files }));
+    if (groups.length === 1) {                                                // una carpeta con subcarpetas: ¿un proyecto por subcarpeta?
+      const top = groups[0], subs = new Map(), loose = [];
+      for (const x of top.files) { const seg = x.path.split('/'); if (seg.length > 2) (subs.get(seg[1]) || subs.set(seg[1], []).get(seg[1])).push(x); else loose.push(x); }
+      if (subs.size >= 2 && await V.ui.confirm('La carpeta «' + top.name + '» tiene ' + subs.size + ' subcarpetas con archivos. ¿Creo un proyecto por cada subcarpeta?', { ok: 'Uno por subcarpeta', cancel: 'Un solo proyecto' })) {
+        groups = [...subs].map(([name, files]) => ({ name, files })); if (loose.length) groups.unshift({ name: top.name + ' (sueltos)', files: loose });
+      }
+    }
+    const names = (await dbAll().catch(() => [])).filter(r => !r.auto).map(r => r.name), made = []; let big = 0, cut = 0; const now = Date.now();
+    for (const gp of groups) {
+      let files = gp.files.filter(x => x.file.size < BIG || (big++, false)); if (!files.length) continue;
+      if (files.length > MAXF) { cut += files.length - MAXF; files = files.slice(0, MAXF); }
+      files.sort((a, b) => a.path.localeCompare(b.path, 'es', { numeric: true }));
+      const cnt = new Map(); files.forEach(x => { const b = x.path.split('/').pop(); cnt.set(b, (cnt.get(b) || 0) + 1); });
+      const items = files.map(x => { const seg = x.path.split('/'), b = seg[seg.length - 1]; return { name: cnt.get(b) > 1 && seg.length > 2 ? seg[seg.length - 2] + ' - ' + b : b, type: x.file.type || '', lastModified: x.file.lastModified, blob: x.file, from: null, edited: false, selected: true, ref: null }; });
+      let nm = gp.name, n = 2; while (names.includes(nm)) nm = gp.name + ' (' + n++ + ')'; names.push(nm);
+      const rec = { id: uid(), name: nm, created: now, updated: now, items, open: null, tab: null, bytes: items.reduce((a, i) => a + i.blob.size, 0) };
+      await dbPut(rec); made.push(rec);
+    }
+    const note = (big ? ' ' + big + ' archivo(s) de 100 MB o más no se incluyeron.' : '') + (cut ? ' Se incluyeron los primeros ' + MAXF + ' archivos por proyecto (' + cut + ' más quedaron fuera).' : '');
+    if (!made.length) { toast('No encontré archivos que guardar en esa carpeta.' + note, true); return; }
+    if (made.length === 1) { toast('Proyecto «' + made[0].name + '» creado con ' + made[0].items.length + (made[0].items.length === 1 ? ' archivo.' : ' archivos.') + note); await openProject(made[0], 'replace'); }
+    else { toast('Creé ' + made.length + ' proyectos: ' + made.map(r => '«' + r.name + '»').join(', ') + '.' + note); openDialog(); }
+  }
+  const folderIn = t('input', { type: 'file', hidden: true, multiple: true, 'aria-label': 'Subir carpeta' }); folderIn.setAttribute('webkitdirectory', ''); document.body.append(folderIn);
+  folderIn.addEventListener('change', () => { const l = [...folderIn.files].map(f => ({ file: f, path: f.webkitRelativePath || f.name })); folderIn.value = ''; if (l.length) createFolderProjects(l).catch(e => toast(e.message || String(e), true)); });
+  const pickFolder = () => folderIn.click();
+  /* soltar una o varias carpetas en cualquier parte de la página */
+  addEventListener('drop', e => {
+    const items = e.dataTransfer && e.dataTransfer.items; if (!items || !items.length) return;
+    const ents = [...items].map(i => i.kind === 'file' && i.webkitGetAsEntry ? i.webkitGetAsEntry() : null).filter(Boolean);
+    if (!ents.some(x => x.isDirectory)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    (async () => {
+      try { const out = [], loose = []; for (const en of ents) { if (en.isDirectory) await walk(en, '', out); else loose.push(await asFile(en)); } if (loose.length) V.shell.ingest(loose); await createFolderProjects(out); }
+      catch (err) { toast(err.message || String(err), true); }
+    })();
+  }, true);
+  { const lk = document.getElementById('intro-folder'); if (lk) lk.addEventListener('click', pickFolder); }
 
   /* ---------- botón y ventana ---------- */
   const btn = t('button', { type: 'button', class: 'btn hd-btn', id: 'pj-open', title: 'Guardar el trabajo para seguir después', 'aria-label': 'Proyectos', onclick: () => openDialog() });
@@ -150,11 +231,12 @@
     const bExp = t('button', { type: 'button', class: 'btn', text: 'Descargar como archivo .sinrastro' });
     bExp.onclick = act(bExp, async () => { const s = snapshot(inc()); if (!s.items.length) throw new Error('Marca al menos un archivo.'); await exportRecord({ name: nameIn.value.trim() || 'Proyecto', created: Date.now(), updated: Date.now(), items: s.items, open: s.open, tab: s.tab }); say('Descargado. Guárdalo donde quieras y ábrelo después con «Importar».'); });
     const auto = t('input', { type: 'checkbox', id: 'pj-auto', checked: !!(V.prefs && V.prefs.get('autoSave')), onchange: () => { V.prefs.set('autoSave', auto.checked); refreshBtn(); if (auto.checked && !active.id) say('El guardado automático empieza cuando guardes el proyecto una vez.', false); } });
+    const draft = t('input', { type: 'checkbox', id: 'pj-draft', checked: draftOn(), onchange: async () => { V.prefs.set('autoDraft', draft.checked); if (!draft.checked) { try { await dbDel(DRAFT); } catch (_) { /* nada */ } } else autoDraft(true); } });
     const imp = t('input', { type: 'file', accept: '.sinrastro,.zip', hidden: true, multiple: true });
     imp.onchange = async () => { for (const f of imp.files) { try { const r = await importFile(f); say('Importado «' + r.name + '».'); } catch (e) { say(e.message || String(e), true); } } imp.value = ''; await fill(); };
     const usage = t('p', { class: 'md-info pj-usage' });
     async function fill() {
-      let recs = []; try { recs = (await dbAll()).sort((a, b) => b.updated - a.updated); } catch (e) { listBox.replaceChildren(t('p', { class: 'alert warn', text: (e.message || 'No puedo guardar en este navegador.') + ' Puedes usar «Descargar como archivo .sinrastro».' })); bSave.disabled = bNew.disabled = true; return; }
+      let recs = []; try { recs = (await dbAll()).filter(r => !r.auto).sort((a, b) => b.updated - a.updated); } catch (e) { listBox.replaceChildren(t('p', { class: 'alert warn', text: (e.message || 'No puedo guardar en este navegador.') + ' Puedes usar «Descargar como archivo .sinrastro».' })); bSave.disabled = bNew.disabled = true; return; }
       if (!recs.length) listBox.replaceChildren(t('p', { class: 'md-info', text: 'Todavía no guardaste ningún proyecto.' }));
       else listBox.replaceChildren(...recs.map(r => {
         const nm = t('input', { type: 'text', class: 'pj-name', value: r.name, 'aria-label': 'Nombre del proyecto' });
@@ -176,10 +258,11 @@
       t('p', { class: 'md-info', style: 'margin:0 0 10px', text: 'Guarda lo que tienes en la bandeja (con las ediciones del editor SVG) para seguir otro día. Se guarda solo en este navegador y este equipo; no se sube nada. Tú decides qué guardar y puedes borrarlo cuando quieras.' }),
       t('h3', { text: 'Guardar lo de ahora', class: 'pj-h' }),
       es.length ? t('div', {}, nameIn, fileList, t('div', { class: 'btns' }, bSave, bNew, bExp),
+        t('div', { class: 'cfg-row' }, draft, t('label', { htmlFor: 'pj-draft' }, t('b', { text: 'Copia automática de seguridad' }), t('small', { text: 'Guarda sola, en este navegador, lo que tienes abierto (con tus ediciones y la referencia) por si el PC se reinicia o se cierra la pestaña. Al volver a abrir la app te ofrece recuperarlo. Se borra cuando vacías la bandeja.' }))),
         t('div', { class: 'cfg-row' }, auto, t('label', { htmlFor: 'pj-auto' }, t('b', { text: 'Guardado automático de este proyecto' }), t('small', { text: 'Mientras lo tengas activo, los cambios se guardan solos cada pocos segundos y al cerrar la pestaña. Los cambios del editor de imágenes se guardan al confirmarlos con «Usar para seguir editando».' }))))
         : t('p', { class: 'md-info', text: 'La bandeja está vacía: sube archivos para poder guardarlos.' }),
       msg, t('h3', { text: 'Mis proyectos', class: 'pj-h' }), listBox, usage,
-      t('div', { class: 'btns', style: 'margin-top:12px' }, t('button', { type: 'button', class: 'btn', text: 'Importar proyecto…', onclick: () => imp.click() }), imp, t('button', { type: 'button', class: 'btn primary', text: 'Cerrar', onclick: () => dlg.close() })));
+      t('div', { class: 'btns', style: 'margin-top:12px' }, t('button', { type: 'button', class: 'btn', text: 'Subir carpeta…', title: 'Cada carpeta se guarda como un proyecto (también puedes arrastrar una o varias carpetas a la página)', onclick: () => { dlg.close(); pickFolder(); } }), t('button', { type: 'button', class: 'btn', text: 'Importar proyecto…', onclick: () => imp.click() }), imp, t('button', { type: 'button', class: 'btn primary', text: 'Cerrar', onclick: () => dlg.close() })));
     dlg.addEventListener('close', () => dlg.remove());
     document.body.append(dlg); dlg.showModal(); fill();
   }

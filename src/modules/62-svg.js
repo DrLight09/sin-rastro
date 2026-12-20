@@ -311,7 +311,11 @@
     async render(host, files) {
       let docs = files.map(f => ({ f, text: null, orig: null, enc: '', gz: false, handle: null, hist: [], doc: null, err: null, pt: null, sel: [], collapsed: null, url: null, urlText: null, blobs: [] }));
       let tab = 'view', cur = null, note = '';
-      if (window.__svg && window.__svg.next) { if (window.__svg.next.tab) tab = window.__svg.next.tab; window.__svg.next = null; }       // al reabrir un proyecto vuelve a la pestaña donde estabas
+      if (window.__svg && window.__svg.next) {
+        const nx = window.__svg.next; if (nx.tab) tab = nx.tab;
+        for (const r of nx.refs || []) { const d = docs.find(x => x.f.name === r.name); if (d && r.blob) { d.ref = { ...r.meta, url: URL.createObjectURL(r.blob), file: r.blob, name: r.refName || 'referencia' }; d.refPrefs = { opacity: d.ref.opacity, over: d.ref.over, on: d.ref.on, snap: d.ref.snap }; } }      // la referencia vuelve exactamente donde la dejaste
+        window.__svg.next = null;
+      }       // al reabrir un proyecto vuelve a la pestaña donde estabas
       const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } }, lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* sin almacenamiento */ } };
       const view = { zoom: 'fit', bg: 'checker', x: 0, y: 0, grid: lsGet('sr-svg-grid', 0), key: '' };      // bg y grid son preferencias; zoom/x/y/key se guardan por archivo
       const dirty = files => document.body.contains(bar) && docs.some(d => d.text != null && d.text !== d.orig && (!files || files.includes(d.f)));
@@ -484,7 +488,7 @@
           let ar = (im.naturalWidth && im.naturalHeight) ? im.naturalWidth / im.naturalHeight : 0;
           if (/svg/i.test(f.type) || /\.svg$/i.test(f.name)) { try { const r = parse(await f.text()); if (r.doc) { const q = intrinsic(r.doc.documentElement); if (q.w && q.h) ar = q.w / q.h; } } catch (_) { /* queda la proporción del navegador */ } }
           if (cur.ref) URL.revokeObjectURL(cur.ref.url);
-          const R = cur.ref = { url, name: f.name, ar: ar || 1, ...REF_DEF, ...(cur.refPrefs || {}), on: true, locked: false, keep: true, x: 0, y: 0, w: 1, h: 1 };
+          const R = cur.ref = { url, name: f.name, file: f, ar: ar || 1, ...REF_DEF, ...(cur.refPrefs || {}), on: true, locked: false, keep: true, x: 0, y: 0, w: 1, h: 1 };
           refPlace(R, 'content', 'contain');                                     // arranca ajustada al dibujo, no al lienzo
           redraw();
         };
@@ -1141,6 +1145,8 @@
     /* ediciones sin guardar de los SVG abiertos: [{ file, text }] (para los proyectos) */
     edited() { if (!live || !document.body.contains(live.host)) return []; return live.docs().filter(d => d.text != null && d.text !== d.orig && !d.gz && !d.err).map(d => ({ file: d.f, text: d.text })); },
     state() { return live && document.body.contains(live.host) ? { tab: live.tab() } : null; },
+    /* imágenes de referencia de los SVG abiertos, con su posición en unidades del dibujo (para los proyectos) */
+    refs() { if (!live || !document.body.contains(live.host)) return []; return live.docs().filter(d => d.ref && d.ref.file).map(d => ({ file: d.f, refName: d.ref.name, blob: d.ref.file, meta: { ar: d.ref.ar, x: d.ref.x, y: d.ref.y, w: d.ref.w, h: d.ref.h, opacity: d.ref.opacity, over: d.ref.over, on: d.ref.on, locked: !!d.ref.locked, keep: d.ref.keep !== false, snap: d.ref.snap !== false } })); },
     is: f => /^svgz?$/.test(Visor.ext(f.name)) || f.type === 'image/svg+xml',
     async clean(file) {
       const r = await readSvg(file), p = parse(r.text);

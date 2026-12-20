@@ -851,6 +851,10 @@ span.ms{display:inline-block}
 .svg-sep{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:8px 0}.svg-sep p{margin:0 0 6px}.svg-sep .btns{gap:6px;flex-wrap:wrap}
 .svg-nodes-ovl .al-rule{stroke:#2a7de1;stroke-width:1;stroke-dasharray:6 4;opacity:.8;pointer-events:none}
 .svg-nodes-ovl .ctl-h.on{fill:#ff8a00;stroke-width:2}
+.svg-nodes-ovl .seg-hit.hov{stroke:rgba(224,48,154,.55);stroke-width:6}
+.svg-nodes-ovl .nd-n{font-size:11px;font-weight:700;fill:#12324f;paint-order:stroke;stroke:#fff;stroke-width:3px;pointer-events:none;user-select:none}
+.svg-segstate{font-size:.88rem;color:var(--muted);margin-top:2px}
+.svg-segrow:hover,.svg-segrow:focus-within{border-color:#e0309a}
 /* Convertir a MP4 */
 .vc-status{margin:0 0 10px;color:var(--muted)}
 .vc-status.alert{color:inherit}
@@ -1030,7 +1034,7 @@ html,body{max-width:100%;overflow-x:clip}
       <span class="drop-sub"><span class="d-desk">o <u>búscalos en tu equipo</u> · o pega con <kbd>Ctrl</kbd>+<kbd>V</kbd></span><span class="d-touch">Toca para abrir tu galería o carpetas</span></span>
       <span class="drop-types">No hace falta elegir pestaña: después te muestro solo lo que aplica a lo que subiste. · PDF (también con contraseña) · Word · Excel · PowerPoint · OpenDocument · SVG · Markdown · JPG · PNG · WebP · GIF · Video (MP4, MOV)</span>
     </button>
-    <p class="intro-priv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Todo ocurre en tu dispositivo. Tus archivos no se suben a ningún sitio y solo se guardan si tú creas un proyecto. <button type="button" class="linkbtn" id="intro-proj">Ver mis proyectos</button> · <button type="button" class="linkbtn" id="intro-new">Crear un SVG o Markdown</button> · <button type="button" class="linkbtn" id="intro-keys">Atajos de teclado</button></p>
+    <p class="intro-priv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Todo ocurre en tu dispositivo. Tus archivos no se suben a ningún sitio y solo se guardan si tú creas un proyecto. <button type="button" class="linkbtn" id="intro-proj">Ver mis proyectos</button> · <button type="button" class="linkbtn" id="intro-folder">Subir una carpeta como proyecto</button> · <button type="button" class="linkbtn" id="intro-new">Crear un SVG o Markdown</button> · <button type="button" class="linkbtn" id="intro-keys">Atajos de teclado</button></p>
     <ul class="caps" id="caps" aria-label="Qué puedes hacer"></ul>
     <details class="more-info" id="install-help">
       <summary>Instalar como app (funciona sin internet)</summary>
@@ -8155,6 +8159,7 @@ window.Visor = (() => {
   const size = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(2) + ' GB';
   const when = ms => { try { return new Date(ms).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' }); } catch (_) { return new Date(ms).toISOString(); } };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const DRAFT = 'auto-draft';                                                // copia automática de seguridad (no es un proyecto: no sale en la lista)
   const BIG = 100 * 1048576;                                                 // desde aquí, el archivo no se marca solo para guardar
 
   /* ---------- IndexedDB ---------- */
@@ -8173,15 +8178,16 @@ window.Visor = (() => {
   function snapshot(include) {
     const es = V.workspace.entries.filter(e => !include || include.has(e.id));
     const edits = new Map(((window.__svg && window.__svg.edited && window.__svg.edited()) || []).map(x => [x.file, x.text]));
+    const refs = new Map(((window.__svg && window.__svg.refs && window.__svg.refs()) || []).map(r => [r.file, r]));
     const st = V.shell.state && V.shell.state(), svgSt = window.__svg && window.__svg.state && window.__svg.state();
     const items = es.map(e => {
       const txt = edits.get(e.file), blob = txt != null ? new Blob([txt], { type: 'image/svg+xml' }) : e.file;
-      return { name: e.name, type: e.file.type || blob.type || '', lastModified: e.file.lastModified, blob, from: e.from || null, edited: txt != null, selected: V.workspace.isSelected(e.id) };
+      return { name: e.name, type: e.file.type || blob.type || '', lastModified: e.file.lastModified, blob, from: e.from || null, edited: txt != null, selected: V.workspace.isSelected(e.id), ref: refs.has(e.file) ? { blob: refs.get(e.file).blob, name: refs.get(e.file).refName, meta: refs.get(e.file).meta } : null };
     });
     const names = st ? V.workspace.entries.filter(e => st.ids.includes(e.id)).map(e => e.name) : [];
     return { items, open: st ? { action: st.action, names } : null, tab: svgSt ? svgSt.tab : null, bytes: items.reduce((n, i) => n + i.blob.size, 0) };
   }
-  const signature = () => { const s = snapshot(); return JSON.stringify([s.items.map(i => [i.name, i.blob.size, i.edited, i.selected, i.lastModified]), s.open, s.tab, ((window.__svg && window.__svg.edited && window.__svg.edited()) || []).map(x => x.text.length + ':' + x.text.slice(-40))]); };
+  const signature = () => { const s = snapshot(); return JSON.stringify([s.items.map(i => [i.name, i.blob.size, i.edited, i.selected, i.lastModified]), s.open, s.tab, ((window.__svg && window.__svg.edited && window.__svg.edited()) || []).map(x => x.text.length + ':' + x.text.slice(-40)), s.items.map(i => i.ref ? JSON.stringify(i.ref.meta) + i.ref.name : '')]); };
 
   async function saveProject(name, include, id) {
     const snap = snapshot(include); if (!snap.items.length) throw new Error('No hay archivos para guardar.');
@@ -8199,11 +8205,11 @@ window.Visor = (() => {
     const es = V.workspace.add(files, { quiet: true });
     es.forEach((e, k) => { if (rec.items[k].from) e.from = rec.items[k].from; });
     V.workspace.select(es.filter((e, k) => rec.items[k].selected !== false).map(e => e.id));
-    active.id = rec.id;
+    if (!rec.auto) active.id = rec.id;
     const a = rec.open && V.actions.get(rec.open.action);
     if (a) {
       const chosen = es.filter(e => (rec.open.names || []).includes(e.name));
-      if (chosen.length && a.accepts(chosen)) { if (rec.tab && window.__svg) window.__svg.next = { tab: rec.tab }; await V.shell.pick(a, chosen); }
+      if (chosen.length && a.accepts(chosen)) { const refs = rec.items.filter(i => i.ref && i.ref.blob).map(i => ({ name: i.name, refName: i.ref.name, blob: i.ref.blob, meta: i.ref.meta })); if ((rec.tab || refs.length) && window.__svg) window.__svg.next = { tab: rec.tab, refs }; await V.shell.pick(a, chosen); }
     }
     lastSig = signature(); setTimeout(() => { lastSig = signature(); }, 800);      // recién abierto no hay nada sin guardar: así el navegador no pregunta al cerrar la pestaña
     return true;
@@ -8213,7 +8219,7 @@ window.Visor = (() => {
   async function exportRecord(rec) {
     if (typeof JSZip === 'undefined') throw new Error('Falta la librería para crear el archivo del proyecto.');
     const z = new JSZip(), man = { app: 'sin-rastro', v: 1, name: rec.name, created: rec.created, updated: rec.updated, open: rec.open, tab: rec.tab, items: [] };
-    rec.items.forEach((i, k) => { const p = 'files/' + String(k + 1).padStart(3, '0') + '-' + i.name.replace(/[\\/:*?"<>|]/g, '_'); z.file(p, i.blob, { binary: true }); man.items.push({ path: p, name: i.name, type: i.type, lastModified: i.lastModified, from: i.from, selected: i.selected }); });
+    rec.items.forEach((i, k) => { const p = 'files/' + String(k + 1).padStart(3, '0') + '-' + i.name.replace(/[\\/:*?"<>|]/g, '_'); z.file(p, i.blob, { binary: true }); const mi = { path: p, name: i.name, type: i.type, lastModified: i.lastModified, from: i.from, selected: i.selected }; if (i.ref && i.ref.blob) { const rp = 'refs/' + String(k + 1).padStart(3, '0') + '-' + String(i.ref.name || 'referencia').replace(/[\\/:*?"<>|]/g, '_'); z.file(rp, i.ref.blob, { binary: true }); mi.ref = { path: rp, name: i.ref.name, type: i.ref.blob.type || '', meta: i.ref.meta }; } man.items.push(mi); });
     z.file('manifest.json', JSON.stringify(man, null, 1));
     const blob = await z.generateAsync({ type: 'blob', compression: 'STORE' });
     const name = (rec.name || 'proyecto').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'proyecto';
@@ -8225,7 +8231,7 @@ window.Visor = (() => {
     const mf = z.file('manifest.json'); if (!mf) throw new Error('«' + f.name + '» no es un proyecto de esta app.');
     const man = JSON.parse(await mf.async('string')); if (man.app !== 'sin-rastro' || man.v !== 1 || !Array.isArray(man.items)) throw new Error('«' + f.name + '» no es un proyecto compatible.');
     const items = [];
-    for (const i of man.items) { const e = z.file(i.path); if (!e) continue; const b = await e.async('blob'); items.push({ name: String(i.name), type: String(i.type || ''), lastModified: +i.lastModified || Date.now(), blob: new Blob([b], { type: String(i.type || '') }), from: i.from || null, edited: false, selected: i.selected !== false }); }
+    for (const i of man.items) { const e = z.file(i.path); if (!e) continue; const b = await e.async('blob'); items.push({ name: String(i.name), type: String(i.type || ''), lastModified: +i.lastModified || Date.now(), blob: new Blob([b], { type: String(i.type || '') }), from: i.from || null, edited: false, selected: i.selected !== false, ref: i.ref && z.file(i.ref.path) ? { blob: new Blob([await z.file(i.ref.path).async('blob')], { type: String(i.ref.type || '') }), name: String(i.ref.name || 'referencia'), meta: i.ref.meta || {} } : null }); }
     if (!items.length) throw new Error('El proyecto no trae archivos.');
     const now = Date.now(), rec = { id: uid(), name: String(man.name || f.name.replace(/\.sinrastro$/i, '')), created: +man.created || now, updated: now, items, open: man.open || null, tab: man.tab || null, bytes: items.reduce((n, i) => n + i.blob.size, 0) };
     await dbPut(rec); return rec;
@@ -8249,6 +8255,30 @@ window.Visor = (() => {
     try { const sig = signature(); if (!force && sig === lastSig) return; busySave = true; await saveProject(null, null, active.id); lastSig = sig; refreshBtn(); } catch (e) { console.warn('[Proyectos] guardado automático', e); } finally { busySave = false; }
   }
   setInterval(() => autoSave(false), 4000);
+  /* ---------- copia automática de seguridad: si el PC se reinicia o se cierra la pestaña, el trabajo se puede recuperar ---------- */
+  let lastDraft = '', busyDraft = false, hadFiles = false;
+  const draftOn = () => !(V.prefs && V.prefs.get('autoDraft') === false);
+  async function autoDraft(force) {
+    if (busyDraft || !draftOn()) return;
+    try {
+      if (!V.workspace.entries.length) { if (hadFiles) { hadFiles = false; lastDraft = ''; await dbDel(DRAFT); } return; }      // vaciaste la bandeja a propósito: no queda copia
+      hadFiles = true; const sig = signature(); if (!force && sig === lastDraft) return;
+      const include = new Set(V.workspace.entries.filter(e => e.size < BIG).map(e => e.id)); if (!include.size) return;
+      busyDraft = true; const snap = snapshot(include), now = Date.now();
+      await dbPut({ id: DRAFT, auto: true, name: 'Copia automática', created: now, updated: now, items: snap.items, open: snap.open, tab: snap.tab, bytes: snap.bytes }); lastDraft = sig;
+    } catch (e) { console.warn('[Proyectos] copia automática', e); } finally { busyDraft = false; }
+  }
+  setInterval(() => autoDraft(false), 5000);
+  async function offerRecovery() {
+    try {
+      if (!draftOn() || V.workspace.entries.length) return; const rec = await dbGet(DRAFT); if (!rec || !rec.items || !rec.items.length) return;
+      const names = rec.items.slice(0, 3).map(i => i.name).join(', ') + (rec.items.length > 3 ? '…' : '');
+      const ok = await V.ui.confirm('Encontré tu trabajo anterior (' + names + '), guardado automáticamente el ' + when(rec.updated) + '. ¿Quieres recuperarlo? Incluye tus ediciones y la imagen de referencia. Si eliges «Descartar», se borra.', { ok: 'Recuperar', cancel: 'Descartar' });
+      if (!ok) { await dbDel(DRAFT); return; }
+      await openProject(rec, 'replace'); hadFiles = true;
+    } catch (e) { console.warn('[Proyectos] recuperación', e); }
+  }
+  setTimeout(offerRecovery, 700);
   /* aviso al cerrar o recargar con trabajo que no está guardado en ningún proyecto (el navegador muestra su propio texto) */
   addEventListener('beforeunload', ev => {
     try {
@@ -8257,11 +8287,66 @@ window.Visor = (() => {
       const conEdicion = window.__svg && window.__svg.edited && window.__svg.edited().length;
       if (!conEdicion && !active.id) return;                                  // solo molesta si hay ediciones o un proyecto en marcha
       if (signature() === lastSig) return;                                    // nada nuevo desde el último guardado
+      if (draftOn() && signature() === lastDraft) return;                     // la copia automática ya tiene todo: no se pierde nada
       ev.preventDefault(); ev.returnValue = '';
     } catch (_) { /* sin aviso */ }
   });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autoSave(true); });
-  addEventListener('pagehide', () => autoSave(true));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { autoSave(true); autoDraft(true); } });
+  addEventListener('pagehide', () => { autoSave(true); autoDraft(true); });
+
+  /* ---------- carpetas → proyectos: subes una carpeta (o varias) y cada una queda guardada como proyecto ---------- */
+  const JUNK = /^(~\$|thumbs\.db$|desktop\.ini$)/i, MAXF = 400;
+  const asFile = en => new Promise((ok, no) => en.file(ok, no));
+  async function walk(en, prefix, out) {                                      // recorre una carpeta soltada (el navegador la entrega por tandas)
+    if (en.isFile) { out.push({ file: await asFile(en), path: prefix + en.name }); return; }
+    if (!en.isDirectory) return; const rd = en.createReader(); let batch;
+    do { batch = await new Promise((ok, no) => rd.readEntries(ok, no)); for (const c of batch) await walk(c, prefix + en.name + '/', out); } while (batch.length);
+  }
+  async function createFolderProjects(list) {                                 // list: [{ file, path: 'Carpeta/sub/archivo.ext' }]
+    const roots = new Map();
+    for (const x of list) {
+      const seg = x.path.split('/'); if (seg.length < 2 || seg.some((q, i) => q.startsWith('.') || (i === seg.length - 1 && JUNK.test(q)))) continue;      // sin ocultos ni basura del sistema
+      (roots.get(seg[0]) || roots.set(seg[0], []).get(seg[0])).push(x);
+    }
+    let groups = [...roots].map(([name, files]) => ({ name, files }));
+    if (groups.length === 1) {                                                // una carpeta con subcarpetas: ¿un proyecto por subcarpeta?
+      const top = groups[0], subs = new Map(), loose = [];
+      for (const x of top.files) { const seg = x.path.split('/'); if (seg.length > 2) (subs.get(seg[1]) || subs.set(seg[1], []).get(seg[1])).push(x); else loose.push(x); }
+      if (subs.size >= 2 && await V.ui.confirm('La carpeta «' + top.name + '» tiene ' + subs.size + ' subcarpetas con archivos. ¿Creo un proyecto por cada subcarpeta?', { ok: 'Uno por subcarpeta', cancel: 'Un solo proyecto' })) {
+        groups = [...subs].map(([name, files]) => ({ name, files })); if (loose.length) groups.unshift({ name: top.name + ' (sueltos)', files: loose });
+      }
+    }
+    const names = (await dbAll().catch(() => [])).filter(r => !r.auto).map(r => r.name), made = []; let big = 0, cut = 0; const now = Date.now();
+    for (const gp of groups) {
+      let files = gp.files.filter(x => x.file.size < BIG || (big++, false)); if (!files.length) continue;
+      if (files.length > MAXF) { cut += files.length - MAXF; files = files.slice(0, MAXF); }
+      files.sort((a, b) => a.path.localeCompare(b.path, 'es', { numeric: true }));
+      const cnt = new Map(); files.forEach(x => { const b = x.path.split('/').pop(); cnt.set(b, (cnt.get(b) || 0) + 1); });
+      const items = files.map(x => { const seg = x.path.split('/'), b = seg[seg.length - 1]; return { name: cnt.get(b) > 1 && seg.length > 2 ? seg[seg.length - 2] + ' - ' + b : b, type: x.file.type || '', lastModified: x.file.lastModified, blob: x.file, from: null, edited: false, selected: true, ref: null }; });
+      let nm = gp.name, n = 2; while (names.includes(nm)) nm = gp.name + ' (' + n++ + ')'; names.push(nm);
+      const rec = { id: uid(), name: nm, created: now, updated: now, items, open: null, tab: null, bytes: items.reduce((a, i) => a + i.blob.size, 0) };
+      await dbPut(rec); made.push(rec);
+    }
+    const note = (big ? ' ' + big + ' archivo(s) de 100 MB o más no se incluyeron.' : '') + (cut ? ' Se incluyeron los primeros ' + MAXF + ' archivos por proyecto (' + cut + ' más quedaron fuera).' : '');
+    if (!made.length) { toast('No encontré archivos que guardar en esa carpeta.' + note, true); return; }
+    if (made.length === 1) { toast('Proyecto «' + made[0].name + '» creado con ' + made[0].items.length + (made[0].items.length === 1 ? ' archivo.' : ' archivos.') + note); await openProject(made[0], 'replace'); }
+    else { toast('Creé ' + made.length + ' proyectos: ' + made.map(r => '«' + r.name + '»').join(', ') + '.' + note); openDialog(); }
+  }
+  const folderIn = t('input', { type: 'file', hidden: true, multiple: true, 'aria-label': 'Subir carpeta' }); folderIn.setAttribute('webkitdirectory', ''); document.body.append(folderIn);
+  folderIn.addEventListener('change', () => { const l = [...folderIn.files].map(f => ({ file: f, path: f.webkitRelativePath || f.name })); folderIn.value = ''; if (l.length) createFolderProjects(l).catch(e => toast(e.message || String(e), true)); });
+  const pickFolder = () => folderIn.click();
+  /* soltar una o varias carpetas en cualquier parte de la página */
+  addEventListener('drop', e => {
+    const items = e.dataTransfer && e.dataTransfer.items; if (!items || !items.length) return;
+    const ents = [...items].map(i => i.kind === 'file' && i.webkitGetAsEntry ? i.webkitGetAsEntry() : null).filter(Boolean);
+    if (!ents.some(x => x.isDirectory)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    (async () => {
+      try { const out = [], loose = []; for (const en of ents) { if (en.isDirectory) await walk(en, '', out); else loose.push(await asFile(en)); } if (loose.length) V.shell.ingest(loose); await createFolderProjects(out); }
+      catch (err) { toast(err.message || String(err), true); }
+    })();
+  }, true);
+  { const lk = document.getElementById('intro-folder'); if (lk) lk.addEventListener('click', pickFolder); }
 
   /* ---------- botón y ventana ---------- */
   const btn = t('button', { type: 'button', class: 'btn hd-btn', id: 'pj-open', title: 'Guardar el trabajo para seguir después', 'aria-label': 'Proyectos', onclick: () => openDialog() });
@@ -8287,11 +8372,12 @@ window.Visor = (() => {
     const bExp = t('button', { type: 'button', class: 'btn', text: 'Descargar como archivo .sinrastro' });
     bExp.onclick = act(bExp, async () => { const s = snapshot(inc()); if (!s.items.length) throw new Error('Marca al menos un archivo.'); await exportRecord({ name: nameIn.value.trim() || 'Proyecto', created: Date.now(), updated: Date.now(), items: s.items, open: s.open, tab: s.tab }); say('Descargado. Guárdalo donde quieras y ábrelo después con «Importar».'); });
     const auto = t('input', { type: 'checkbox', id: 'pj-auto', checked: !!(V.prefs && V.prefs.get('autoSave')), onchange: () => { V.prefs.set('autoSave', auto.checked); refreshBtn(); if (auto.checked && !active.id) say('El guardado automático empieza cuando guardes el proyecto una vez.', false); } });
+    const draft = t('input', { type: 'checkbox', id: 'pj-draft', checked: draftOn(), onchange: async () => { V.prefs.set('autoDraft', draft.checked); if (!draft.checked) { try { await dbDel(DRAFT); } catch (_) { /* nada */ } } else autoDraft(true); } });
     const imp = t('input', { type: 'file', accept: '.sinrastro,.zip', hidden: true, multiple: true });
     imp.onchange = async () => { for (const f of imp.files) { try { const r = await importFile(f); say('Importado «' + r.name + '».'); } catch (e) { say(e.message || String(e), true); } } imp.value = ''; await fill(); };
     const usage = t('p', { class: 'md-info pj-usage' });
     async function fill() {
-      let recs = []; try { recs = (await dbAll()).sort((a, b) => b.updated - a.updated); } catch (e) { listBox.replaceChildren(t('p', { class: 'alert warn', text: (e.message || 'No puedo guardar en este navegador.') + ' Puedes usar «Descargar como archivo .sinrastro».' })); bSave.disabled = bNew.disabled = true; return; }
+      let recs = []; try { recs = (await dbAll()).filter(r => !r.auto).sort((a, b) => b.updated - a.updated); } catch (e) { listBox.replaceChildren(t('p', { class: 'alert warn', text: (e.message || 'No puedo guardar en este navegador.') + ' Puedes usar «Descargar como archivo .sinrastro».' })); bSave.disabled = bNew.disabled = true; return; }
       if (!recs.length) listBox.replaceChildren(t('p', { class: 'md-info', text: 'Todavía no guardaste ningún proyecto.' }));
       else listBox.replaceChildren(...recs.map(r => {
         const nm = t('input', { type: 'text', class: 'pj-name', value: r.name, 'aria-label': 'Nombre del proyecto' });
@@ -8313,10 +8399,11 @@ window.Visor = (() => {
       t('p', { class: 'md-info', style: 'margin:0 0 10px', text: 'Guarda lo que tienes en la bandeja (con las ediciones del editor SVG) para seguir otro día. Se guarda solo en este navegador y este equipo; no se sube nada. Tú decides qué guardar y puedes borrarlo cuando quieras.' }),
       t('h3', { text: 'Guardar lo de ahora', class: 'pj-h' }),
       es.length ? t('div', {}, nameIn, fileList, t('div', { class: 'btns' }, bSave, bNew, bExp),
+        t('div', { class: 'cfg-row' }, draft, t('label', { htmlFor: 'pj-draft' }, t('b', { text: 'Copia automática de seguridad' }), t('small', { text: 'Guarda sola, en este navegador, lo que tienes abierto (con tus ediciones y la referencia) por si el PC se reinicia o se cierra la pestaña. Al volver a abrir la app te ofrece recuperarlo. Se borra cuando vacías la bandeja.' }))),
         t('div', { class: 'cfg-row' }, auto, t('label', { htmlFor: 'pj-auto' }, t('b', { text: 'Guardado automático de este proyecto' }), t('small', { text: 'Mientras lo tengas activo, los cambios se guardan solos cada pocos segundos y al cerrar la pestaña. Los cambios del editor de imágenes se guardan al confirmarlos con «Usar para seguir editando».' }))))
         : t('p', { class: 'md-info', text: 'La bandeja está vacía: sube archivos para poder guardarlos.' }),
       msg, t('h3', { text: 'Mis proyectos', class: 'pj-h' }), listBox, usage,
-      t('div', { class: 'btns', style: 'margin-top:12px' }, t('button', { type: 'button', class: 'btn', text: 'Importar proyecto…', onclick: () => imp.click() }), imp, t('button', { type: 'button', class: 'btn primary', text: 'Cerrar', onclick: () => dlg.close() })));
+      t('div', { class: 'btns', style: 'margin-top:12px' }, t('button', { type: 'button', class: 'btn', text: 'Subir carpeta…', title: 'Cada carpeta se guarda como un proyecto (también puedes arrastrar una o varias carpetas a la página)', onclick: () => { dlg.close(); pickFolder(); } }), t('button', { type: 'button', class: 'btn', text: 'Importar proyecto…', onclick: () => imp.click() }), imp, t('button', { type: 'button', class: 'btn primary', text: 'Cerrar', onclick: () => dlg.close() })));
     dlg.addEventListener('close', () => dlg.remove());
     document.body.append(dlg); dlg.showModal(); fill();
   }
@@ -9761,7 +9848,11 @@ Visor.actions.register({
     async render(host, files) {
       let docs = files.map(f => ({ f, text: null, orig: null, enc: '', gz: false, handle: null, hist: [], doc: null, err: null, pt: null, sel: [], collapsed: null, url: null, urlText: null, blobs: [] }));
       let tab = 'view', cur = null, note = '';
-      if (window.__svg && window.__svg.next) { if (window.__svg.next.tab) tab = window.__svg.next.tab; window.__svg.next = null; }       // al reabrir un proyecto vuelve a la pestaña donde estabas
+      if (window.__svg && window.__svg.next) {
+        const nx = window.__svg.next; if (nx.tab) tab = nx.tab;
+        for (const r of nx.refs || []) { const d = docs.find(x => x.f.name === r.name); if (d && r.blob) { d.ref = { ...r.meta, url: URL.createObjectURL(r.blob), file: r.blob, name: r.refName || 'referencia' }; d.refPrefs = { opacity: d.ref.opacity, over: d.ref.over, on: d.ref.on, snap: d.ref.snap }; } }      // la referencia vuelve exactamente donde la dejaste
+        window.__svg.next = null;
+      }       // al reabrir un proyecto vuelve a la pestaña donde estabas
       const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } }, lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* sin almacenamiento */ } };
       const view = { zoom: 'fit', bg: 'checker', x: 0, y: 0, grid: lsGet('sr-svg-grid', 0), key: '' };      // bg y grid son preferencias; zoom/x/y/key se guardan por archivo
       const dirty = files => document.body.contains(bar) && docs.some(d => d.text != null && d.text !== d.orig && (!files || files.includes(d.f)));
@@ -9934,7 +10025,7 @@ Visor.actions.register({
           let ar = (im.naturalWidth && im.naturalHeight) ? im.naturalWidth / im.naturalHeight : 0;
           if (/svg/i.test(f.type) || /\.svg$/i.test(f.name)) { try { const r = parse(await f.text()); if (r.doc) { const q = intrinsic(r.doc.documentElement); if (q.w && q.h) ar = q.w / q.h; } } catch (_) { /* queda la proporción del navegador */ } }
           if (cur.ref) URL.revokeObjectURL(cur.ref.url);
-          const R = cur.ref = { url, name: f.name, ar: ar || 1, ...REF_DEF, ...(cur.refPrefs || {}), on: true, locked: false, keep: true, x: 0, y: 0, w: 1, h: 1 };
+          const R = cur.ref = { url, name: f.name, file: f, ar: ar || 1, ...REF_DEF, ...(cur.refPrefs || {}), on: true, locked: false, keep: true, x: 0, y: 0, w: 1, h: 1 };
           refPlace(R, 'content', 'contain');                                     // arranca ajustada al dibujo, no al lienzo
           redraw();
         };
@@ -10591,6 +10682,8 @@ Visor.actions.register({
     /* ediciones sin guardar de los SVG abiertos: [{ file, text }] (para los proyectos) */
     edited() { if (!live || !document.body.contains(live.host)) return []; return live.docs().filter(d => d.text != null && d.text !== d.orig && !d.gz && !d.err).map(d => ({ file: d.f, text: d.text })); },
     state() { return live && document.body.contains(live.host) ? { tab: live.tab() } : null; },
+    /* imágenes de referencia de los SVG abiertos, con su posición en unidades del dibujo (para los proyectos) */
+    refs() { if (!live || !document.body.contains(live.host)) return []; return live.docs().filter(d => d.ref && d.ref.file).map(d => ({ file: d.f, refName: d.ref.name, blob: d.ref.file, meta: { ar: d.ref.ar, x: d.ref.x, y: d.ref.y, w: d.ref.w, h: d.ref.h, opacity: d.ref.opacity, over: d.ref.over, on: d.ref.on, locked: !!d.ref.locked, keep: d.ref.keep !== false, snap: d.ref.snap !== false } })); },
     is: f => /^svgz?$/.test(Visor.ext(f.name)) || f.type === 'image/svg+xml',
     async clean(file) {
       const r = await readSvg(file), p = parse(r.text);
@@ -10638,10 +10731,10 @@ Visor.actions.register({
     const doc = p.doc, root = doc.documentElement;
     const shapes = () => [...root.querySelectorAll(SHAPES)];
     if (!shapes().length) { c.body.replaceChildren(t('div', { class: 'tpanel' }, t('p', { class: 'alert warn', text: 'Este SVG no tiene trazados (path, polygon o polyline) cuyos nodos se puedan editar. Las formas básicas (rect, circle…) se editan en «Elementos».' }))); return; }
-    let sel = null, segs = null, selSeg = -1, readErr = '', cl = null, drag = null, lastTap = { i: -1, t: 0 }, multi = [], focusSeg = -1, guides = null, nodePts = [], selCtl = null;
-    const O = { merge: 1.5, collinear: true, snap: false, smooth: false, tol: 1, scope: 'sel', dragSnap: false, magnet: true, allCtl: false, stTol: 0, alMode: 'none', alMax: 2, alNear: false, linkHandles: false };
+    let sel = null, segs = null, selSeg = -1, readErr = '', cl = null, drag = null, lastTap = { i: -1, t: 0 }, multi = [], focusSeg = -1, guides = null, nodePts = [], selCtl = null, hoverSeg = -1;
+    const O = { merge: 1.5, collinear: true, snap: false, smooth: false, tol: 1, scope: 'sel', dragSnap: false, magnet: true, allCtl: false, stTol: 0, alMode: 'none', alMax: 2, alNear: false, linkHandles: false, nums: true };
     try { Object.assign(O, JSON.parse(localStorage.getItem('sr-nodes-prefs') || '{}')); } catch (_) { /* sin preferencias guardadas */ }
-    const savePrefs = () => { try { localStorage.setItem('sr-nodes-prefs', JSON.stringify({ alMode: O.alMode, alMax: O.alMax, alNear: O.alNear, linkHandles: O.linkHandles, magnet: O.magnet, dragSnap: O.dragSnap })); } catch (_) { /* sin almacenamiento */ } };
+    const savePrefs = () => { try { localStorage.setItem('sr-nodes-prefs', JSON.stringify({ alMode: O.alMode, alMax: O.alMax, alNear: O.alNear, linkHandles: O.linkHandles, nums: O.nums, magnet: O.magnet, dragSnap: O.dragSnap })); } catch (_) { /* sin almacenamiento */ } };
     const load = el => { sel = el; segs = null; selSeg = -1; multi = []; focusSeg = -1; readErr = ''; if (!el) return; try { segs = readSegs(el); } catch (e) { readErr = e.message; } };
     load(shapes()[Math.min(cur.nsel || 0, shapes().length - 1)]);
 
@@ -10740,7 +10833,7 @@ Visor.actions.register({
         const a = P(q.a[0], q.a[1]), e = P(q.e[0], q.e[1]); let d = 'M' + a[0] + ' ' + a[1];
         if (q.s.c === 'C') { const c1 = P(q.s.p[0], q.s.p[1]), c2 = P(q.s.p[2], q.s.p[3]); d += 'C' + c1[0] + ' ' + c1[1] + ' ' + c2[0] + ' ' + c2[1] + ' ' + e[0] + ' ' + e[1]; }
         else if (q.s.c === 'Q') { const c1 = P(q.s.p[0], q.s.p[1]); d += 'Q' + c1[0] + ' ' + c1[1] + ' ' + e[0] + ' ' + e[1]; } else d += 'L' + e[0] + ' ' + e[1];
-        const hit = mk('path', { d, class: 'seg-hit' + (q.k === focusSeg ? ' on' : '') }); const title = document.createElementNS(SVGNS, 'title'); title.textContent = 'Tocar para elegir este tramo'; hit.append(title);
+        const hit = mk('path', { d, class: 'seg-hit' + (q.k === focusSeg ? ' on' : '') + (q.k === hoverSeg ? ' hov' : '') }); const title = document.createElementNS(SVGNS, 'title'); title.textContent = 'Tocar para elegir este tramo'; hit.append(title);
         hit.addEventListener('click', () => { if (drag) return; select(q.node, false); focusSeg = q.k; place(); inspector(); });
       }
       /* manejadores de curva (naranjas) y «fantasmas» en los tramos rectos, para poder curvarlos arrastrando */
@@ -10769,8 +10862,10 @@ Visor.actions.register({
         const title = document.createElementNS(SVGNS, 'title'); title.textContent = 'Agregar un nodo aquí'; gp.append(title);
         gp.addEventListener('pointerdown', ev => { if (ev.button && ev.button !== 0) return; ev.stopPropagation(); ev.preventDefault(); if (splitSeg(q.k, true)) startDrag(ev, q.k, 'n'); });
       }
+      let nn = 0; const nearSel = new Set([selSeg - 1, selSeg, selSeg + 1]);
       segs.forEach((s, i) => {
-        if (s.c === 'Z') return; const e = g.endOf(s), pt = P(e[0], e[1]), on = multi.includes(i) || i === selSeg;
+        if (s.c === 'Z') return; nn++; const e = g.endOf(s), pt = P(e[0], e[1]), on = multi.includes(i) || i === selSeg;
+        if (O.nums && (ns.length <= 60 || nearSel.has(i))) { const tx = mk('text', { x: pt[0] + 9, y: pt[1] - 8, class: 'nd-n' }); tx.textContent = String(nn); }
         nodePts.push({ i, x: pt[0] + b.left, y: pt[1] + b.top });
         const h = mk('circle', { cx: pt[0], cy: pt[1], r: i === selSeg ? 6.5 : 5, class: 'nd-h' + (on ? ' on' : '') + (i === selSeg ? ' main' : '') + (s.c === 'M' ? ' first' : '') });
         h.addEventListener('pointerdown', ev => {
@@ -10991,23 +11086,28 @@ Visor.actions.register({
     }
 
     /* ---- panel derecho ---- */
-    function segRow(k, label) {                                                     // una fila por tramo vecino del nodo elegido
+    function segRow(k, dir) {                                                       // una fila por línea vecina del nodo elegido: «del nodo 2 a este» / «de este al nodo 4»
       const s = segs[k]; if (!s || s.c === 'M') return null;
       const a = g.pointBefore(segs, k), e = s.c === 'Z' ? g.startOfSub(segs, k) : g.endOf(s); if (!a || !e) return null;
+      const startIdx = segs[k - 1] && segs[k - 1].c !== 'Z' ? k - 1 : null, endIdx = s.c === 'Z' ? (() => { let j = k; while (j > 0 && segs[j].c !== 'M') j--; return j; })() : k;
+      const me = numOf(selSeg), other = dir === 'in' ? (startIdx != null ? numOf(startIdx) : '?') : numOf(endIdx);
+      const title = dir === 'in' ? 'Línea del nodo ' + other + ' a este nodo (' + me + ')' : 'Línea de este nodo (' + me + ') al nodo ' + other + (s.c === 'Z' ? ' (cierre)' : '');
       const btn = (txt, ti, fn, dis) => t('button', { type: 'button', class: 'btn sm', text: txt, title: ti, disabled: !!dis, onclick: fn }), tol = unitTol(), btns = [];
       let state = '';
       if (s.c === 'L' || s.c === 'Z') {
-        const lk = g.lineKind(a, e, tol), other = k === selSeg ? a : e, mine = k === selSeg + 1 || k === selSeg;
-        state = { h: 'Recta · horizontal ✓', v: 'Recta · vertical ✓', d: 'Recta · diagonal', punto: 'Recta · sin largo', 'casi-h': 'Recta · casi horizontal (desvío ' + f2(Math.abs(lk.dy)) + ')', 'casi-v': 'Recta · casi vertical (desvío ' + f2(Math.abs(lk.dx)) + ')' }[lk.kind];
-        if (mine && lk.kind !== 'punto' && s.c !== 'Z') { btns.push(btn('Horizontal', 'Mueve este nodo para que el tramo quede perfectamente horizontal', () => alignTo('h', other), lk.kind === 'h'), btn('Vertical', 'Mueve este nodo para que el tramo quede perfectamente vertical', () => alignTo('v', other), lk.kind === 'v')); }
-        else if (s.c === 'Z' && lk.kind !== 'punto') { const me = k - 1 === selSeg; if (me) btns.push(btn('Horizontal', 'Mueve este nodo para que el cierre quede horizontal', () => alignTo('h', e), lk.kind === 'h'), btn('Vertical', 'Mueve este nodo para que el cierre quede vertical', () => alignTo('v', e), lk.kind === 'v')); }
-        btns.push(btn('Curvar', 'Convertir en curva: aparecen manejadores naranjas para modificarla', () => curveIt(k)));
-      } else if (s.c === 'C' || s.c === 'Q') { state = 'Curva'; btns.push(btn('Enderezar', 'Convertir en una línea recta entre los dos nodos', () => straightIt(k))); }
-      else if (s.c === 'A') { state = 'Arco (sin manejadores)'; btns.push(btn('Curvar', 'Convertir el arco en curvas editables, con manejadores', () => curveIt(k))); }
-      return t('div', { class: 'svg-segrow' }, t('div', { class: 'svg-segname' }, t('strong', { text: label + ' ' }), state), t('div', { class: 'btns' }, btns));
+        const lk = g.lineKind(a, e, tol), far = dir === 'in' ? a : e, movable = lk.kind !== 'punto' && (s.c !== 'Z' || dir === 'out');
+        state = { h: '✓ Recta y horizontal', v: '✓ Recta y vertical', d: 'Recta inclinada', punto: 'Recta sin largo', 'casi-h': '⚠ Casi horizontal (le falta ' + f2(Math.abs(lk.dy)) + ' para estar recta)', 'casi-v': '⚠ Casi vertical (le falta ' + f2(Math.abs(lk.dx)) + ' para estar recta)' }[lk.kind];
+        if (movable) btns.push(btn('Poner horizontal', 'Mueve el nodo ' + me + ' para que esta línea quede perfectamente horizontal', () => alignTo('h', far), lk.kind === 'h'), btn('Poner vertical', 'Mueve el nodo ' + me + ' para que esta línea quede perfectamente vertical', () => alignTo('v', far), lk.kind === 'v'));
+        btns.push(btn('Curvar', 'Convertir en curva: aparecen manejadores naranjas para doblarla', () => curveIt(k)));
+      } else if (s.c === 'C' || s.c === 'Q') { state = 'Curva (se dobla con los manejadores naranjas)'; btns.push(btn('Hacer recta', 'Convertir en una línea recta entre los dos nodos', () => straightIt(k))); }
+      else if (s.c === 'A') { state = 'Arco (aún sin manejadores)'; btns.push(btn('Curvar', 'Convertir el arco en curvas editables, con manejadores', () => curveIt(k))); }
+      const row = t('div', { class: 'svg-segrow', tabindex: 0 }, t('div', { class: 'svg-segname' }, t('strong', { text: title }), t('div', { class: 'svg-segstate', text: state })), t('div', { class: 'btns' }, btns));
+      const hov = on => { hoverSeg = on ? k : -1; place(); };
+      row.addEventListener('mouseenter', () => hov(true)); row.addEventListener('mouseleave', () => hov(false)); row.addEventListener('focusin', () => hov(true)); row.addEventListener('focusout', () => hov(false));
+      return row;
     }
     function inspector() {
-      const kids = [];
+      const kids = []; hoverSeg = -1;
       if (readErr) kids.push(t('p', { class: 'alert err', text: 'No pude leer este trazado: ' + readErr }));
       else if (segs) {
         const ns = nodeSegs(), idx = ns.findIndex(([, i]) => i === selSeg), many = multi.length > 1;
@@ -11025,12 +11125,12 @@ Visor.actions.register({
           if (selCtl && segs[selCtl.k] && (segs[selCtl.k].c === 'C' || segs[selCtl.k].c === 'Q')) {      // manejador naranja elegido: ¿sale derecho de su nodo?
             const sg = segs[selCtl.k], H = [sg.p[selCtl.kk], sg.p[selCtl.kk + 1]], N = selCtl.kk === 2 ? g.endOf(sg) : g.pointBefore(segs, selCtl.k);
             if (N) {
-              const lk = g.lineKind(N, H, unitTol()), st = { h: 'horizontal ✓', v: 'vertical ✓', d: 'inclinado', punto: 'sin largo (pegado al nodo)', 'casi-h': 'casi horizontal (desvío ' + f2(Math.abs(lk.dy)) + ')', 'casi-v': 'casi vertical (desvío ' + f2(Math.abs(lk.dx)) + ')' }[lk.kind];
+              const lk = g.lineKind(N, H, unitTol()), st = { h: '✓ sale recto, horizontal', v: '✓ sale recto, vertical', d: 'sale inclinado', punto: 'está pegado a su nodo', 'casi-h': '⚠ casi horizontal (le falta ' + f2(Math.abs(lk.dy)) + ')', 'casi-v': '⚠ casi vertical (le falta ' + f2(Math.abs(lk.dx)) + ')' }[lk.kind], dueño = selCtl.kk === 2 ? numOf(selCtl.k) : numOf(selCtl.k - 1);
               const setH = ax => { if (ax === 'h') sg.p[selCtl.kk + 1] = N[1]; else sg.p[selCtl.kk] = N[0]; edited(ax === 'h' ? 'Manejador horizontal: sale recto hacia el lado.' : 'Manejador vertical: sale recto hacia arriba o abajo.', true); };
-              kids.push(t('div', { class: 'svg-segrow' }, t('div', { class: 'svg-segname' }, t('strong', { text: 'Manejador naranja: ' }), st), t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn sm', text: 'Horizontal', title: 'Deja el manejador a la misma altura que su nodo', disabled: lk.kind === 'h' || lk.kind === 'punto', onclick: () => setH('h') }), t('button', { type: 'button', class: 'btn sm', text: 'Vertical', title: 'Deja el manejador justo encima o debajo de su nodo', disabled: lk.kind === 'v' || lk.kind === 'punto', onclick: () => setH('v') }))));
+              kids.push(t('div', { class: 'svg-segrow' }, t('div', { class: 'svg-segname' }, t('strong', { text: 'Manejador naranja del nodo ' + dueño + ': ' }), st, t('div', { class: 'svg-segstate', text: 'Horizontal = a la misma altura que su nodo. Vertical = justo encima o debajo.' })), t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn sm', text: 'Dejarlo horizontal', title: 'Deja el manejador a la misma altura que su nodo', disabled: lk.kind === 'h' || lk.kind === 'punto', onclick: () => setH('h') }), t('button', { type: 'button', class: 'btn sm', text: 'Dejarlo vertical', title: 'Deja el manejador justo encima o debajo de su nodo', disabled: lk.kind === 'v' || lk.kind === 'punto', onclick: () => setH('v') }))));
             }
           }
-          const rows = [segs[selSeg].c !== 'M' ? segRow(selSeg, 'Tramo anterior:') : null, segs[selSeg + 1] && segs[selSeg + 1].c !== 'M' ? segRow(selSeg + 1, 'Tramo siguiente:') : null].filter(Boolean);
+          const rows = [segs[selSeg].c !== 'M' ? segRow(selSeg, 'in') : null, segs[selSeg + 1] && segs[selSeg + 1].c !== 'M' ? segRow(selSeg + 1, 'out') : null].filter(Boolean);
           if (rows.length) kids.push(t('div', { class: 'svg-segs' }, ...rows, segs[selSeg].c === 'C' && segs[selSeg + 1] && segs[selSeg + 1].c === 'C' ? t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn sm', text: 'Suavizar nodo', title: 'Alinea los dos manejadores para que la curva pase sin pico', onclick: () => smoothIt() })) : null));
           const al = O.alMode === 'none' ? null : alignInfo();
           if (al) {
@@ -11058,8 +11158,8 @@ Visor.actions.register({
           kids.push(t('div', { class: 'svg-sep' }, t('p', { class: 'md-info', text: n > 1 ? 'Este trazado tiene ' + n + ' partes sueltas (subtrazados) dentro de un mismo <path>.' : 'Este trazado tiene una sola parte.' }),
             t('div', { class: 'btns' }, bt('Separar este subtrazado', 'La parte del nodo elegido pasa a ser un trazado nuevo, con nodos independientes', () => separate(false), n < 2 || !one), bt('Separar todos', 'Cada parte pasa a ser su propio trazado', () => separate(true), n < 2), bt('Cortar en este nodo', 'Parte el trazado en el nodo elegido (o lo abre si es cerrado)', () => cutHere(), !one))));
         }
-        const chk = (lbl, key, id, ti) => { const i = t('input', { type: 'checkbox', id, checked: O[key], onchange: () => { O[key] = i.checked; savePrefs(); if (key === 'allCtl') place(); } }); return t('label', { class: 'svg-check', htmlFor: id, title: ti || null }, i, ' ' + lbl); };
-        kids.push(chk('Imán: alinear con otros nodos al arrastrar', 'magnet', 'nd-mag', 'Se pega a la X o la Y de otros nodos y muestra una guía. Mayús al arrastrar: solo horizontal o vertical.'), chk('Al arrastrar, pegar a números enteros', 'dragSnap', 'nd-snap'), chk('Ver los controles de todas las curvas', 'allCtl', 'nd-all'), chk('Mover juntos los dos manejadores de un nodo suave (Alt hace lo contrario)', 'linkHandles', 'nd-link', 'Apagado: cada manejador naranja se mueve por separado. Encendido: si los dos están alineados con el nodo, uno arrastra al otro.'));
+        const chk = (lbl, key, id, ti) => { const i = t('input', { type: 'checkbox', id, checked: O[key], onchange: () => { O[key] = i.checked; savePrefs(); if (key === 'allCtl' || key === 'nums') place(); } }); return t('label', { class: 'svg-check', htmlFor: id, title: ti || null }, i, ' ' + lbl); };
+        kids.push(chk('Imán: alinear con otros nodos al arrastrar', 'magnet', 'nd-mag', 'Se pega a la X o la Y de otros nodos y muestra una guía. Mayús al arrastrar: solo horizontal o vertical.'), chk('Al arrastrar, pegar a números enteros', 'dragSnap', 'nd-snap'), chk('Ver los controles de todas las curvas', 'allCtl', 'nd-all'), chk('Mostrar el número de cada nodo', 'nums', 'nd-nums', 'Así sabes de qué nodo habla el panel («nodo 3», «nodo 15»…)'), chk('Mover juntos los dos manejadores de un nodo suave (Alt hace lo contrario)', 'linkHandles', 'nd-link', 'Apagado: cada manejador naranja se mueve por separado. Encendido: si los dos están alineados con el nodo, uno arrastra al otro.'));
         /* líneas de alineación: apagadas por defecto; eliges si quieres horizontales (misma Y), verticales (misma X) o ambas, y cuántas */
         const alSel = t('select', { 'aria-label': 'Líneas de alineación', onchange: () => { O.alMode = alSel.value; savePrefs(); place(); inspector(); } }, [['none', 'No mostrar'], ['h', 'Solo horizontales (misma Y)'], ['v', 'Solo verticales (misma X)'], ['both', 'Horizontales y verticales']].map(([v, l]) => new Option(l, v))); alSel.value = O.alMode;
         kids.push(t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Líneas de alineación' }), alSel));

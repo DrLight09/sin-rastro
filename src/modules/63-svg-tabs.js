@@ -31,10 +31,10 @@
     const doc = p.doc, root = doc.documentElement;
     const shapes = () => [...root.querySelectorAll(SHAPES)];
     if (!shapes().length) { c.body.replaceChildren(t('div', { class: 'tpanel' }, t('p', { class: 'alert warn', text: 'Este SVG no tiene trazados (path, polygon o polyline) cuyos nodos se puedan editar. Las formas básicas (rect, circle…) se editan en «Elementos».' }))); return; }
-    let sel = null, segs = null, selSeg = -1, readErr = '', cl = null, drag = null, lastTap = { i: -1, t: 0 }, multi = [], focusSeg = -1, guides = null, nodePts = [], selCtl = null;
-    const O = { merge: 1.5, collinear: true, snap: false, smooth: false, tol: 1, scope: 'sel', dragSnap: false, magnet: true, allCtl: false, stTol: 0, alMode: 'none', alMax: 2, alNear: false, linkHandles: false };
+    let sel = null, segs = null, selSeg = -1, readErr = '', cl = null, drag = null, lastTap = { i: -1, t: 0 }, multi = [], focusSeg = -1, guides = null, nodePts = [], selCtl = null, hoverSeg = -1;
+    const O = { merge: 1.5, collinear: true, snap: false, smooth: false, tol: 1, scope: 'sel', dragSnap: false, magnet: true, allCtl: false, stTol: 0, alMode: 'none', alMax: 2, alNear: false, linkHandles: false, nums: true };
     try { Object.assign(O, JSON.parse(localStorage.getItem('sr-nodes-prefs') || '{}')); } catch (_) { /* sin preferencias guardadas */ }
-    const savePrefs = () => { try { localStorage.setItem('sr-nodes-prefs', JSON.stringify({ alMode: O.alMode, alMax: O.alMax, alNear: O.alNear, linkHandles: O.linkHandles, magnet: O.magnet, dragSnap: O.dragSnap })); } catch (_) { /* sin almacenamiento */ } };
+    const savePrefs = () => { try { localStorage.setItem('sr-nodes-prefs', JSON.stringify({ alMode: O.alMode, alMax: O.alMax, alNear: O.alNear, linkHandles: O.linkHandles, nums: O.nums, magnet: O.magnet, dragSnap: O.dragSnap })); } catch (_) { /* sin almacenamiento */ } };
     const load = el => { sel = el; segs = null; selSeg = -1; multi = []; focusSeg = -1; readErr = ''; if (!el) return; try { segs = readSegs(el); } catch (e) { readErr = e.message; } };
     load(shapes()[Math.min(cur.nsel || 0, shapes().length - 1)]);
 
@@ -133,7 +133,7 @@
         const a = P(q.a[0], q.a[1]), e = P(q.e[0], q.e[1]); let d = 'M' + a[0] + ' ' + a[1];
         if (q.s.c === 'C') { const c1 = P(q.s.p[0], q.s.p[1]), c2 = P(q.s.p[2], q.s.p[3]); d += 'C' + c1[0] + ' ' + c1[1] + ' ' + c2[0] + ' ' + c2[1] + ' ' + e[0] + ' ' + e[1]; }
         else if (q.s.c === 'Q') { const c1 = P(q.s.p[0], q.s.p[1]); d += 'Q' + c1[0] + ' ' + c1[1] + ' ' + e[0] + ' ' + e[1]; } else d += 'L' + e[0] + ' ' + e[1];
-        const hit = mk('path', { d, class: 'seg-hit' + (q.k === focusSeg ? ' on' : '') }); const title = document.createElementNS(SVGNS, 'title'); title.textContent = 'Tocar para elegir este tramo'; hit.append(title);
+        const hit = mk('path', { d, class: 'seg-hit' + (q.k === focusSeg ? ' on' : '') + (q.k === hoverSeg ? ' hov' : '') }); const title = document.createElementNS(SVGNS, 'title'); title.textContent = 'Tocar para elegir este tramo'; hit.append(title);
         hit.addEventListener('click', () => { if (drag) return; select(q.node, false); focusSeg = q.k; place(); inspector(); });
       }
       /* manejadores de curva (naranjas) y «fantasmas» en los tramos rectos, para poder curvarlos arrastrando */
@@ -162,8 +162,10 @@
         const title = document.createElementNS(SVGNS, 'title'); title.textContent = 'Agregar un nodo aquí'; gp.append(title);
         gp.addEventListener('pointerdown', ev => { if (ev.button && ev.button !== 0) return; ev.stopPropagation(); ev.preventDefault(); if (splitSeg(q.k, true)) startDrag(ev, q.k, 'n'); });
       }
+      let nn = 0; const nearSel = new Set([selSeg - 1, selSeg, selSeg + 1]);
       segs.forEach((s, i) => {
-        if (s.c === 'Z') return; const e = g.endOf(s), pt = P(e[0], e[1]), on = multi.includes(i) || i === selSeg;
+        if (s.c === 'Z') return; nn++; const e = g.endOf(s), pt = P(e[0], e[1]), on = multi.includes(i) || i === selSeg;
+        if (O.nums && (ns.length <= 60 || nearSel.has(i))) { const tx = mk('text', { x: pt[0] + 9, y: pt[1] - 8, class: 'nd-n' }); tx.textContent = String(nn); }
         nodePts.push({ i, x: pt[0] + b.left, y: pt[1] + b.top });
         const h = mk('circle', { cx: pt[0], cy: pt[1], r: i === selSeg ? 6.5 : 5, class: 'nd-h' + (on ? ' on' : '') + (i === selSeg ? ' main' : '') + (s.c === 'M' ? ' first' : '') });
         h.addEventListener('pointerdown', ev => {
@@ -384,23 +386,28 @@
     }
 
     /* ---- panel derecho ---- */
-    function segRow(k, label) {                                                     // una fila por tramo vecino del nodo elegido
+    function segRow(k, dir) {                                                       // una fila por línea vecina del nodo elegido: «del nodo 2 a este» / «de este al nodo 4»
       const s = segs[k]; if (!s || s.c === 'M') return null;
       const a = g.pointBefore(segs, k), e = s.c === 'Z' ? g.startOfSub(segs, k) : g.endOf(s); if (!a || !e) return null;
+      const startIdx = segs[k - 1] && segs[k - 1].c !== 'Z' ? k - 1 : null, endIdx = s.c === 'Z' ? (() => { let j = k; while (j > 0 && segs[j].c !== 'M') j--; return j; })() : k;
+      const me = numOf(selSeg), other = dir === 'in' ? (startIdx != null ? numOf(startIdx) : '?') : numOf(endIdx);
+      const title = dir === 'in' ? 'Línea del nodo ' + other + ' a este nodo (' + me + ')' : 'Línea de este nodo (' + me + ') al nodo ' + other + (s.c === 'Z' ? ' (cierre)' : '');
       const btn = (txt, ti, fn, dis) => t('button', { type: 'button', class: 'btn sm', text: txt, title: ti, disabled: !!dis, onclick: fn }), tol = unitTol(), btns = [];
       let state = '';
       if (s.c === 'L' || s.c === 'Z') {
-        const lk = g.lineKind(a, e, tol), other = k === selSeg ? a : e, mine = k === selSeg + 1 || k === selSeg;
-        state = { h: 'Recta · horizontal ✓', v: 'Recta · vertical ✓', d: 'Recta · diagonal', punto: 'Recta · sin largo', 'casi-h': 'Recta · casi horizontal (desvío ' + f2(Math.abs(lk.dy)) + ')', 'casi-v': 'Recta · casi vertical (desvío ' + f2(Math.abs(lk.dx)) + ')' }[lk.kind];
-        if (mine && lk.kind !== 'punto' && s.c !== 'Z') { btns.push(btn('Horizontal', 'Mueve este nodo para que el tramo quede perfectamente horizontal', () => alignTo('h', other), lk.kind === 'h'), btn('Vertical', 'Mueve este nodo para que el tramo quede perfectamente vertical', () => alignTo('v', other), lk.kind === 'v')); }
-        else if (s.c === 'Z' && lk.kind !== 'punto') { const me = k - 1 === selSeg; if (me) btns.push(btn('Horizontal', 'Mueve este nodo para que el cierre quede horizontal', () => alignTo('h', e), lk.kind === 'h'), btn('Vertical', 'Mueve este nodo para que el cierre quede vertical', () => alignTo('v', e), lk.kind === 'v')); }
-        btns.push(btn('Curvar', 'Convertir en curva: aparecen manejadores naranjas para modificarla', () => curveIt(k)));
-      } else if (s.c === 'C' || s.c === 'Q') { state = 'Curva'; btns.push(btn('Enderezar', 'Convertir en una línea recta entre los dos nodos', () => straightIt(k))); }
-      else if (s.c === 'A') { state = 'Arco (sin manejadores)'; btns.push(btn('Curvar', 'Convertir el arco en curvas editables, con manejadores', () => curveIt(k))); }
-      return t('div', { class: 'svg-segrow' }, t('div', { class: 'svg-segname' }, t('strong', { text: label + ' ' }), state), t('div', { class: 'btns' }, btns));
+        const lk = g.lineKind(a, e, tol), far = dir === 'in' ? a : e, movable = lk.kind !== 'punto' && (s.c !== 'Z' || dir === 'out');
+        state = { h: '✓ Recta y horizontal', v: '✓ Recta y vertical', d: 'Recta inclinada', punto: 'Recta sin largo', 'casi-h': '⚠ Casi horizontal (le falta ' + f2(Math.abs(lk.dy)) + ' para estar recta)', 'casi-v': '⚠ Casi vertical (le falta ' + f2(Math.abs(lk.dx)) + ' para estar recta)' }[lk.kind];
+        if (movable) btns.push(btn('Poner horizontal', 'Mueve el nodo ' + me + ' para que esta línea quede perfectamente horizontal', () => alignTo('h', far), lk.kind === 'h'), btn('Poner vertical', 'Mueve el nodo ' + me + ' para que esta línea quede perfectamente vertical', () => alignTo('v', far), lk.kind === 'v'));
+        btns.push(btn('Curvar', 'Convertir en curva: aparecen manejadores naranjas para doblarla', () => curveIt(k)));
+      } else if (s.c === 'C' || s.c === 'Q') { state = 'Curva (se dobla con los manejadores naranjas)'; btns.push(btn('Hacer recta', 'Convertir en una línea recta entre los dos nodos', () => straightIt(k))); }
+      else if (s.c === 'A') { state = 'Arco (aún sin manejadores)'; btns.push(btn('Curvar', 'Convertir el arco en curvas editables, con manejadores', () => curveIt(k))); }
+      const row = t('div', { class: 'svg-segrow', tabindex: 0 }, t('div', { class: 'svg-segname' }, t('strong', { text: title }), t('div', { class: 'svg-segstate', text: state })), t('div', { class: 'btns' }, btns));
+      const hov = on => { hoverSeg = on ? k : -1; place(); };
+      row.addEventListener('mouseenter', () => hov(true)); row.addEventListener('mouseleave', () => hov(false)); row.addEventListener('focusin', () => hov(true)); row.addEventListener('focusout', () => hov(false));
+      return row;
     }
     function inspector() {
-      const kids = [];
+      const kids = []; hoverSeg = -1;
       if (readErr) kids.push(t('p', { class: 'alert err', text: 'No pude leer este trazado: ' + readErr }));
       else if (segs) {
         const ns = nodeSegs(), idx = ns.findIndex(([, i]) => i === selSeg), many = multi.length > 1;
@@ -418,12 +425,12 @@
           if (selCtl && segs[selCtl.k] && (segs[selCtl.k].c === 'C' || segs[selCtl.k].c === 'Q')) {      // manejador naranja elegido: ¿sale derecho de su nodo?
             const sg = segs[selCtl.k], H = [sg.p[selCtl.kk], sg.p[selCtl.kk + 1]], N = selCtl.kk === 2 ? g.endOf(sg) : g.pointBefore(segs, selCtl.k);
             if (N) {
-              const lk = g.lineKind(N, H, unitTol()), st = { h: 'horizontal ✓', v: 'vertical ✓', d: 'inclinado', punto: 'sin largo (pegado al nodo)', 'casi-h': 'casi horizontal (desvío ' + f2(Math.abs(lk.dy)) + ')', 'casi-v': 'casi vertical (desvío ' + f2(Math.abs(lk.dx)) + ')' }[lk.kind];
+              const lk = g.lineKind(N, H, unitTol()), st = { h: '✓ sale recto, horizontal', v: '✓ sale recto, vertical', d: 'sale inclinado', punto: 'está pegado a su nodo', 'casi-h': '⚠ casi horizontal (le falta ' + f2(Math.abs(lk.dy)) + ')', 'casi-v': '⚠ casi vertical (le falta ' + f2(Math.abs(lk.dx)) + ')' }[lk.kind], dueño = selCtl.kk === 2 ? numOf(selCtl.k) : numOf(selCtl.k - 1);
               const setH = ax => { if (ax === 'h') sg.p[selCtl.kk + 1] = N[1]; else sg.p[selCtl.kk] = N[0]; edited(ax === 'h' ? 'Manejador horizontal: sale recto hacia el lado.' : 'Manejador vertical: sale recto hacia arriba o abajo.', true); };
-              kids.push(t('div', { class: 'svg-segrow' }, t('div', { class: 'svg-segname' }, t('strong', { text: 'Manejador naranja: ' }), st), t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn sm', text: 'Horizontal', title: 'Deja el manejador a la misma altura que su nodo', disabled: lk.kind === 'h' || lk.kind === 'punto', onclick: () => setH('h') }), t('button', { type: 'button', class: 'btn sm', text: 'Vertical', title: 'Deja el manejador justo encima o debajo de su nodo', disabled: lk.kind === 'v' || lk.kind === 'punto', onclick: () => setH('v') }))));
+              kids.push(t('div', { class: 'svg-segrow' }, t('div', { class: 'svg-segname' }, t('strong', { text: 'Manejador naranja del nodo ' + dueño + ': ' }), st, t('div', { class: 'svg-segstate', text: 'Horizontal = a la misma altura que su nodo. Vertical = justo encima o debajo.' })), t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn sm', text: 'Dejarlo horizontal', title: 'Deja el manejador a la misma altura que su nodo', disabled: lk.kind === 'h' || lk.kind === 'punto', onclick: () => setH('h') }), t('button', { type: 'button', class: 'btn sm', text: 'Dejarlo vertical', title: 'Deja el manejador justo encima o debajo de su nodo', disabled: lk.kind === 'v' || lk.kind === 'punto', onclick: () => setH('v') }))));
             }
           }
-          const rows = [segs[selSeg].c !== 'M' ? segRow(selSeg, 'Tramo anterior:') : null, segs[selSeg + 1] && segs[selSeg + 1].c !== 'M' ? segRow(selSeg + 1, 'Tramo siguiente:') : null].filter(Boolean);
+          const rows = [segs[selSeg].c !== 'M' ? segRow(selSeg, 'in') : null, segs[selSeg + 1] && segs[selSeg + 1].c !== 'M' ? segRow(selSeg + 1, 'out') : null].filter(Boolean);
           if (rows.length) kids.push(t('div', { class: 'svg-segs' }, ...rows, segs[selSeg].c === 'C' && segs[selSeg + 1] && segs[selSeg + 1].c === 'C' ? t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn sm', text: 'Suavizar nodo', title: 'Alinea los dos manejadores para que la curva pase sin pico', onclick: () => smoothIt() })) : null));
           const al = O.alMode === 'none' ? null : alignInfo();
           if (al) {
@@ -451,8 +458,8 @@
           kids.push(t('div', { class: 'svg-sep' }, t('p', { class: 'md-info', text: n > 1 ? 'Este trazado tiene ' + n + ' partes sueltas (subtrazados) dentro de un mismo <path>.' : 'Este trazado tiene una sola parte.' }),
             t('div', { class: 'btns' }, bt('Separar este subtrazado', 'La parte del nodo elegido pasa a ser un trazado nuevo, con nodos independientes', () => separate(false), n < 2 || !one), bt('Separar todos', 'Cada parte pasa a ser su propio trazado', () => separate(true), n < 2), bt('Cortar en este nodo', 'Parte el trazado en el nodo elegido (o lo abre si es cerrado)', () => cutHere(), !one))));
         }
-        const chk = (lbl, key, id, ti) => { const i = t('input', { type: 'checkbox', id, checked: O[key], onchange: () => { O[key] = i.checked; savePrefs(); if (key === 'allCtl') place(); } }); return t('label', { class: 'svg-check', htmlFor: id, title: ti || null }, i, ' ' + lbl); };
-        kids.push(chk('Imán: alinear con otros nodos al arrastrar', 'magnet', 'nd-mag', 'Se pega a la X o la Y de otros nodos y muestra una guía. Mayús al arrastrar: solo horizontal o vertical.'), chk('Al arrastrar, pegar a números enteros', 'dragSnap', 'nd-snap'), chk('Ver los controles de todas las curvas', 'allCtl', 'nd-all'), chk('Mover juntos los dos manejadores de un nodo suave (Alt hace lo contrario)', 'linkHandles', 'nd-link', 'Apagado: cada manejador naranja se mueve por separado. Encendido: si los dos están alineados con el nodo, uno arrastra al otro.'));
+        const chk = (lbl, key, id, ti) => { const i = t('input', { type: 'checkbox', id, checked: O[key], onchange: () => { O[key] = i.checked; savePrefs(); if (key === 'allCtl' || key === 'nums') place(); } }); return t('label', { class: 'svg-check', htmlFor: id, title: ti || null }, i, ' ' + lbl); };
+        kids.push(chk('Imán: alinear con otros nodos al arrastrar', 'magnet', 'nd-mag', 'Se pega a la X o la Y de otros nodos y muestra una guía. Mayús al arrastrar: solo horizontal o vertical.'), chk('Al arrastrar, pegar a números enteros', 'dragSnap', 'nd-snap'), chk('Ver los controles de todas las curvas', 'allCtl', 'nd-all'), chk('Mostrar el número de cada nodo', 'nums', 'nd-nums', 'Así sabes de qué nodo habla el panel («nodo 3», «nodo 15»…)'), chk('Mover juntos los dos manejadores de un nodo suave (Alt hace lo contrario)', 'linkHandles', 'nd-link', 'Apagado: cada manejador naranja se mueve por separado. Encendido: si los dos están alineados con el nodo, uno arrastra al otro.'));
         /* líneas de alineación: apagadas por defecto; eliges si quieres horizontales (misma Y), verticales (misma X) o ambas, y cuántas */
         const alSel = t('select', { 'aria-label': 'Líneas de alineación', onchange: () => { O.alMode = alSel.value; savePrefs(); place(); inspector(); } }, [['none', 'No mostrar'], ['h', 'Solo horizontales (misma Y)'], ['v', 'Solo verticales (misma X)'], ['both', 'Horizontales y verticales']].map(([v, l]) => new Option(l, v))); alSel.value = O.alMode;
         kids.push(t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Líneas de alineación' }), alSel));
