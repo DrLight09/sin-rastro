@@ -11276,7 +11276,7 @@ Visor.actions.register({
         if (movable) btns.push(btn('Poner horizontal', 'Mueve el nodo ' + me + ' para que esta línea quede perfectamente horizontal', () => alignTo('h', far), lk.kind === 'h'), btn('Poner vertical', 'Mueve el nodo ' + me + ' para que esta línea quede perfectamente vertical', () => alignTo('v', far), lk.kind === 'v'));
         btns.push(btn('Curvar', 'Convertir en curva: aparecen manejadores naranjas para doblarla', () => curveIt(k)));
       } else if (s.c === 'C' || s.c === 'Q') { state = 'Curva (se dobla con los manejadores naranjas)'; btns.push(btn('Hacer recta', 'Convertir en una línea recta entre los dos nodos', () => straightIt(k))); }
-      else if (s.c === 'A') { state = 'Arco (aún sin manejadores)'; btns.push(btn('Curvar', 'Convertir el arco en curvas editables, con manejadores', () => curveIt(k))); }
+      else if (s.c === 'A') { state = 'Arco (parte de un círculo, aún sin manejadores)'; btns.push(btn('Hacer recta', 'Convertir el arco en una línea recta entre los dos nodos', () => straightIt(k)), btn('Curvar', 'Convertir el arco en curvas editables, con manejadores', () => curveIt(k))); }
       const row = t('div', { class: 'svg-segrow', tabindex: 0 }, t('div', { class: 'svg-segname' }, t('strong', { text: title }), t('div', { class: 'svg-segstate', text: state })), t('div', { class: 'btns' }, btns));
       const hov = on => { hoverSeg = on ? k : -1; place(); };
       row.addEventListener('mouseenter', () => hov(true)); row.addEventListener('mouseleave', () => hov(false)); row.addEventListener('focusin', () => hov(true)); row.addEventListener('focusout', () => hov(false));
