@@ -1128,6 +1128,16 @@ dialog::backdrop{background:rgba(10,16,13,.5);backdrop-filter:blur(3px)}
 .mm-card{display:grid;gap:4px;padding:6px;background:none;color:inherit;border:1px solid #8886;border-radius:8px;cursor:pointer;overflow-wrap:anywhere}
 .mm-card img{width:100%;height:100px;object-fit:contain}
 .mm-stage video,.mm-stage img{max-width:100%;max-height:55vh;display:block;margin:auto}
+.mm-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mm-top h2{margin:0}
+.mm-seg{display:inline-flex}
+.mm-seg .btn{border-radius:0}.mm-seg .btn:first-child{border-radius:8px 0 0 8px}.mm-seg .btn:last-child{border-radius:0 8px 8px 0}
+.mm-seg .btn[aria-pressed=true]{background:CanvasText;color:Canvas}
+.mm-filters{border:1px solid #8886;border-radius:8px;padding:8px;margin:8px 0}
+.mm-filters summary{cursor:pointer;font-weight:600}
+.mm-fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:8px;margin:8px 0}
+.mm-f{display:grid;gap:2px;font-size:.8rem}
+.mm-f input,.mm-f select{width:100%;box-sizing:border-box;min-width:0}
 </style>
 </head>
 <body>
@@ -8816,6 +8826,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
 'use strict';
 const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const btn = (text, onclick) => h('button', { type: 'button', className: 'btn', textContent: text, onclick });
+const setBusy = b => { busy = b; ui(); };
 let items = [], shown = [], stop = false, busy = false, at = 0;
 const wait = (el, ev) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error('tiempo agotado')), 10000); el.addEventListener(ev, () => { clearTimeout(t); ok(); }, { once: true }); el.addEventListener('error', () => { clearTimeout(t); no(new Error('no se puede leer')); }, { once: true }); });
 const cv = h('canvas', { width: 9, height: 8 }), cx = cv.getContext('2d', { willReadFrequently: true });
@@ -8875,20 +8886,29 @@ function draw() {
   const list = items.filter(i => (!kind.value || (kind.value === 'v') === i.video) && (!min.value || i.duration >= +min.value) && (!max.value || i.duration <= +max.value) && (!mb.value || i.file.size >= mb.value * 1e6) && (!height.value || i.h >= +height.value) && (i.file.name + ' ' + i.file.type).toLowerCase().includes(q));
   list.sort((a, b) => sort.value === 'name' ? a.file.name.localeCompare(b.file.name) : sort.value === 'size' ? b.file.size - a.file.size : b[sort.value] - a[sort.value]);
   grid.replaceChildren(...list.map(i => card(i, list)));
+  empty.hidden = !!items.length || busy; empty.textContent = scope === 'sel' ? 'No hay imágenes ni videos seleccionados. Marca archivos en la lista o cambia a «Todos».' : 'No hay imágenes ni videos en «Mis archivos».';
   if (!busy) status.textContent = list.length + ' de ' + items.length + ' archivos';
 }
-async function load(files) {
-  if (busy) return; busy = true; stop = false; let bad = 0, n = 0;
-  for (const f of files) {
+const media = f => /^(image|video)\//.test(f.type) || /\.(mkv|mov|m4v|avif|heic)$/i.test(f.name);
+let scope = 'all', again = false;
+const want = () => { const W = Visor.workspace, all = W.entries.filter(e => media(e.file)); return scope === 'sel' ? all.filter(e => W.isSelected(e.id)) : all; };
+async function sync() {
+  if (busy) { again = true; return; }
+  setBusy(true); stop = false; let bad = 0, n = 0;
+  const w = want(); items = items.filter(i => w.some(e => e.id === i.id));
+  const todo = w.filter(e => !items.some(i => i.id === e.id));
+  for (const e of todo) {
     if (stop) break;
-    status.textContent = 'Analizando ' + (++n) + ' de ' + files.length + '…';
-    if (items.some(i => i.file.name === f.name && i.file.size === f.size && i.file.lastModified === f.lastModified && i.file.webkitRelativePath === f.webkitRelativePath)) continue;
-    try { items.push(await probe(f)); } catch (_) { bad++; }
+    status.textContent = 'Analizando ' + (++n) + ' de ' + todo.length + '…';
+    try { items.push(Object.assign(await probe(e.file), { id: e.id })); } catch (_) { bad++; }
+    if (n % 4 === 0) { busy = false; draw(); busy = true; }
   }
-  busy = false; draw(); if (bad) status.textContent += ' · ' + bad + ' no compatibles con este navegador';
+  setBusy(false); draw();
+  if (bad) status.textContent += ' · ' + bad + ' no compatibles con este navegador';
+  if (again) { again = false; sync(); }
 }
 async function duplicates() {
-  if (busy) return; busy = true; stop = false; const groups = [], used = new Set();
+  if (busy) return; setBusy(true); stop = false; const groups = [], used = new Set();
   try {
     for (const exact of [true, false]) for (let i = 0; i < items.length && !stop; i++) {
       const a = items[i]; if (used.has(a)) continue;
@@ -8901,17 +8921,27 @@ async function duplicates() {
     grid.replaceChildren(...groups.flatMap(({ exact, g }) => [h('h3', { textContent: (exact ? 'Duplicados exactos (mismos bytes)' : 'Posibles coincidencias (revísalas)') + ': ' + g.length }), ...g.map(i => card(i, g))]));
     status.textContent = stop ? 'Comparación detenida: resultados parciales.' : groups.length + ' grupos encontrados. Cambia un filtro para volver a la lista.';
   } catch (e) { status.textContent = 'No se pudo comparar: ' + e.message; }
-  busy = false;
+  setBusy(false);
 }
-const picker = (label, folder) => { const i = h('input', { type: 'file', multiple: true, hidden: true, webkitdirectory: folder, accept: folder ? '' : 'image/*,video/*', onchange: () => { load([...i.files].filter(f => /^(image|video)\//.test(f.type) || /\.(mkv|mov|m4v|avif|heic)$/i.test(f.name))); } }); return h('span', {}, btn(label, () => i.click()), i); };
-dlg.append(h('h2', { textContent: 'Visor multimedia' }), h('div', { className: 'btns' }, picker('Elegir archivos'), picker('Elegir carpeta', true), btn('Usar Mis archivos', () => load(Visor.workspace.entries.map(e => e.file || e).filter(f => f instanceof Blob && /^(image|video)\//.test(f.type)))), btn('Usar seleccionados', () => load(Visor.workspace.entries.filter(e => Visor.workspace.isSelected(e.id)).map(e => e.file).filter(f => /^(image|video)\//.test(f.type) || /\.(mkv|mov|m4v|avif|heic)$/i.test(f.name)))), btn('Buscar duplicados', duplicates), btn('Detener', () => { stop = true; }), btn('Cerrar', () => dlg.close())), h('div', { className: 'btns' }, kind, sort, min, max, mb, height, text), status, stage, grid);
+const f = (label, ...c) => h('label', { className: 'mm-f' }, h('span', { textContent: label }), ...c);
+const seg = (a, b, key) => h('div', { className: 'mm-seg', role: 'group' }, ...[a, b].map(([v, t]) => { const x = btn(t, () => { scope = v; ui(); sync(); }); x.dataset.v = v; return x; }));
+const scopeSeg = seg(['sel', 'Seleccionados'], ['all', 'Todos'], 'scope');
+const stopBtn = btn('Detener', () => { stop = true; }), dupBtn = btn('Buscar duplicados', duplicates), clearF = btn('Limpiar filtros', () => { for (const c of [kind, sort, min, max, mb, height, text]) c.value = c.defaultValue ?? c.options?.[0]?.value ?? ''; kind.value = ''; sort.value = 'name'; draw(); });
+const filters = h('details', { className: 'mm-filters', open: true }, h('summary', { textContent: 'Filtros y orden' }), h('div', { className: 'mm-fgrid' }, f('Tipo', kind), f('Ordenar', sort), f('Duración mín. (s)', min), f('Duración máx. (s)', max), f('Tamaño mín. (MB)', mb), f('Alto mín. (px)', height), f('Buscar', text)), clearF);
+const empty = h('p', { className: 'help', hidden: true });
+function ui() {
+  stopBtn.hidden = !busy; dupBtn.disabled = busy || items.length < 2;
+  for (const b of scopeSeg.children) b.setAttribute('aria-pressed', String(b.dataset.v === scope));
+}
+dlg.append(h('div', { className: 'mm-top' }, h('h2', { textContent: 'Visor multimedia' }), btn('✕', () => dlg.close())), h('p', { className: 'help', textContent: 'Muestra las imágenes y videos de «Mis archivos». Añádelos con «Añadir archivos» como siempre.' }), h('div', { className: 'btns mm-bar' }, scopeSeg, dupBtn, stopBtn), filters, status, empty, stage, grid);
 for (const c of [kind, sort, min, max, mb, height, text]) c.addEventListener('input', () => { if (!busy) draw(); });
 dlg.addEventListener('close', () => { stop = true; clearStage(); });
 dlg.addEventListener('keydown', e => { if (stage.firstChild && !e.target.matches('input,select,video') && /^Arrow(Left|Right)$/.test(e.key)) open(shown, at + (e.key === 'ArrowLeft' ? -1 : 1)); });
+Visor.on('change', () => { if (dlg.open) sync(); });
 document.body.append(dlg);
 const ref = document.querySelector('#pj-open') || document.querySelector('header button');
-const entry = h('button', { type: 'button', className: ref ? ref.className : 'btn', textContent: '▶ Visor', onclick: () => dlg.showModal() }); entry.setAttribute('aria-label', 'Visor multimedia');
-(ref ? ref.parentNode : document.body).append(entry);
+const entry = h('button', { type: 'button', className: ref ? ref.className : 'btn', textContent: '▶ Visor', title: 'Ver imágenes y videos de Mis archivos', onclick: () => { scope = Visor.workspace.entries.some(e => media(e.file) && Visor.workspace.isSelected(e.id)) ? 'sel' : 'all'; ui(); dlg.showModal(); sync(); } }); entry.setAttribute('aria-label', 'Visor multimedia');
+(ref ? ref.parentNode : document.body).append(entry); ui();
 })();
 </script>
 <script>/* Elegir un archivo de «Mis archivos» (Visor.pickFile) y decidir qué hacer con el proyecto al vaciar (Visor.projects.guardClear) */
