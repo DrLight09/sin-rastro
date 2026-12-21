@@ -1110,6 +1110,24 @@ dialog::backdrop{background:rgba(10,16,13,.5);backdrop-filter:blur(3px)}
   dialog.pwdlg,dialog.ui-dlg{padding:18px;border-radius:18px}
 }
 .svg-vtools .btn{min-width:34px}
+/* Controles siempre dentro de su contenedor */
+.sh-head{flex-wrap:wrap}
+.sh-head .btns{flex-wrap:wrap;max-width:100%;min-width:0}
+[role=tablist]{display:flex;flex-wrap:wrap;gap:4px;max-width:100%}
+[role=tablist]>*{flex:1 0 auto}
+@media(max-width:600px){header .hd-btn#pj-open span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+.btns.md-tog{display:flex;flex-wrap:wrap;gap:4px;width:100%}
+.btns.md-tog .btn{flex:1 0 auto;min-width:0}
+.toasts{position:fixed;z-index:1000;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;gap:6px;max-width:min(26rem,calc(100% - 16px))}
+.toast{display:flex;gap:6px;padding:8px;border-radius:8px;border-left:6px solid #c62828;background:Canvas;color:CanvasText;box-shadow:0 4px 16px #0006}
+.toast.warn{border-color:#d68100}.toast.ok{border-color:#2e7d32}
+.toast button{background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.mm-dlg{width:min(60rem,96vw);max-width:96vw;max-height:92vh;overflow:auto}
+.mm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.mm-grid h3{grid-column:1/-1}
+.mm-card{display:grid;gap:4px;padding:6px;background:none;color:inherit;border:1px solid #8886;border-radius:8px;cursor:pointer;overflow-wrap:anywhere}
+.mm-card img{width:100%;height:100px;object-fit:contain}
+.mm-stage video,.mm-stage img{max-width:100%;max-height:55vh;display:block;margin:auto}
 </style>
 </head>
 <body>
@@ -7691,7 +7709,8 @@ q('#qslots').append(makeSlot('A'), makeSlot('B'));
 const q = s => document.querySelector(s);
 const body = document.body, h1 = q('header h1'), lede = q('header .lede'), tab = q('#m-batch');
 const items = [];   // { file, state: 'wait'|'busy'|'ok'|'skip'|'err', msg, out, name }
-let running = false, lastZip = null;
+let running = false, lastZip = null, paused = false, stop = false, saved = true;
+const unsaved = () => !saved && items.some(i => i.out);
 
 function leave() { body.classList.remove('mode-batch'); tab.setAttribute('aria-pressed', 'false'); }
 ['#m-meta', '#m-tools', '#m-qual'].forEach(s => q(s).addEventListener('click', leave));
@@ -7717,14 +7736,36 @@ drop.addEventListener('dragover', () => drop.classList.add('over'));
 drop.addEventListener('dragleave', () => drop.classList.remove('over'));
 drop.addEventListener('drop', e => { drop.classList.remove('over'); add([...e.dataTransfer.files]); });
 
-window.__batch = { add: fs => add(fs), set: fs => { if (running) return; items.length = 0; bmsg.replaceChildren(); add(fs); } };
+window.__batch = { add: fs => add(fs), set: fs => {
+  if (running) return;
+  const k = f => f.name + '|' + f.size + '|' + f.lastModified, keep = new Set(fs.map(k));
+  // Cambiar la selección no descarta resultados sin descargar; vaciar (lista vacía) ya pasó por guard()
+  for (let i = items.length - 1; i >= 0; i--) if (!fs.length || (!keep.has(k(items[i].file)) && !(items[i].out && !saved))) items.splice(i, 1);
+  if (!fs.length) saved = true;
+  bmsg.replaceChildren(); add(fs);
+}, guard: () => {
+  if (running) return false;
+  if (unsaved() && !confirm('Hay archivos limpios que aún no has descargado. Si continúas se perderán. ¿Descartarlos?')) return false;
+  saved = true; return true;
+} };
+addEventListener('beforeunload', e => { if (running || unsaved()) { e.preventDefault(); e.returnValue = ''; } });
 function add(fs) {
   if (running) return;
   window.Visor && Visor.workspace.add(fs, { quiet: true });
   for (const f of fs) if (!items.some(i => i.file.name === f.name && i.file.size === f.size && i.file.lastModified === f.lastModified)) items.push({ file: f, state: 'wait', msg: '' });
   lastZip = null; draw();
 }
-clearBtn.addEventListener('click', () => { if (running) return; items.length = 0; bmsg.replaceChildren(); draw(); });
+const mk = (text, fn) => h('button', { type: 'button', class: 'btn', hidden: true, onclick: fn }, text);
+const pauseBtn = mk('Pausar', () => { paused = !paused; draw(); });
+const stopBtn = mk('Detener', () => { stop = true; paused = false; draw(); });
+const dlBtn = mk('Descargar resultados', () => send());
+const why = h('p', { class: 'help', id: 'bwhy', hidden: true }, '«Vaciar» estará disponible cuando termine la limpieza o la detengas.');
+go.after(pauseBtn, stopBtn, dlBtn); go.parentNode.after(why);
+async function send() {
+  try { if ((await deliver()) === false) return false; saved = true; return true; }
+  catch (e) { console.error(e); bmsg.append(h('p', { class: 'alert err' }, 'No pude preparar la descarga: ' + e.message + '. Los resultados siguen aquí.')); return false; }
+}
+clearBtn.addEventListener('click', () => { if (!window.__batch.guard()) return; items.length = 0; bmsg.replaceChildren(); draw(); });
 
 const LABEL = { wait: 'En espera', busy: 'Limpiando…', ok: 'Limpio', skip: 'Sin cambios', err: 'No se pudo' };
 function draw() {
@@ -7736,6 +7777,12 @@ function draw() {
   go.disabled = running || !(todo || items.some(i => i.out));
   go.textContent = todo ? `Limpiar ${todo} ${todo === 1 ? 'archivo' : 'archivos'}` : 'Descargar de nuevo';
   clearBtn.hidden = !items.length; go.hidden = !items.length;
+  pauseBtn.hidden = stopBtn.hidden = !running; stopBtn.disabled = stop;
+  pauseBtn.textContent = paused ? 'Reanudar' : 'Pausar';
+  stopBtn.textContent = stop ? 'Deteniendo tras este archivo…' : 'Detener';
+  dlBtn.hidden = running || !todo || !items.some(i => i.out);
+  why.hidden = !running;
+  for (const b of [clearBtn, q('#sh-clear')]) { b.disabled = running; b.title = running ? 'Detén la limpieza o espera a que termine' : ''; }
 }
 
 async function clean(it) {
@@ -7774,15 +7821,19 @@ async function deliver() {
 
 go.addEventListener('click', async () => {
   if (running) return;
-  running = true; bmsg.replaceChildren(); draw();
+  running = true; stop = paused = false; bmsg.replaceChildren(); draw();
   for (const it of items.filter(i => i.state === 'wait')) {
+    while (paused && !stop) await new Promise(r => setTimeout(r, 200));
+    if (stop) break;
     it.state = 'busy'; it.msg = ''; draw(); await new Promise(r => setTimeout(r));
     try { await clean(it); }
     catch (e) { it.state = 'err'; it.msg = e && e.needPassword ? 'tiene contraseña: ábrelo en la pestaña Metadatos' : (e && e.message) || 'error al leerlo'; console.error(e); }
+    if (it.out) saved = false;
   }
   running = false; draw();
+  if (stop) { bmsg.append(h('p', { class: 'alert warn' }, 'Limpieza detenida. Lo ya limpiado se conserva: descárgalo o continúa con los pendientes.')); return; }
   const ok = items.filter(i => i.state === 'ok').length, bad = items.filter(i => i.state === 'err').length, skip = items.filter(i => i.state === 'skip').length;
-  try { await deliver(); } catch (e) { console.error(e); bmsg.append(h('p', { class: 'alert err' }, 'No pude preparar la descarga: ' + e.message)); return; }
+  if (ok && !(await send())) return;
   bmsg.append(h('p', { class: 'alert ' + (ok ? 'ok' : 'err') }, ok ? `Listo: ${ok} ${ok === 1 ? 'archivo limpio' : 'archivos limpios'} descargados${skip ? `, ${skip} sin nada que quitar` : ''}${bad ? `, ${bad} con error` : ''}. Los originales no se tocaron.` : 'No se pudo limpiar ningún archivo.'));
 });
 draw();
@@ -8089,7 +8140,8 @@ window.Visor = (() => {
   $('#sh-add').addEventListener('click', () => $('#file').click());
   $('#sh-all').addEventListener('click', () => { const es = V.workspace.entries; if (V.workspace.selected().length === es.length) V.workspace.select([]); else V.workspace.selectAll(); });
   $('#sh-clear').addEventListener('click', async () => {
-    if (!(await canLeave())) return;
+    if (!window.__batch.guard() || !(await canLeave())) return;
+    if (!(await window.Visor.projects.guardClear())) return;
     open = null;   // ya se preguntó: no volver a preguntar al cerrar
     V.workspace.clear(); resetEngines(); close(true);
   });
@@ -8584,7 +8636,7 @@ window.Visor = (() => {
       dlg.querySelector('.pj-list').before(box);
     });
   }
-  V.projects = { save: saveProject, list: dbAll, open: openProject, openDialog };
+  V.projects = { save: saveProject, list: dbAll, open: openProject, openDialog, remove: dbDel, activeId: () => active.id, clearActive: () => { active.id = ''; } };
 })();
 </script>
 <script>/* Otras formas de entrada y atajos: pegar (Ctrl+V), abrir desde el sistema (app instalada) y la lista de atajos (tecla «?»).
@@ -8689,6 +8741,29 @@ window.Visor = (() => {
   V.keysDialog = keysDialog;
 })();
 </script>
+<script>/* Todos los diálogos: clic fuera o Escape cierran; si hay texto escrito, preguntan antes */
+(function () {
+'use strict';
+const dirty = new WeakSet();
+const mayClose = d => !dirty.has(d) || confirm('Hay datos escritos sin guardar. ¿Cerrar y descartarlos?');
+document.addEventListener('input', e => {
+  const d = e.target.closest && e.target.closest('dialog');
+  if (d && e.target.matches('textarea, input:not([type]), input[type=text], input[type=password]')) dirty.add(d);
+}, true);
+document.addEventListener('close', e => dirty.delete(e.target), true);
+const outside = (e, d) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+let from = null;
+document.addEventListener('pointerdown', e => { const d = e.target; from = d instanceof HTMLDialogElement && d.open && outside(e, d) ? d : null; }, true);
+document.addEventListener('click', e => {
+  const d = from; from = null;
+  // Debe empezar y terminar fuera: arrastrar una selección desde dentro no cierra
+  if (!d || e.target !== d || !outside(e, d)) return;
+  const ev = new Event('cancel', { cancelable: true });
+  if (d.dispatchEvent(ev)) d.close();
+}, true);
+document.addEventListener('cancel', e => { if (e.target instanceof HTMLDialogElement && !mayClose(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+})();
+</script>
 <script>/* PWA: registro del service worker (solo en https/http, no en file://), botón «Instalar app» y aviso de actualización. */
 (() => {
   'use strict';
@@ -8706,6 +8781,235 @@ window.Visor = (() => {
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; if (btn) btn.hidden = false; });
   if (btn) btn.addEventListener('click', async () => { if (!ev) return; ev.prompt(); try { await ev.userChoice; } catch (e) { /* cerrado */ } ev = null; btn.hidden = true; });
   addEventListener('appinstalled', () => { if (btn) btn.hidden = true; toast('Instalada. Ya puedes abrirla como cualquier app.'); });
+})();
+</script>
+<script>/* Avisos flotantes: repiten un mensaje solo cuando queda fuera de la vista */
+(function () {
+'use strict';
+const SEL = '.alert.err,.alert.warn,.alert.ok,.svg-codeerr', live = new Map(), waiting = new Map();
+const box = document.createElement('div'); box.className = 'toasts'; box.setAttribute('aria-live', 'polite');
+const drop = src => { const x = live.get(src); if (x) { x.el.remove(); live.delete(src); } };
+function show(src) {
+  const text = src.firstChild ? src.textContent.trim() : '';
+  const r = src.getBoundingClientRect();
+  if (!src.isConnected || !text || !r.height || src.closest('dialog') || (r.bottom > 0 && r.top < innerHeight)) return drop(src);
+  if ([...live].some(([s, x]) => x.text === text && s !== src)) return;
+  if (live.get(src)?.text === text) return;
+  drop(src);
+  const kind = src.matches('.warn') ? 'warn' : src.matches('.ok') ? 'ok' : 'err';
+  const el = document.createElement('div'); el.className = 'toast ' + kind;
+  const go = document.createElement('button'), x = document.createElement('button');
+  go.type = x.type = 'button'; go.textContent = { err: 'Error: ', warn: 'Aviso: ', ok: 'Hecho: ' }[kind] + text.slice(0, 160); x.textContent = '✕'; x.setAttribute('aria-label', 'Cerrar aviso');
+  go.onclick = () => { src.scrollIntoView({ block: 'center' }); src.querySelector('button')?.click(); drop(src); };
+  x.onclick = () => drop(src);
+  el.append(go, x); box.append(el); live.set(src, { el, text });
+  if (live.size > 3) drop(live.keys().next().value);
+  if (kind !== 'err') setTimeout(() => { if (live.get(src)?.el === el) drop(src); }, 6000);
+}
+const queue = n => { const e = n && (n.nodeType === 1 ? n : n.parentElement); if (!e || box.contains(e)) return; const found = e.closest(SEL) ? [e.closest(SEL)] : e.querySelectorAll(SEL); for (const s of found) { clearTimeout(waiting.get(s)); waiting.set(s, setTimeout(() => { waiting.delete(s); show(s); }, 500)); } };
+document.body.append(box);
+new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(SEL)); m.addedNodes.forEach(queue); } for (const s of live.keys()) if (!s.isConnected || !s.firstChild) drop(s); }).observe(document.body, { childList: true, subtree: true });
+})();
+</script>
+<script>/* Visor de imágenes y videos, filtros y detección de duplicados (todo en el dispositivo) */
+(function () {
+'use strict';
+const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const btn = (text, onclick) => h('button', { type: 'button', className: 'btn', textContent: text, onclick });
+let items = [], shown = [], stop = false, busy = false, at = 0;
+const wait = (el, ev) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error('tiempo agotado')), 10000); el.addEventListener(ev, () => { clearTimeout(t); ok(); }, { once: true }); el.addEventListener('error', () => { clearTimeout(t); no(new Error('no se puede leer')); }, { once: true }); });
+const cv = h('canvas', { width: 9, height: 8 }), cx = cv.getContext('2d', { willReadFrequently: true });
+function dhash(src) {
+  cx.drawImage(src, 0, 0, 9, 8); const d = cx.getImageData(0, 0, 9, 8).data, g = [], bits = [];
+  for (let i = 0; i < d.length; i += 4) g.push(d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11);
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) bits.push(g[y * 9 + x] > g[y * 9 + x + 1]);
+  return Math.max(...g) - Math.min(...g) < 12 ? null : bits;
+}
+function thumb(src, w, ht) { const k = 160 / Math.max(w, ht), c = h('canvas', { width: w * k || 1, height: ht * k || 1 }); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .7); }
+async function probe(file) {
+  const url = URL.createObjectURL(file), video = file.type.startsWith('video/') || /\.(mp4|m4v|webm|mov|mkv|ogv)$/i.test(file.name);
+  const it = { file, video, duration: 0, hashes: [] };
+  try {
+    const el = video ? h('video', { muted: true, preload: 'auto' }) : new Image();
+    const ready = wait(el, video ? 'loadeddata' : 'load'); el.src = url; await ready;
+    it.w = video ? el.videoWidth : el.naturalWidth; it.h = video ? el.videoHeight : el.naturalHeight;
+    if (!it.w) throw new Error('sin imagen');
+    if (video) {
+      it.duration = Number.isFinite(el.duration) ? el.duration : 0;
+      for (const p of [.1, .3, .5, .7, .9]) { const seek = wait(el, 'seeked'); el.currentTime = it.duration * p; await seek; it.hashes.push(dhash(el)); if (p === .1) it.thumb = thumb(el, it.w, it.h); }
+      el.removeAttribute('src'); el.load();
+    } else { it.hashes.push(dhash(el)); it.thumb = thumb(el, it.w, it.h); }
+    return it;
+  } finally { URL.revokeObjectURL(url); }
+}
+async function same(a, b) {
+  if (a.size !== b.size) return false;
+  for (let i = 0; i < a.size && !stop; i += 4e6) {
+    const [x, y] = await Promise.all([a, b].map(async f => new Uint8Array(await f.slice(i, i + 4e6).arrayBuffer())));
+    if (x.some((v, k) => v !== y[k])) return false;
+  }
+  return !stop;
+}
+function similar(a, b) {
+  if (a.video !== b.video || Math.abs(a.duration - b.duration) > Math.max(2, a.duration * .05) || Math.abs(a.w / a.h - b.w / b.h) > .05) return false;
+  let n = 0, sum = 0;
+  a.hashes.forEach((x, i) => { const y = b.hashes[i]; if (x && y) { n++; sum += x.filter((v, k) => v !== y[k]).length; } });
+  return n >= (a.video ? 3 : 1) && sum / n <= 8;
+}
+const dlg = h('dialog', { className: 'pwdlg mm-dlg' }); dlg.setAttribute('aria-label', 'Visor multimedia');
+const status = h('p', { className: 'help' }), grid = h('div', { className: 'mm-grid' }), stage = h('div', { className: 'mm-stage' });
+const opt = (label, list) => { const s = h('select', {}, ...list.map(([v, t]) => new Option(t, v))); s.setAttribute('aria-label', label); return s; };
+const kind = opt('Tipo', [['', 'Todo'], ['v', 'Videos'], ['i', 'Imágenes']]), sort = opt('Orden', [['name', 'Por nombre'], ['duration', 'Por duración'], ['size', 'Por tamaño'], ['h', 'Por resolución']]);
+const num = ph => { const i = h('input', { type: 'number', min: 0, placeholder: ph }); i.setAttribute('aria-label', ph); return i; };
+const min = num('Segundos mín.'), max = num('Segundos máx.'), mb = num('MB mín.'), height = num('Alto mín. (px)'), text = h('input', { type: 'search', placeholder: 'Nombre o formato' });
+const info = it => it.w + '×' + it.h + ' · ' + (it.file.size / 1e6).toFixed(1) + ' MB' + (it.video ? ' · ' + it.duration.toFixed(1) + ' s' : '');
+const card = (it, list) => h('button', { type: 'button', className: 'mm-card', onclick: () => open(list, list.indexOf(it)) }, h('img', { src: it.thumb, alt: '' }), h('span', { textContent: (it.file.webkitRelativePath || it.file.name) }), h('small', { textContent: info(it) }));
+function clearStage() { const v = stage.querySelector('video,img'); if (v) { v.pause?.(); URL.revokeObjectURL(v.src); } stage.replaceChildren(); }
+function open(list, i) {
+  clearStage(); shown = list; at = (i + list.length) % list.length; const it = list[at];
+  stage.append(h(it.video ? 'video' : 'img', { src: URL.createObjectURL(it.file), controls: true, alt: it.file.name }), h('div', { className: 'btns' }, btn('◀', () => open(list, at - 1)), h('span', { textContent: (at + 1) + '/' + list.length + ' · ' + it.file.name + ' · ' + info(it) }), btn('▶', () => open(list, at + 1)), btn('Cerrar vista', clearStage)));
+  stage.scrollIntoView({ block: 'nearest' });
+}
+function draw() {
+  const q = text.value.toLowerCase();
+  const list = items.filter(i => (!kind.value || (kind.value === 'v') === i.video) && (!min.value || i.duration >= +min.value) && (!max.value || i.duration <= +max.value) && (!mb.value || i.file.size >= mb.value * 1e6) && (!height.value || i.h >= +height.value) && (i.file.name + ' ' + i.file.type).toLowerCase().includes(q));
+  list.sort((a, b) => sort.value === 'name' ? a.file.name.localeCompare(b.file.name) : sort.value === 'size' ? b.file.size - a.file.size : b[sort.value] - a[sort.value]);
+  grid.replaceChildren(...list.map(i => card(i, list)));
+  if (!busy) status.textContent = list.length + ' de ' + items.length + ' archivos';
+}
+async function load(files) {
+  if (busy) return; busy = true; stop = false; let bad = 0, n = 0;
+  for (const f of files) {
+    if (stop) break;
+    status.textContent = 'Analizando ' + (++n) + ' de ' + files.length + '…';
+    if (items.some(i => i.file.name === f.name && i.file.size === f.size && i.file.lastModified === f.lastModified && i.file.webkitRelativePath === f.webkitRelativePath)) continue;
+    try { items.push(await probe(f)); } catch (_) { bad++; }
+  }
+  busy = false; draw(); if (bad) status.textContent += ' · ' + bad + ' no compatibles con este navegador';
+}
+async function duplicates() {
+  if (busy) return; busy = true; stop = false; const groups = [], used = new Set();
+  try {
+    for (const exact of [true, false]) for (let i = 0; i < items.length && !stop; i++) {
+      const a = items[i]; if (used.has(a)) continue;
+      status.textContent = (exact ? 'Comparando bytes ' : 'Comparando fotogramas ') + (i + 1) + ' de ' + items.length;
+      const g = [a];
+      for (const b of items.slice(i + 1)) if (!used.has(b) && (exact ? await same(a.file, b.file) : similar(a, b))) g.push(b);
+      if (g.length > 1) { g.forEach(x => used.add(x)); groups.push({ exact, g }); }
+      await new Promise(r => setTimeout(r));
+    }
+    grid.replaceChildren(...groups.flatMap(({ exact, g }) => [h('h3', { textContent: (exact ? 'Duplicados exactos (mismos bytes)' : 'Posibles coincidencias (revísalas)') + ': ' + g.length }), ...g.map(i => card(i, g))]));
+    status.textContent = stop ? 'Comparación detenida: resultados parciales.' : groups.length + ' grupos encontrados. Cambia un filtro para volver a la lista.';
+  } catch (e) { status.textContent = 'No se pudo comparar: ' + e.message; }
+  busy = false;
+}
+const picker = (label, folder) => { const i = h('input', { type: 'file', multiple: true, hidden: true, webkitdirectory: folder, accept: folder ? '' : 'image/*,video/*', onchange: () => { load([...i.files].filter(f => /^(image|video)\//.test(f.type) || /\.(mkv|mov|m4v|avif|heic)$/i.test(f.name))); } }); return h('span', {}, btn(label, () => i.click()), i); };
+dlg.append(h('h2', { textContent: 'Visor multimedia' }), h('div', { className: 'btns' }, picker('Elegir archivos'), picker('Elegir carpeta', true), btn('Usar Mis archivos', () => load(Visor.workspace.entries.map(e => e.file || e).filter(f => f instanceof Blob && /^(image|video)\//.test(f.type)))), btn('Usar seleccionados', () => load(Visor.workspace.entries.filter(e => Visor.workspace.isSelected(e.id)).map(e => e.file).filter(f => /^(image|video)\//.test(f.type) || /\.(mkv|mov|m4v|avif|heic)$/i.test(f.name)))), btn('Buscar duplicados', duplicates), btn('Detener', () => { stop = true; }), btn('Cerrar', () => dlg.close())), h('div', { className: 'btns' }, kind, sort, min, max, mb, height, text), status, stage, grid);
+for (const c of [kind, sort, min, max, mb, height, text]) c.addEventListener('input', () => { if (!busy) draw(); });
+dlg.addEventListener('close', () => { stop = true; clearStage(); });
+dlg.addEventListener('keydown', e => { if (stage.firstChild && !e.target.matches('input,select,video') && /^Arrow(Left|Right)$/.test(e.key)) open(shown, at + (e.key === 'ArrowLeft' ? -1 : 1)); });
+document.body.append(dlg);
+const ref = document.querySelector('#pj-open') || document.querySelector('header button');
+const entry = h('button', { type: 'button', className: ref ? ref.className : 'btn', textContent: '▶ Visor', onclick: () => dlg.showModal() }); entry.setAttribute('aria-label', 'Visor multimedia');
+(ref ? ref.parentNode : document.body).append(entry);
+})();
+</script>
+<script>/* Elegir un archivo de «Mis archivos» (Visor.pickFile) y decidir qué hacer con el proyecto al vaciar (Visor.projects.guardClear) */
+(function () {
+'use strict';
+const V = window.Visor;
+const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const btn = (text, onclick, cls = 'btn') => h('button', { type: 'button', className: cls, textContent: text, onclick });
+function ask(build) {
+  return new Promise(res => {
+    const d = h('dialog', { className: 'pwdlg' }), msg = h('p', { className: 'alert err', hidden: true });
+    let val = null; const end = v => { val = v; d.close(); };
+    d.append(...build(end, msg), msg);
+    d.addEventListener('close', () => { d.remove(); res(val); });
+    document.body.append(d); d.showModal();
+  });
+}
+V.pickFile = ({ title, match }) => ask(end => {
+  const list = V.workspace.entries.filter(e => match(e.file));
+  return [h('h2', { textContent: title }), list.length ? h('div', { className: 'btns' }, ...list.map(e => btn(e.name, () => end(e.file)))) : h('p', { textContent: 'No hay archivos compatibles en «Mis archivos».' }), btn('Cancelar', () => end(null))];
+});
+V.projects.guardClear = async () => {
+  if (!V.workspace.entries.length) return true;
+  const active = V.projects.activeId();
+  return await ask((end, msg) => {
+    const run = fn => async () => { try { await fn(); end(true); } catch (e) { msg.hidden = false; msg.textContent = 'No pude completar la acción: ' + e.message + '. Nada se ha vaciado.'; } };
+    return [h('h2', { textContent: 'Vaciar «Mis archivos»' }), h('p', { textContent: 'Los archivos y las ediciones se perderán, salvo que los guardes en un proyecto.' }),
+      h('div', { className: 'btns' },
+        btn(active ? 'Guardar proyecto y vaciar' : 'Guardar como proyecto y vaciar', run(async () => { const name = active ? null : prompt('Nombre del proyecto', 'Proyecto'); if (!active && name === null) throw new Error('guardado cancelado'); await V.projects.save(name || undefined, null, active || undefined); }), 'btn primary'),
+        active ? btn('Eliminar proyecto y vaciar', run(async () => { if (!confirm('¿Eliminar el proyecto guardado? No se puede deshacer.')) throw new Error('eliminación cancelada'); await V.projects.remove(active); V.projects.clearActive(); })) : '',
+        btn('Vaciar sin guardar', () => end(true)), btn('Cancelar', () => end(false)))];
+  }) === true;
+};
+})();
+</script>
+<script>/* Edición directa: vincula un archivo del disco y guarda sobre él, con aviso, copia para deshacer y detección de cambios externos */
+(function () {
+'use strict';
+const V = window.Visor, links = new Map(), orig = V.save;
+const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const btn = (text, onclick, cls = 'btn') => h('button', { type: 'button', className: cls, textContent: text, onclick });
+const ext = n => (n.match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
+const supported = typeof window.showOpenFilePicker === 'function';
+const entryOf = f => V.workspace.entries.find(e => e.file === f);
+function toast(text, undo) {
+  const box = document.querySelector('.toasts'); if (!box) return;
+  const el = h('div', { className: 'toast ok' }, h('button', { type: 'button', textContent: text }), ...(undo ? [btn('Deshacer', () => { el.remove(); undo(); })] : []));
+  box.append(el); setTimeout(() => el.remove(), 12000);
+}
+function ask(build) {
+  return new Promise(res => { const d = h('dialog', { className: 'pwdlg' }); let val = null; d.append(...build(v => { val = v; d.close(); })); d.addEventListener('close', () => { d.remove(); res(val); }); document.body.append(d); d.showModal(); });
+}
+async function write(handle, data) { const w = await handle.createWritable(); try { await w.write(data); await w.close(); } catch (e) { await w.abort().catch(() => {}); throw e; } }
+async function link(e) {
+  try {
+    const [handle] = await showOpenFilePicker({ multiple: false });
+    const f = await handle.getFile();
+    if (f.name !== e.name && !confirm('El archivo elegido se llama «' + f.name + '», no «' + e.name + '». ¿Vincularlo igualmente?')) return;
+    if ((f.size !== e.file.size || f.lastModified !== e.file.lastModified) && !confirm('Ese archivo no coincide con el que cargaste (tamaño o fecha distintos). ¿Vincularlo igualmente?')) return;
+    if ((await handle.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('permiso denegado');
+    links.set(e.id, { handle, lm: f.lastModified, on: true, prev: null, noask: false });
+  } catch (err) { if (err.name !== 'AbortError') alert('No pude vincular el archivo: ' + err.message); }
+}
+async function restore(L) {
+  if (!L.prev || !confirm('Se volverá a escribir la versión anterior de «' + L.handle.name + '». ¿Continuar?')) return;
+  try { await write(L.handle, L.prev); L.lm = (await L.handle.getFile()).lastModified; L.prev = null; toast('Versión anterior restaurada.'); } catch (e) { alert('No pude restaurar: ' + e.message); }
+}
+V.save = async function (blob, name, o = {}) {
+  const e = o.src && entryOf(o.src), L = e && links.get(e.id);
+  if (!L || !L.on || ext(name) !== ext(L.handle.name)) return orig.apply(this, arguments);
+  let choice = L.noask ? 'over' : await ask(end => { const c = h('input', { type: 'checkbox' }); return [h('h2', { textContent: 'Guardar sobre el original' }), h('p', { textContent: 'Se reemplazará «' + L.handle.name + '» en tu equipo. Mientras no cierres la página podrás deshacerlo.' }), h('label', {}, c, ' No volver a preguntar con este archivo'), h('div', { className: 'btns' }, btn('Sobrescribir', () => { L.noask = c.checked; end('over'); }, 'btn primary'), btn('Guardar una copia', () => end('copy')), btn('Cancelar', () => end(null)))]; });
+  if (!choice) throw new Error('Guardado cancelado.');
+  if (choice === 'copy') return orig.apply(this, arguments);
+  try {
+    const cur = await L.handle.getFile();
+    if (cur.lastModified !== L.lm && !confirm('«' + cur.name + '» cambió en el disco desde que lo vinculaste. Si sobrescribes, perderás esos cambios. ¿Sobrescribir?')) throw new Error('Guardado cancelado.');
+    const big = cur.size > 150e6;
+    if (big && !confirm('El archivo es muy grande: no podré guardar una copia para deshacer. ¿Sobrescribir igualmente?')) throw new Error('Guardado cancelado.');
+    const prev = big ? null : new Uint8Array(await cur.arrayBuffer());
+    await write(L.handle, blob);
+    L.prev = prev; L.lm = (await L.handle.getFile()).lastModified;
+    toast('Guardado sobre «' + L.handle.name + '».', prev && (() => restore(L)));
+    return 'plain';
+  } catch (err) { if (/cancelado/.test(err.message)) throw err; throw new Error('No pude escribir en el original (' + err.message + '). El archivo no se tocó o sigue intacto; guarda una copia.'); }
+};
+const dlg = h('dialog', { className: 'pwdlg' }); dlg.setAttribute('aria-label', 'Edición directa');
+function render() {
+  const rows = V.workspace.entries.map(e => {
+    const L = links.get(e.id);
+    return h('li', {}, h('strong', { textContent: e.name + ' ' }), L ? h('span', {}, h('label', {}, Object.assign(h('input', { type: 'checkbox', checked: L.on }), { onchange: ev => { L.on = ev.target.checked; } }), ' Guardar sobre el original '), btn('Deshacer última sobrescritura', async () => { await restore(L); render(); }), btn('Desvincular', () => { links.delete(e.id); render(); })) : btn('Vincular archivo del disco', async () => { await link(e); render(); }));
+  });
+  dlg.replaceChildren(h('h2', { textContent: 'Edición directa' }), h('p', { textContent: supported ? 'Vincula un archivo para que «Guardar» actualice el original en vez de descargar una copia. Siempre pregunta antes, avisa si el archivo cambió fuera de la app y guarda una versión anterior para deshacer. Si no lo vinculas, todo sigue como siempre.' : 'Tu navegador no permite escribir en archivos del disco (hace falta Chrome, Edge u otro basado en Chromium en escritorio). Puedes seguir descargando copias.' }), rows.length ? h('ul', {}, ...rows) : h('p', { textContent: 'Carga archivos en «Mis archivos» primero.' }), btn('Cerrar', () => dlg.close()));
+  if (!supported) dlg.querySelectorAll('li button').forEach(b => { b.disabled = true; });
+}
+document.body.append(dlg);
+const ref = document.querySelector('#pj-open') || document.querySelector('header button');
+const entry = h('button', { type: 'button', className: ref ? ref.className : 'btn', textContent: '✎ Directa', title: 'Guardar sobre el archivo original', onclick: () => { render(); dlg.showModal(); } });
+(ref ? ref.parentNode : document.body).append(entry);
 })();
 </script>
 <script>/* Acción: ver, editar y borrar metadatos de UN archivo (motor: engines/metadatos.js) */
@@ -10212,7 +10516,7 @@ Visor.actions.register({
         bar.sync = () => { const R = cur.ref; if (!R) return; for (const k of ['x', 'y', 'w', 'h']) if (num[k]) num[k].value = String(+R[k].toFixed(2)); };
         bar.fill = () => {
           const R = cur.ref; for (const k in num) delete num[k];
-          if (!R) { bar.replaceChildren(t('div', { class: 'svg-refrow' }, btn('＋ Imagen de referencia', 'Sube una foto, un boceto u otro SVG para calcar o comparar; no se guarda en el archivo', () => file.click()), t('span', { class: 'svg-refhelp', text: 'Para calcar: se coloca sobre el dibujo y se ajusta a él.' }), file)); return; }
+          if (!R) { bar.replaceChildren(t('div', { class: 'svg-refrow' }, btn('＋ Imagen de referencia', 'Sube una foto, un boceto u otro SVG para calcar o comparar; no se guarda en el archivo', () => file.click()), btn('Elegir de Mis archivos', 'Usa una imagen que ya cargaste, sin subirla otra vez', async () => { const f = await Visor.pickFile({ title: 'Imagen de referencia', match: f => /^image\//.test(f.type) || /\.(svg|png|jpe?g|webp|gif|avif|bmp)$/i.test(f.name) }); if (f) load(f); }), t('span', { class: 'svg-refhelp', text: 'Para calcar: se coloca sobre el dibujo y se ajusta a él.' }), file)); return; }
           const op = t('output', { text: Math.round(R.opacity * 100) + ' %' }), opr = t('input', { type: 'range', min: 0, max: 1, step: .01, value: R.opacity, 'aria-label': 'Opacidad de la referencia' });
           opr.addEventListener('input', () => { R.opacity = +opr.value; op.textContent = Math.round(R.opacity * 100) + ' %'; again(); });
           const lock = btn(R.locked ? '🔒 Bloqueada' : '🔓 Bloquear', R.locked ? 'Desbloquear para moverla o cambiarle el tamaño' : 'Bloquearla en su lugar para no moverla sin querer', () => { R.locked = !R.locked; again(); bar.fill(); }, R.locked ? '' : 'primary'); lock.setAttribute('aria-pressed', String(!!R.locked));
@@ -10874,6 +11178,219 @@ Visor.actions.register({
   };
 })();
 </script>
+<script>/* Buscar nodos por número, tipo de tramo o cercanía a un punto */
+(function () {
+'use strict';
+function find(segs, query) {
+  const nodes = window.__svgGeo.nodesOf(segs).map((n, i) => ({ ...n, num: i + 1, type: segs[n.seg].c }));
+  const q = query.trim().toUpperCase();
+  if (/^\d+$/.test(q)) return nodes.filter(n => n.num === +q);
+  if (/^[MLCQA]$/.test(q)) return nodes.filter(n => n.type === q);
+  const m = q.match(/^(-?\d*\.?\d+)\s*[,; ]\s*(-?\d*\.?\d+)$/);
+  if (!m) return null;
+  return nodes.map(n => ({ ...n, d: Math.hypot(n.x - +m[1], n.y - +m[2]) })).sort((a, b) => a.d - b.d).slice(0, 10);
+}
+function panel({ t, shapes, selected, read, go }) {
+  const scope = t('select', { 'aria-label': 'Dónde buscar' });
+  const fill = () => { const v = scope.value || 'sel'; scope.replaceChildren(new Option('Trazado elegido', 'sel'), new Option('Todos los trazados', 'all'), ...shapes().map((e, i) => new Option(e.localName + ' ' + (i + 1) + (e.id ? ' #' + e.id : ''), i))); scope.value = v; if (!scope.value) scope.value = 'sel'; };
+  const input = t('input', { type: 'search', placeholder: 'Nº, x,y o C / L / Q / A', 'aria-label': 'Número de nodo, coordenadas o tipo de tramo' });
+  const out = t('div', { 'aria-live': 'polite', style: 'max-height:14em;overflow:auto' });
+  const run = () => {
+    fill();
+    const all = shapes(), list = scope.value === 'sel' ? [selected()] : scope.value === 'all' ? all : [all[+scope.value]];
+    let hits = [], bad = 0, invalid = false;
+    for (const el of list.filter(Boolean)) {
+      try { const r = find(read(el), input.value); if (!r) invalid = true; else hits.push(...r.map(n => ({ ...n, el, path: all.indexOf(el) + 1 }))); } catch (_) { bad++; }
+    }
+    if (hits.length && hits[0].d != null) hits.sort((a, b) => a.d - b.d);
+    const note = invalid ? 'Escribe un número, unas coordenadas como 12.5, 40 o una letra: M, L, C, Q, A.' : (hits.length ? hits.length + (hits.length === 1 ? ' nodo' : ' nodos') + (hits.length > 50 ? ', muestro 50' : '') : 'No hay nodos que coincidan') + (bad ? ' · ' + bad + ' trazados ilegibles' : '');
+    out.replaceChildren(t('p', { class: 'help', text: note }), ...hits.slice(0, 50).map(n => t('button', { type: 'button', class: 'btn', text: 'Trazado ' + n.path + ', nodo ' + n.num + ' (' + n.type + ') ' + +n.x.toFixed(2) + ', ' + +n.y.toFixed(2), onclick: () => go(n) })));
+  };
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); run(); } e.stopPropagation(); });
+  fill();
+  const el = t('details', { class: 'more-info' }, t('summary', { text: 'Buscar nodos' }), scope, input, t('button', { type: 'button', class: 'btn', text: 'Buscar', onclick: run }), out);
+  el.addEventListener('toggle', fill);
+  return el;
+}
+window.__svgFind = { find, panel };
+})();
+</script>
+<script>/* Recorte exacto de trazados con líneas rectas (de Casteljau: la curva conservada no se deforma) */
+(function () {
+'use strict';
+const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+function halves(P, t) { const l = [], r = []; let q = P; while (q.length) { l.push(q[0]); r.unshift(q[q.length - 1]); q = q.slice(1).map((p, i) => lerp(q[i], p, t)); } return [l, r]; }
+const piece = (P, a, b) => { const x = b < 1 ? halves(P, b)[0] : P; return a > 0 ? halves(x, a / b)[1] : x; };
+const at = (P, t) => halves(P, t)[0][P.length - 1];
+function roots(P, f) {
+  const v = P.map(f), d = v.slice(1).map((x, i) => x - v[i]), ts = [0, 1];
+  if (d.length === 2) ts.push(d[0] / (d[0] - d[1]));
+  if (d.length === 3) { const A = d[0] - 2 * d[1] + d[2], B = 2 * (d[1] - d[0]), C = d[0];
+    if (Math.abs(A) < 1e-12) ts.push(-C / B); else { const q = Math.sqrt(B * B - 4 * A * C); ts.push((-B + q) / (2 * A), (-B - q) / (2 * A)); } }
+  const s = ts.filter(t => t >= 0 && t <= 1).sort((a, b) => a - b), out = [];
+  for (let i = 1; i < s.length; i++) {
+    let lo = s[i - 1], hi = s[i]; const flo = f(at(P, lo)), fhi = f(at(P, hi));
+    if (flo * fhi < 0) { for (let k = 0; k < 60; k++) { const m = (lo + hi) / 2; if (f(at(P, m)) * flo > 0) lo = m; else hi = m; } out.push(lo); }
+    else if (Math.abs(fhi) < 1e-9 && s[i] < 1) out.push(s[i]);
+  }
+  return out.filter(t => t > 1e-9 && t < 1 - 1e-9);
+}
+/* Conserva a·x + b·y <= c. Devuelve null si el trazado no cambia. */
+function cut(segs, [a, b, c], filled, arcs) {
+  const n = Math.hypot(a, b); a /= n; b /= n; c /= n;
+  const f = p => a * p[0] + b * p[1] - c, u = p => a * p[1] - b * p[0], subs = [];
+  let s = null, p = [0, 0], start = p;
+  const add = Q => { if (!s) subs.push(s = { list: [], closed: false }); s.list.push(Q); p = Q[Q.length - 1]; };
+  for (const g of segs) {
+    if (g.c === 'M') { start = p = g.p; s = null; }
+    else if (g.c === 'Z') { if (s) { if (Math.hypot(p[0] - start[0], p[1] - start[1]) > 1e-9) add([p, start]); s.closed = true; } s = null; p = start; }
+    else for (const k of g.c === 'A' ? arcs(p, g) : [g]) { const Q = [p]; for (let i = 0; i < k.p.length; i += 2) Q.push([k.p[i], k.p[i + 1]]); add(Q); }
+  }
+  let changed = false; const chains = [];
+  for (const sub of subs) {
+    const L = sub.list, first = L[0][0], last = L[L.length - 1].slice(-1)[0];
+    if (filled && !sub.closed) { if (Math.hypot(first[0] - last[0], first[1] - last[1]) > 1e-9) L.push([last, first]); sub.closed = true; }
+    const runs = []; let run = null, lost = false;
+    for (const P of L) {
+      const ts = [0, ...roots(P, f), 1];
+      for (let i = 1; i < ts.length; i++) {
+        const Q = piece(P, ts[i - 1], ts[i]);
+        if (f(at(Q, .5)) <= 1e-9) { if (!run) runs.push(run = []); run.push(Q); } else { run = null; lost = true; }
+      }
+    }
+    if (lost) changed = true;
+    if (lost && sub.closed && runs.length > 1 && f(first) <= 1e-9 && runs[0][0][0] === first) { const end = runs[runs.length - 1].slice(-1)[0].slice(-1)[0]; if (Math.hypot(end[0] - first[0], end[1] - first[1]) < 1e-6) runs[0] = runs.pop().concat(runs[0]); }
+    for (const r of runs) chains.push({ r, closed: sub.closed && !lost, join: sub.closed && lost });
+  }
+  if (!changed) return null;
+  const out = [], seg = Q => ({ c: Q.length === 4 ? 'C' : Q.length === 3 ? 'Q' : 'L', p: Q.slice(1).flat() });
+  const emit = r => r.forEach(Q => out.push(seg(Q)));
+  const ends = [];
+  chains.forEach(ch => { if (ch.join) ends.push({ ch, p: ch.r[0][0], head: true }, { ch, p: ch.r[ch.r.length - 1].slice(-1)[0], head: false }); });
+  ends.sort((x, y) => u(x.p) - u(y.p)).forEach((e, i) => { e.mate = ends[i ^ 1]; });
+  for (const ch of chains) {
+    if (ch.done) continue;
+    out.push({ c: 'M', p: ch.r[0][0].slice() });
+    if (!ch.join) { ch.done = true; emit(ch.r); if (ch.closed) out.push({ c: 'Z', p: [] }); continue; }
+    let cur = ch, rev = false;
+    while (cur && !cur.done) {
+      cur.done = true;
+      const r = rev ? cur.r.slice().reverse().map(Q => Q.slice().reverse()) : cur.r; emit(r);
+      const m = ends.find(e => e.ch === cur && e.head === rev).mate;
+      if (m.ch.done) break;
+      out.push({ c: 'L', p: m.p.slice() }); cur = m.ch; rev = !m.head;
+    }
+    out.push({ c: 'Z', p: [] });
+  }
+  return out;
+}
+function matrix(el) {
+  let M = new DOMMatrix();
+  for (let e = el; e && e.parentElement; e = e.parentElement) {
+    const t = e.getAttribute('transform'); if (!t) continue;
+    let m = new DOMMatrix();
+    for (const [, k, args] of t.matchAll(/(\w+)\s*\(([^)]*)\)/g)) {
+      const v = args.trim().split(/[\s,]+/).map(Number);
+      if (k === 'matrix') m = m.multiply(new DOMMatrix(v));
+      else if (k === 'translate') m = m.translate(v[0], v[1] || 0);
+      else if (k === 'scale') m = m.scale(v[0], v[1] ?? v[0]);
+      else if (k === 'rotate') m = m.translate(v[1] || 0, v[2] || 0).rotate(v[0]).translate(-(v[1] || 0), -(v[2] || 0));
+      else if (k === 'skewX') m = m.skewX(v[0]); else if (k === 'skewY') m = m.skewY(v[0]);
+    }
+    M = m.multiply(M);
+  }
+  return M;
+}
+const isFilled = el => { for (let e = el; e && e.getAttribute; e = e.parentElement) { const v = (e.style && e.style.fill) || e.getAttribute('fill'); if (v) return v !== 'none'; } return true; };
+function apply(el, planes) {
+  const G = window.__svgGeo, poly = el.localName !== 'path', M = matrix(el);
+  let segs = poly ? G.pointsToSegs(G.parsePoints(el.getAttribute('points') || ''), el.localName === 'polygon') : G.parsePath(el.getAttribute('d') || ''), changed = false;
+  for (const [a, b, c] of planes) {
+    const r = cut(segs, [a * M.a + b * M.b, a * M.c + b * M.d, c - a * M.e - b * M.f], isFilled(el), G.arcToCubics);
+    if (r) { segs = r; changed = true; }
+  }
+  if (!changed) return false;
+  if (!segs.length) { el.remove(); return true; }
+  const d = G.stringify(segs, { prec: 6 });
+  if (poly) { const n = el.ownerDocument.createElementNS(el.namespaceURI, 'path'); for (const at of el.attributes) if (at.name !== 'points') n.setAttribute(at.name, at.value); n.setAttribute('d', d); el.replaceWith(n); }
+  else el.setAttribute('d', d);
+  return true;
+}
+/* Forma → polígono en coordenadas del lienzo; solo se admiten convexas (la intersección de semiplanos es exacta) */
+const SHAPES = 'path,rect,circle,ellipse,polygon,polyline';
+function outline(el) {
+  const G = window.__svgGeo, M = matrix(el), num = n => parseFloat(el.getAttribute(n)) || 0, pts = [];
+  const ell = (cx, cy, rx, ry) => { for (let i = 0; i < 72; i++) pts.push([cx + rx * Math.cos(i * Math.PI / 36), cy + ry * Math.sin(i * Math.PI / 36)]); };
+  if (el.localName === 'rect') { const x = num('x'), y = num('y'), w = num('width'), hh = num('height'); pts.push([x, y], [x + w, y], [x + w, y + hh], [x, y + hh]); }
+  else if (el.localName === 'circle') ell(num('cx'), num('cy'), num('r'), num('r'));
+  else if (el.localName === 'ellipse') ell(num('cx'), num('cy'), num('rx'), num('ry'));
+  else {
+    const segs = el.localName === 'path' ? G.parsePath(el.getAttribute('d') || '') : G.pointsToSegs(G.parsePoints(el.getAttribute('points') || ''), true);
+    let p = [0, 0];
+    for (const g of segs) {
+      if (g.c === 'M') { p = g.p; pts.push(p); }
+      else if (g.c === 'L') { p = g.p; pts.push(p); }
+      else if (g.c !== 'Z') for (const k of g.c === 'A' ? G.arcToCubics(p, g) : [g]) {
+        const P = [p]; for (let i = 0; i < k.p.length; i += 2) P.push([k.p[i], k.p[i + 1]]);
+        for (let s = 1; s <= 16; s++) pts.push(at(P, s / 16)); p = P[P.length - 1];
+      }
+    }
+  }
+  return pts.map(([x, y]) => { const q = M.transformPoint({ x, y }); return [q.x, q.y]; });
+}
+function polyPlanes(raw) {
+  const pts = raw.filter((p, i) => { const q = raw[(i + 1) % raw.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-9; });
+  if (pts.length < 3) throw new Error('la forma no tiene área');
+  const cr = (i) => { const a = pts[i], b = pts[(i + 1) % pts.length], c = pts[(i + 2) % pts.length]; return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); };
+  const scale = Math.max(...pts.flat().map(Math.abs)) ** 2 * 1e-9, cs = pts.map((_, i) => cr(i)).filter(v => Math.abs(v) > scale);
+  const sign = Math.sign(cs[0] || 0);
+  if (!sign || cs.some(v => Math.sign(v) !== sign)) throw new Error('la forma tiene concavidades o se cruza: solo admito formas convexas (rectángulo, círculo, elipse, polígono convexo)');
+  return pts.map((p, i) => { const q = pts[(i + 1) % pts.length], dx = q[0] - p[0], dy = q[1] - p[1]; return [sign * dy, -sign * dx, sign * (dy * p[0] - dx * p[1])]; });
+}
+function panel({ t, root, ref, selected, done, flash }) {
+  const vb = (root.getAttribute('viewBox') || '0 0 ' + (parseFloat(root.getAttribute('width')) || 100) + ' ' + (parseFloat(root.getAttribute('height')) || 100)).trim().split(/[\s,]+/).map(Number);
+  const R = ref && ref.w ? [ref.x, ref.y, ref.w, ref.h] : vb;
+  const sel = (label, opts) => t('select', { 'aria-label': label }, opts.map(([v, x]) => new Option(x, v)));
+  const num = (label, v) => { const i = t('input', { type: 'number', step: 'any', value: +(+v).toFixed(3), style: 'width:6em' }); return { i, el: t('label', {}, label + ' ', i), get v() { return i.valueAsNumber; } }; };
+  const mode = sel('Tipo de corte', [['v', 'Línea vertical'], ['h', 'Línea horizontal'], ['i', 'Línea inclinada'], ['r', ref && ref.w ? 'Rectángulo (imagen de referencia)' : 'Rectángulo'], ['f', 'Dentro de una forma del dibujo']]);
+  const shapeList = () => [...root.querySelectorAll(SHAPES)].filter(e => !e.closest('defs,clipPath,mask,symbol,marker,pattern'));
+  const shapeSel = sel('Forma que delimita', shapeList().map((e, i) => [i, e.localName + ' ' + (i + 1) + (e.id ? ' #' + e.id : '')])); shapeSel.title = 'Se conserva lo que queda dentro de la forma, que debe ser convexa';
+  const side = sel('Lado que se conserva', [['1', 'Conservar derecha / abajo'], ['-1', 'Conservar izquierda / arriba']]);
+  const scope = sel('Alcance', [['one', 'Solo el trazado elegido'], ['all', 'Todos los trazados']]);
+  const x = num('X', vb[0] + vb[2] / 2), y = num('Y', vb[1] + vb[3] / 2), ang = num('Ángulo °', 45), box = ['X', 'Y', 'Ancho', 'Alto'].map((l, i) => num(l, R[i]));
+  const view = t('div'), go = t('button', { type: 'button', class: 'btn primary', text: 'Aplicar recorte', disabled: true });
+  const planes = () => {
+    const k = +side.value, m = mode.value;
+    if (m === 'f') return polyPlanes(outline(shapeList()[+shapeSel.value]));
+    if (m === 'r') { const [X, Y, W, H] = box.map(q => q.v); return W > 0 && H > 0 ? [[-1, 0, -X], [1, 0, X + W], [0, -1, -Y], [0, 1, Y + H]] : null; }
+    const r = ang.v * Math.PI / 180, nx = m === 'v' ? 1 : m === 'h' ? 0 : Math.sin(r), ny = m === 'v' ? 0 : m === 'h' ? 1 : -Math.cos(r);
+    const s = m === 'i' && (nx || ny) < 0 ? -1 : 1, a = -k * s * nx, b = -k * s * ny, c = a * (m === 'h' ? 0 : x.v) + b * (m === 'v' ? 0 : y.v);
+    return Number.isFinite(c) ? [[a, b, c]] : null;
+  };
+  const targets = r => { const clip = mode.value === 'f' ? [...r.querySelectorAll(SHAPES)].filter(e => !e.closest('defs,clipPath,mask,symbol,marker,pattern'))[+shapeSel.value] : null; const all = [...r.querySelectorAll('path,polygon,polyline')].filter(e => e !== clip && !e.closest('defs,clipPath,mask,symbol,marker,pattern')); if (scope.value === 'all') return all; const i = [...root.querySelectorAll('path,polygon,polyline')].indexOf(selected()); return [r.querySelectorAll('path,polygon,polyline')[i]].filter(Boolean); };
+  const run = r => { const pl = planes(); if (!pl) throw new Error('faltan valores'); return targets(r).filter(e => apply(e, pl)).length; };
+  const show = () => {
+    x.el.hidden = !'vi'.includes(mode.value); y.el.hidden = !'hi'.includes(mode.value); ang.el.hidden = mode.value !== 'i';
+    side.hidden = 'rf'.includes(mode.value); shapeSel.hidden = mode.value !== 'f'; box.forEach(q => { q.el.hidden = mode.value !== 'r'; });
+    go.disabled = true; view.replaceChildren();
+  };
+  const preview = () => {
+    try {
+      const copy = root.cloneNode(true), n = run(copy);
+      if (!copy.getAttribute('viewBox')) copy.setAttribute('viewBox', vb.join(' '));
+      copy.setAttribute('width', '100%'); copy.removeAttribute('height');
+      view.replaceChildren(t('img', { alt: 'Vista previa del recorte', style: 'max-width:100%;border:1px dashed var(--line)', src: 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(copy)) }), t('p', { class: 'help', text: n ? 'Vista previa: cambiarán ' + n + ' elementos.' : 'El corte no toca nada.' }));
+      go.disabled = !n;
+    } catch (e) { view.replaceChildren(t('p', { class: 'alert err', text: 'No se pudo calcular: ' + e.message })); }
+  };
+  go.onclick = () => { const n = run(root); done(); flash('ok', 'Recorte aplicado a ' + n + ' elementos. Puedes deshacerlo.'); };
+  const el = t('details', { class: 'more-info' }, t('summary', { text: 'Recortar con líneas' }), mode, shapeSel, side, scope, x.el, y.el, ang.el, box.map(q => q.el), t('button', { type: 'button', class: 'btn', text: 'Vista previa', onclick: preview }), go, view);
+  el.addEventListener('input', show); el.addEventListener('change', show); show();
+  return el;
+}
+window.__svgCut = { cut, panel, matrix, polyPlanes };
+})();
+</script>
 <script>/* Pestañas nuevas del editor SVG: Nodos (editor de vértices + limpieza), Optimizar y Variantes.
    Reciben del editor un «contexto» (c) con lo que necesitan; no tocan nada más. Todo ocurre en tu navegador. */
 (() => {
@@ -11405,12 +11922,26 @@ Visor.actions.register({
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && bodyEl.classList.contains('svg-fsmode') && !bodyEl._apiFs) bodyEl.classList.remove('svg-fsmode'); });
     }
     const fsBtn = t('button', { type: 'button', class: 'btn', text: 'Pantalla completa', onclick: () => setFs(!fsOn()) });
+    new MutationObserver(() => { fsBtn.textContent = fsOn() ? 'Salir de pantalla completa' : 'Pantalla completa'; fsBtn.setAttribute('aria-pressed', String(fsOn())); }).observe(bodyEl, { attributes: true, attributeFilter: ['class'] });
+    let clean = false; const cleanBtns = [];
+    const cleanBtn = () => { const b = t('button', { type: 'button', class: 'btn', text: 'Vista limpia', 'aria-pressed': 'false', onclick: () => setClean(!clean) }); cleanBtns.push(b); return b; };
+    function setClean(on) {
+      clean = on; ovl.style.display = on ? 'none' : '';
+      cleanBtns.forEach(b => { b.textContent = on ? 'Ver nodos' : 'Vista limpia'; b.setAttribute('aria-pressed', String(on)); });
+      if (on) { multi = []; selSeg = -1; focusSeg = -1; selCtl = null; inspector(); }
+      place();
+    }
+    function goNode(n) {
+      setClean(false); if (n.el !== sel) choose(n.el); select(n.seg, false); place(); inspector();
+      const p = window.__svgCut.matrix(n.el).transformPoint({ x: n.x, y: n.y }), vb = root.viewBox && root.viewBox.baseVal, r = ((vb && vb.width) || c.intrinsic(root).w || 100) * .06;
+      v.focusBox({ x: p.x - r, y: p.y - r, x2: p.x + r, y2: p.y + r });
+    }
     const pick2 = t('select', { 'aria-label': 'Trazado a editar', class: 'svg-npick' }), hudInfo = t('span', { class: 'svg-hudinfo' });
     const step = d => { const all = shapes(), i = all.indexOf(sel); if (!all.length) return; choose(all[(i + d + all.length) % all.length]); pick2.value = picker.value; };
     pick2.onchange = () => { picker.value = pick2.value; choose(shapes()[+pick2.value]); };
     const hudSnap = t('input', { type: 'checkbox', 'aria-label': 'Pegar a enteros', onchange: () => { O.dragSnap = hudSnap.checked; } }), hudOp = t('input', { type: 'range', min: 0, max: 1, step: .01, 'aria-label': 'Opacidad de la referencia', hidden: !cur.ref });
     if (cur.ref) { hudOp.value = cur.ref.opacity; hudOp.oninput = () => { cur.ref.opacity = +hudOp.value; v.layout(); }; }
-    const hud = t('div', { class: 'svg-fshud' },
+    const hud = t('div', { class: 'svg-fshud' }, cleanBtn(),
       t('button', { type: 'button', class: 'btn', text: '◀', title: 'Trazado anterior', 'aria-label': 'Trazado anterior', onclick: () => step(-1) }), pick2, t('button', { type: 'button', class: 'btn', text: '▶', title: 'Trazado siguiente', 'aria-label': 'Trazado siguiente', onclick: () => step(1) }), hudInfo,
       t('button', { type: 'button', class: 'btn', text: 'Borrar nodo', onclick: () => delSeg(selSeg) }), t('button', { type: 'button', class: 'btn', text: 'Insertar antes', onclick: () => insertNear(false) }), t('button', { type: 'button', class: 'btn', text: 'Insertar después', onclick: () => insertNear(true) }), t('button', { type: 'button', class: 'btn', text: 'Deshacer', onclick: () => c.undo() }),
       t('label', { class: 'svg-check' }, hudSnap, ' Enteros'), cur.ref ? t('label', { class: 'svg-check' }, 'Ref. ', hudOp) : null,
@@ -11419,7 +11950,7 @@ Visor.actions.register({
     const _insp = inspector; inspector = function () { _insp(); syncHud(); };
     const _fp = fillPicker; fillPicker = function () { _fp(); syncHud(); };
     const secClean = t('details', { class: 'svg-sec' }, t('summary', { text: 'Limpieza automática' }), cleanBox), secHelp = t('details', { class: 'svg-sec' }, t('summary', { text: 'Cómo se usa' }), hint);
-    const side = t('div', { class: 'svg-nside' }, t('div', { class: 'svg-nside-top' }, picker, fsBtn), jagBox, insp, alignBox, secClean, secHelp);
+    const side = t('div', { class: 'svg-nside' }, t('div', { class: 'svg-nside-top' }, picker, fsBtn, cleanBtn()), window.__svgFind.panel({ t, shapes, selected: () => sel, read: readSegs, go: goNode }), jagBox, insp, alignBox, window.__svgCut.panel({ t, root, ref: cur.ref, selected: () => sel, flash: c.flash, done: () => { commit(true); const all = shapes(); if (all.length) choose(all.includes(sel) ? sel : all[0]); } }), secClean, secHelp);
     c.body.replaceChildren(t('div', { class: 'tpanel svg-nodes' }, t('div', { class: 'svg-nmain' }, v.el, hud), side));
     fillPicker(); paint(); inspector(); cleanUi(); jag();
     const kd = e => {

@@ -1,0 +1,18 @@
+/* Controles siempre dentro de su contenedor */
+.sh-head{flex-wrap:wrap}
+.sh-head .btns{flex-wrap:wrap;max-width:100%;min-width:0}
+[role=tablist]{display:flex;flex-wrap:wrap;gap:4px;max-width:100%}
+[role=tablist]>*{flex:1 0 auto}
+@media(max-width:600px){header .hd-btn#pj-open span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+.btns.md-tog{display:flex;flex-wrap:wrap;gap:4px;width:100%}
+.btns.md-tog .btn{flex:1 0 auto;min-width:0}
+.toasts{position:fixed;z-index:1000;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;gap:6px;max-width:min(26rem,calc(100% - 16px))}
+.toast{display:flex;gap:6px;padding:8px;border-radius:8px;border-left:6px solid #c62828;background:Canvas;color:CanvasText;box-shadow:0 4px 16px #0006}
+.toast.warn{border-color:#d68100}.toast.ok{border-color:#2e7d32}
+.toast button{background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.mm-dlg{width:min(60rem,96vw);max-width:96vw;max-height:92vh;overflow:auto}
+.mm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.mm-grid h3{grid-column:1/-1}
+.mm-card{display:grid;gap:4px;padding:6px;background:none;color:inherit;border:1px solid #8886;border-radius:8px;cursor:pointer;overflow-wrap:anywhere}
+.mm-card img{width:100%;height:100px;object-fit:contain}
+.mm-stage video,.mm-stage img{max-width:100%;max-height:55vh;display:block;margin:auto}

@@ -293,5 +293,5 @@
       dlg.querySelector('.pj-list').before(box);
     });
   }
-  V.projects = { save: saveProject, list: dbAll, open: openProject, openDialog };
+  V.projects = { save: saveProject, list: dbAll, open: openProject, openDialog, remove: dbDel, activeId: () => active.id, clearActive: () => { active.id = ''; } };
 })();

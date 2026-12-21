@@ -529,12 +529,26 @@
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && bodyEl.classList.contains('svg-fsmode') && !bodyEl._apiFs) bodyEl.classList.remove('svg-fsmode'); });
     }
     const fsBtn = t('button', { type: 'button', class: 'btn', text: 'Pantalla completa', onclick: () => setFs(!fsOn()) });
+    new MutationObserver(() => { fsBtn.textContent = fsOn() ? 'Salir de pantalla completa' : 'Pantalla completa'; fsBtn.setAttribute('aria-pressed', String(fsOn())); }).observe(bodyEl, { attributes: true, attributeFilter: ['class'] });
+    let clean = false; const cleanBtns = [];
+    const cleanBtn = () => { const b = t('button', { type: 'button', class: 'btn', text: 'Vista limpia', 'aria-pressed': 'false', onclick: () => setClean(!clean) }); cleanBtns.push(b); return b; };
+    function setClean(on) {
+      clean = on; ovl.style.display = on ? 'none' : '';
+      cleanBtns.forEach(b => { b.textContent = on ? 'Ver nodos' : 'Vista limpia'; b.setAttribute('aria-pressed', String(on)); });
+      if (on) { multi = []; selSeg = -1; focusSeg = -1; selCtl = null; inspector(); }
+      place();
+    }
+    function goNode(n) {
+      setClean(false); if (n.el !== sel) choose(n.el); select(n.seg, false); place(); inspector();
+      const p = window.__svgCut.matrix(n.el).transformPoint({ x: n.x, y: n.y }), vb = root.viewBox && root.viewBox.baseVal, r = ((vb && vb.width) || c.intrinsic(root).w || 100) * .06;
+      v.focusBox({ x: p.x - r, y: p.y - r, x2: p.x + r, y2: p.y + r });
+    }
     const pick2 = t('select', { 'aria-label': 'Trazado a editar', class: 'svg-npick' }), hudInfo = t('span', { class: 'svg-hudinfo' });
     const step = d => { const all = shapes(), i = all.indexOf(sel); if (!all.length) return; choose(all[(i + d + all.length) % all.length]); pick2.value = picker.value; };
     pick2.onchange = () => { picker.value = pick2.value; choose(shapes()[+pick2.value]); };
     const hudSnap = t('input', { type: 'checkbox', 'aria-label': 'Pegar a enteros', onchange: () => { O.dragSnap = hudSnap.checked; } }), hudOp = t('input', { type: 'range', min: 0, max: 1, step: .01, 'aria-label': 'Opacidad de la referencia', hidden: !cur.ref });
     if (cur.ref) { hudOp.value = cur.ref.opacity; hudOp.oninput = () => { cur.ref.opacity = +hudOp.value; v.layout(); }; }
-    const hud = t('div', { class: 'svg-fshud' },
+    const hud = t('div', { class: 'svg-fshud' }, cleanBtn(),
       t('button', { type: 'button', class: 'btn', text: '◀', title: 'Trazado anterior', 'aria-label': 'Trazado anterior', onclick: () => step(-1) }), pick2, t('button', { type: 'button', class: 'btn', text: '▶', title: 'Trazado siguiente', 'aria-label': 'Trazado siguiente', onclick: () => step(1) }), hudInfo,
       t('button', { type: 'button', class: 'btn', text: 'Borrar nodo', onclick: () => delSeg(selSeg) }), t('button', { type: 'button', class: 'btn', text: 'Insertar antes', onclick: () => insertNear(false) }), t('button', { type: 'button', class: 'btn', text: 'Insertar después', onclick: () => insertNear(true) }), t('button', { type: 'button', class: 'btn', text: 'Deshacer', onclick: () => c.undo() }),
       t('label', { class: 'svg-check' }, hudSnap, ' Enteros'), cur.ref ? t('label', { class: 'svg-check' }, 'Ref. ', hudOp) : null,
@@ -543,7 +557,7 @@
     const _insp = inspector; inspector = function () { _insp(); syncHud(); };
     const _fp = fillPicker; fillPicker = function () { _fp(); syncHud(); };
     const secClean = t('details', { class: 'svg-sec' }, t('summary', { text: 'Limpieza automática' }), cleanBox), secHelp = t('details', { class: 'svg-sec' }, t('summary', { text: 'Cómo se usa' }), hint);
-    const side = t('div', { class: 'svg-nside' }, t('div', { class: 'svg-nside-top' }, picker, fsBtn), jagBox, insp, alignBox, secClean, secHelp);
+    const side = t('div', { class: 'svg-nside' }, t('div', { class: 'svg-nside-top' }, picker, fsBtn, cleanBtn()), window.__svgFind.panel({ t, shapes, selected: () => sel, read: readSegs, go: goNode }), jagBox, insp, alignBox, window.__svgCut.panel({ t, root, ref: cur.ref, selected: () => sel, flash: c.flash, done: () => { commit(true); const all = shapes(); if (all.length) choose(all.includes(sel) ? sel : all[0]); } }), secClean, secHelp);
     c.body.replaceChildren(t('div', { class: 'tpanel svg-nodes' }, t('div', { class: 'svg-nmain' }, v.el, hud), side));
     fillPicker(); paint(); inspector(); cleanUi(); jag();
     const kd = e => {
