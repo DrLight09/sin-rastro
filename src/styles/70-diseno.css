@@ -1,0 +1,121 @@
+/* ===== 70-diseno · capa de diseño v6: una sola escala de tamaños, botones, pestañas, paneles y diálogos coherentes ===== */
+:root{
+  --ctl-h:40px;--ctl-sm:34px;--r-ctl:10px;--r-card:16px;--r-sec:12px;
+  --ring:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent);
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --lift:0 2px 4px rgba(16,24,20,.06),0 12px 28px rgba(16,24,20,.10);
+}
+@media(prefers-color-scheme:dark){:root{--lift:0 2px 4px rgba(0,0,0,.4),0 12px 28px rgba(0,0,0,.45)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+h1,h2,h3{text-wrap:balance}
+
+/* foco: el mismo anillo en todo */
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-ctl)}
+
+/* botones */
+.btn{min-height:var(--ctl-h);padding:0 16px;border-radius:var(--r-ctl);font-weight:600;font-size:.9375rem;letter-spacing:-.005em;transition:background .15s var(--ease),border-color .15s var(--ease),box-shadow .15s var(--ease),transform .06s var(--ease)}
+.btn:not(.primary):not(:disabled):hover{background:var(--tint);border-color:var(--line-strong)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn.primary{box-shadow:0 1px 2px rgba(16,24,20,.2)}
+.btn.primary:not(:disabled):hover{box-shadow:0 3px 12px color-mix(in srgb,var(--accent) 38%,transparent)}
+.btn:disabled{opacity:.5}
+.btn.sm{min-height:var(--ctl-sm);padding:0 12px;font-size:.85rem}
+@media(pointer:coarse){.btn.sm{min-height:40px}}
+
+/* campos */
+input[type=text],input[type=number],input[type=search],select,textarea{border-radius:var(--r-ctl);transition:border-color .15s var(--ease),box-shadow .15s var(--ease)}
+input[type=text]:focus,input[type=number]:focus,input[type=search]:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:var(--ring)}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--accent)}
+
+/* pestañas de las herramientas (SVG, imagen, Markdown): una fila, con subrayado en la activa */
+.md-bar:has(>.md-tog>.btn[data-m]){row-gap:6px}
+.md-bar>.md-tog:has(>.btn[data-m]){display:flex;flex:1 1 100%;flex-wrap:nowrap;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin-bottom:2px}
+.md-bar>.md-tog:has(>.btn[data-m])::-webkit-scrollbar{display:none}
+.md-bar>.md-tog>.btn[data-m]{flex:none;position:relative;border:0;background:transparent;border-radius:10px 10px 0 0;min-height:44px;padding:0 16px;color:var(--muted);box-shadow:none}
+.md-bar>.md-tog>.btn[data-m]:hover{background:var(--tint)!important;color:var(--ink)}
+.md-bar>.md-tog>.btn[data-m][aria-pressed="true"]{background:transparent;color:var(--accent);font-weight:700}
+.md-bar>.md-tog>.btn[data-m][aria-pressed="true"]::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
+/* acciones: la principal destaca, el resto es más discreto y más compacto */
+.md-bar>.md-acts{margin-left:0;flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px}
+.md-bar>.md-acts .btn{min-height:36px;padding:0 12px;font-size:.875rem}
+.md-bar>.md-acts .btn:not(.primary){background:var(--surface);border-color:var(--line)}
+.md-bar>.md-acts .btn:not(.primary):disabled{background:transparent}
+
+/* editor de nodos: el panel acompaña (no se pierde el dibujo al bajar por él) */
+.svg-nodes{gap:20px}
+@media(min-width:861px){.svg-nodes{grid-template-columns:minmax(0,1fr) 360px}}
+@media(max-width:860px){.svg-nodes{grid-template-columns:minmax(0,1fr)}.svg-nside{position:static;max-height:none;overflow:visible}}
+.svg-nside-top{display:flex;gap:8px;align-items:center}.svg-nside-top select{flex:1 1 auto;min-width:0}.svg-nside-top .btn{flex:none}
+@media(min-width:861px){
+  .svg-nside{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow-y:auto;overscroll-behavior:contain;padding:2px 6px 14px 2px;scrollbar-gutter:stable;scrollbar-width:thin}
+  .svg-viewer .svg-stage{height:clamp(420px,calc(100vh - 310px),860px)}
+}
+.svg-sec,.pj-adv{border:1px solid var(--line);border-radius:var(--r-sec);background:var(--surface)}
+.svg-sec>summary,.pj-adv>summary{cursor:pointer;list-style:none;padding:11px 14px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.svg-sec>summary::-webkit-details-marker,.pj-adv>summary::-webkit-details-marker{display:none}
+.svg-sec>summary::after,.pj-adv>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .15s var(--ease)}
+.svg-sec[open]>summary::after,.pj-adv[open]>summary::after{transform:rotate(-135deg) translate(-2px,0)}
+.svg-sec[open]>summary,.pj-adv[open]>summary{border-bottom:1px solid var(--line)}
+.svg-secbody{padding:10px 14px 12px;display:grid;gap:8px}
+.svg-sec>.svg-nclean,.svg-sec>p{margin:0;border:0;box-shadow:none;padding:12px 14px;background:transparent}
+.svg-sec>.svg-nclean>h3:first-child{display:none}
+.svg-segrow,.svg-sep,.svg-nalbox,.svg-nclean{border-radius:var(--r-sec)}
+.svg-segrow{background:var(--surface)}
+.svg-nside .btns{gap:6px}
+
+/* portada: tarjetas con ícono */
+.caps li{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:var(--r-card);transition:transform .18s var(--ease),box-shadow .18s var(--ease)}
+.caps li:hover{transform:translateY(-2px);box-shadow:var(--lift)}
+.caps li .tx{min-width:0}.caps li b{font-size:1rem;margin-bottom:2px}
+.caps li .ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--tint);color:var(--accent)}
+.caps li .ico svg{width:22px;height:22px}
+
+/* ventanas */
+dialog.pwdlg,dialog.ui-dlg{border:0;border-radius:20px;padding:24px;box-shadow:0 28px 70px rgba(0,0,0,.30);max-width:min(640px,calc(100vw - 24px))}
+dialog::backdrop{background:rgba(10,16,13,.5);backdrop-filter:blur(3px)}
+.pj-head h2{margin:0 0 4px;font-size:1.4rem;letter-spacing:-.02em}.pj-head .md-info{margin:0 0 14px}
+.pj-sec{margin:0 0 14px}.pj-sech{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.pj-sech .pj-h,.pj-save .pj-h{margin:0}.pj-tools{display:flex;gap:6px}
+.pj-save{background:var(--tint);border-radius:14px;padding:14px;display:grid;gap:10px}
+.pj-save .pj-name{width:100%;box-sizing:border-box}
+.pj-adv{margin:0 0 12px}.pj-adv .cfg-row{padding:10px 14px}
+.pj-foot{justify-content:flex-end;margin-top:14px}
+
+/* ajustes tras revisar capturas */
+.caps li{flex-direction:column;gap:10px}
+.caps li .tx b{font-size:1.02rem}
+.svg-ninsp{display:grid;gap:10px}.svg-ninsp>*{margin:0}
+.svg-nxy input,.svg-nxy-row input,.pj-name{height:var(--ctl-sm);box-sizing:border-box;font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:var(--r-ctl);padding:0 10px}
+.svg-nxy input{width:7em}
+.svg-vtools{gap:6px;margin-bottom:6px}
+.svg-vtools .btn,.svg-vtools select{min-height:34px;padding:0 10px;font-size:.85rem;border-radius:var(--r-ctl)}
+.svg-vtools select{background:var(--surface);color:var(--ink);border:1px solid var(--line-strong)}
+.svg-refbar{border-radius:var(--r-sec);margin-bottom:8px}
+
+/* control segmentado (Recortar · Cambiar tamaño · las dos) y desplegables de la herramienta de imagen */
+.ie-modes{display:grid!important;grid-template-columns:repeat(3,1fr);gap:0!important;border:1px solid var(--line-strong);border-radius:12px;overflow:hidden;background:var(--surface)}
+.ie-modes .btn{border:0!important;border-radius:0!important;min-height:48px;padding:6px 8px;font-size:.84rem;line-height:1.2;background:transparent;box-shadow:none}
+.ie-modes .btn+.btn{border-left:1px solid var(--line)!important}
+.ie-modes .btn[aria-pressed="true"]{background:var(--accent)!important;color:var(--on-accent)!important}
+.ie-adv{border-radius:var(--r-sec);background:var(--surface)}
+.ie-adv>summary{display:flex;justify-content:space-between;align-items:center;list-style:none}
+.ie-adv>summary::-webkit-details-marker{display:none}
+.ie-adv>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .15s var(--ease)}
+.ie-adv[open]>summary::after{transform:rotate(-135deg) translate(-2px,0)}
+.ie-result{font-size:1.05rem}
+
+/* Variantes: tarjetas en dos columnas, con aire entre sus elementos */
+.tpanel:has(>.svg-vcard){display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;align-items:start}
+.svg-vcard{display:grid;gap:10px;align-content:start;margin:0;padding:16px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface)}
+.svg-vcard:first-child{grid-column:1/-1}
+.svg-vcard h3{margin:0;font-size:1.02rem;letter-spacing:-.01em}.svg-vcard>p{margin:0}
+.svg-vcard .btns{gap:8px;margin:0}
+.svg-vcard label.ie-row{margin:0}
+@media(max-width:700px){
+  .md-bar>.md-acts{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .md-bar>.md-acts::-webkit-scrollbar{display:none}
+  .md-bar>.md-acts .btn{flex:none!important;white-space:nowrap}
+  .caps li{flex-direction:row;align-items:center}
+  dialog.pwdlg,dialog.ui-dlg{padding:18px;border-radius:18px}
+}
+.svg-vtools .btn{min-width:34px}

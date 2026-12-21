@@ -592,7 +592,8 @@
           status.textContent = pct < 1 ? 'Casi no se quitó nada: el fondo no es liso o no es el color detectado. Abre «Opciones avanzadas» y toca el fondo con el cuentagotas, o sube la tolerancia.'
             : pct > 96 ? 'Se quitó casi todo: el objeto se parece al fondo. Abre «Opciones avanzadas» y baja la tolerancia.' : 'Fondo quitado (' + pct + ' % de la imagen). ' + (hasAlpha ? 'La imagen ya tenía zonas transparentes. ' : '') + 'Si no quedó como esperabas, ajusta en «Opciones avanzadas».';
         }
-        let tmr = 0; const recompute = () => { clearTimeout(tmr); tmr = setTimeout(() => { compute(); show(); report(); }, 40); };
+        let tmr = 0; const heavy = N > 4e6;                                                     // más de 4 megapíxeles: cada cálculo tarda segundos, así que se espera a que sueltes el control
+        const recompute = () => { clearTimeout(tmr); if (heavy) status.textContent = 'Ajustando…'; tmr = setTimeout(() => { compute(); show(); report(); }, heavy ? 450 : 40); };
         /* ---- visor y herramientas (cuentagotas / pincel) ---- */
         const ring = t('div', { class: 'ie-ring', hidden: true, 'aria-hidden': 'true' });
         const stroke = (a, b) => {

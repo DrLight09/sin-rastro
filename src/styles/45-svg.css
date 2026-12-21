@@ -291,3 +291,25 @@ span.ms{display:inline-block}
 .svg-nodes-ovl .nd-n{font-size:11px;font-weight:700;fill:#12324f;paint-order:stroke;stroke:#fff;stroke-width:3px;pointer-events:none;user-select:none}
 .svg-segstate{font-size:.88rem;color:var(--muted);margin-top:2px}
 .svg-segrow:hover,.svg-segrow:focus-within{border-color:#e0309a}
+
+/* ===== v5.2: contraste en modo oscuro y controles táctiles más grandes ===== */
+@media(prefers-color-scheme:dark){.al-ok,.svg-nodes-ovl .al-ok{color:#7fd4a8}.al-near{color:#f0b35a}.ie-warn{color:#f0b35a}.svg-nodes-ovl .nd-n{fill:#e8f1ff;stroke:#101413}.svg-nodes-ovl .al-rule{stroke:#6fb0ff}.ie-cbadge{background:rgba(0,0,0,.85)}}
+@media(pointer:coarse){
+  .sh-file .ed,.sh-file .nm{min-height:40px;min-width:40px}
+  .svg-tree .tw,.svg-tree .ms{min-height:36px;min-width:36px}
+  .svg-check input[type=checkbox],.svg-gridck input,.cfg-row input[type=checkbox]{width:22px;height:22px}
+  .btn.sm{min-height:40px}.svg-refrow .btn{min-height:40px}
+  .svg-vtools .btn,.svg-vtools select{min-height:40px}
+}
+@media(pointer:coarse){.sh-file button.ed{min-width:40px;min-height:40px}}
+
+/* ===== v5.2 móvil: lo importante (el dibujo / la imagen) primero, barras compactas en una sola fila ===== */
+@media(max-width:700px){
+  .svg-bar .md-acts{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:8px;padding-bottom:2px}
+  .svg-bar .md-acts::-webkit-scrollbar{display:none}.svg-bar .md-acts .btn{flex:none;white-space:nowrap}
+  .svg-vtools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;padding-bottom:4px}
+  .svg-vtools::-webkit-scrollbar{display:none}.svg-vtools>*{flex:none}.svg-vtools .svg-hint{display:none}
+  .svg-refbar{padding:4px 8px}.svg-refbar .svg-refhelp{display:none}
+  .svg-viewer .svg-stage{height:clamp(300px,56vh,560px)}
+  .ie-grid{display:flex;flex-direction:column}.ie-grid .ie-view{order:-1}                 /* en recorte y quitar fondo, la imagen arriba y los controles debajo */
+}

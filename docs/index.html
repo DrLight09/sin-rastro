@@ -322,7 +322,7 @@ kbd{font:inherit;font-size:.8em;border:1px solid var(--line-strong);border-botto
   --font-serif:var(--font-ui); --tab-h:64px;
   --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
 }
-@media(prefers-color-scheme:dark){:root{--bg:#0e1311;--surface:#161c19;--ink:#e9eeea;--muted:#98a59d;--line:#232d28;--line-strong:#3a4841;--tint:#1a2b23;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35)}}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1311;--surface:#161c19;--ink:#e9eeea;--muted:#98a59d;--line:#232d28;--line-strong:#3a4841;--tint:#1a2b23;--accent:#7fd4a8;--accent-hover:#a0e2bf;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35)}}
 html{height:100%;scroll-behavior:smooth;-webkit-tap-highlight-color:transparent}
 body{min-height:100%;min-height:100dvh;overscroll-behavior-y:contain;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;background:var(--bg)}
 button,.drop,.sh-act,.tabbtn,summary{-webkit-user-select:none;user-select:none;touch-action:manipulation}
@@ -410,7 +410,13 @@ header{display:flex;align-items:center;gap:10px;padding:calc(var(--sat) + 8px) 2
 .logo{width:34px;height:34px}
 header h1,body.has-files header h1{flex:1;min-width:0;margin:0;font-size:1.25rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pwa-install{margin-left:auto;min-height:36px;padding:0 14px;font-size:.875rem}
-.intro-priv{display:flex;gap:8px;align-items:center;justify-content:center;margin:14px 0 4px;color:var(--muted);font-size:.875rem;text-align:center}
+.intro-priv{display:flex;gap:8px;align-items:flex-start;justify-content:center;margin:14px 0 4px;color:var(--muted);font-size:.875rem;text-align:left}
+.intro-priv-t{flex:0 1 auto;max-width:60rem;min-width:0;text-wrap:balance}
+@media(min-width:700px){.intro-priv{align-items:center}.intro-priv-t{text-align:center}}
+.intro-priv svg{margin-top:2px}
+.intro-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin:6px 0 4px}
+.intro-links .linkbtn{margin:0;padding:6px 0}
+@media(pointer:coarse){.intro-links .linkbtn{padding:10px 2px}}
 .intro-priv svg{flex:none;color:var(--accent)}
 .caps{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
 .caps li{padding:7px 14px;border-radius:999px;box-shadow:none;border:1px solid var(--line);font-size:.875rem}.caps li span{display:none}
@@ -855,6 +861,28 @@ span.ms{display:inline-block}
 .svg-nodes-ovl .nd-n{font-size:11px;font-weight:700;fill:#12324f;paint-order:stroke;stroke:#fff;stroke-width:3px;pointer-events:none;user-select:none}
 .svg-segstate{font-size:.88rem;color:var(--muted);margin-top:2px}
 .svg-segrow:hover,.svg-segrow:focus-within{border-color:#e0309a}
+
+/* ===== v5.2: contraste en modo oscuro y controles táctiles más grandes ===== */
+@media(prefers-color-scheme:dark){.al-ok,.svg-nodes-ovl .al-ok{color:#7fd4a8}.al-near{color:#f0b35a}.ie-warn{color:#f0b35a}.svg-nodes-ovl .nd-n{fill:#e8f1ff;stroke:#101413}.svg-nodes-ovl .al-rule{stroke:#6fb0ff}.ie-cbadge{background:rgba(0,0,0,.85)}}
+@media(pointer:coarse){
+  .sh-file .ed,.sh-file .nm{min-height:40px;min-width:40px}
+  .svg-tree .tw,.svg-tree .ms{min-height:36px;min-width:36px}
+  .svg-check input[type=checkbox],.svg-gridck input,.cfg-row input[type=checkbox]{width:22px;height:22px}
+  .btn.sm{min-height:40px}.svg-refrow .btn{min-height:40px}
+  .svg-vtools .btn,.svg-vtools select{min-height:40px}
+}
+@media(pointer:coarse){.sh-file button.ed{min-width:40px;min-height:40px}}
+
+/* ===== v5.2 móvil: lo importante (el dibujo / la imagen) primero, barras compactas en una sola fila ===== */
+@media(max-width:700px){
+  .svg-bar .md-acts{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:8px;padding-bottom:2px}
+  .svg-bar .md-acts::-webkit-scrollbar{display:none}.svg-bar .md-acts .btn{flex:none;white-space:nowrap}
+  .svg-vtools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;padding-bottom:4px}
+  .svg-vtools::-webkit-scrollbar{display:none}.svg-vtools>*{flex:none}.svg-vtools .svg-hint{display:none}
+  .svg-refbar{padding:4px 8px}.svg-refbar .svg-refhelp{display:none}
+  .svg-viewer .svg-stage{height:clamp(300px,56vh,560px)}
+  .ie-grid{display:flex;flex-direction:column}.ie-grid .ie-view{order:-1}                 /* en recorte y quitar fondo, la imagen arriba y los controles debajo */
+}
 /* Convertir a MP4 */
 .vc-status{margin:0 0 10px;color:var(--muted)}
 .vc-status.alert{color:inherit}
@@ -961,6 +989,127 @@ html,body{max-width:100%;overflow-x:clip}
 
 .new-dlg{max-width:680px;width:calc(100vw - 24px)}
 .new-ta{width:100%;box-sizing:border-box;font:.8125rem/1.45 var(--font-mono,monospace);padding:10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:inherit;min-height:200px;resize:vertical;tab-size:2}
+/* ===== 70-diseno · capa de diseño v6: una sola escala de tamaños, botones, pestañas, paneles y diálogos coherentes ===== */
+:root{
+  --ctl-h:40px;--ctl-sm:34px;--r-ctl:10px;--r-card:16px;--r-sec:12px;
+  --ring:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent);
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --lift:0 2px 4px rgba(16,24,20,.06),0 12px 28px rgba(16,24,20,.10);
+}
+@media(prefers-color-scheme:dark){:root{--lift:0 2px 4px rgba(0,0,0,.4),0 12px 28px rgba(0,0,0,.45)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+h1,h2,h3{text-wrap:balance}
+
+/* foco: el mismo anillo en todo */
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-ctl)}
+
+/* botones */
+.btn{min-height:var(--ctl-h);padding:0 16px;border-radius:var(--r-ctl);font-weight:600;font-size:.9375rem;letter-spacing:-.005em;transition:background .15s var(--ease),border-color .15s var(--ease),box-shadow .15s var(--ease),transform .06s var(--ease)}
+.btn:not(.primary):not(:disabled):hover{background:var(--tint);border-color:var(--line-strong)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn.primary{box-shadow:0 1px 2px rgba(16,24,20,.2)}
+.btn.primary:not(:disabled):hover{box-shadow:0 3px 12px color-mix(in srgb,var(--accent) 38%,transparent)}
+.btn:disabled{opacity:.5}
+.btn.sm{min-height:var(--ctl-sm);padding:0 12px;font-size:.85rem}
+@media(pointer:coarse){.btn.sm{min-height:40px}}
+
+/* campos */
+input[type=text],input[type=number],input[type=search],select,textarea{border-radius:var(--r-ctl);transition:border-color .15s var(--ease),box-shadow .15s var(--ease)}
+input[type=text]:focus,input[type=number]:focus,input[type=search]:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:var(--ring)}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--accent)}
+
+/* pestañas de las herramientas (SVG, imagen, Markdown): una fila, con subrayado en la activa */
+.md-bar:has(>.md-tog>.btn[data-m]){row-gap:6px}
+.md-bar>.md-tog:has(>.btn[data-m]){display:flex;flex:1 1 100%;flex-wrap:nowrap;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin-bottom:2px}
+.md-bar>.md-tog:has(>.btn[data-m])::-webkit-scrollbar{display:none}
+.md-bar>.md-tog>.btn[data-m]{flex:none;position:relative;border:0;background:transparent;border-radius:10px 10px 0 0;min-height:44px;padding:0 16px;color:var(--muted);box-shadow:none}
+.md-bar>.md-tog>.btn[data-m]:hover{background:var(--tint)!important;color:var(--ink)}
+.md-bar>.md-tog>.btn[data-m][aria-pressed="true"]{background:transparent;color:var(--accent);font-weight:700}
+.md-bar>.md-tog>.btn[data-m][aria-pressed="true"]::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
+/* acciones: la principal destaca, el resto es más discreto y más compacto */
+.md-bar>.md-acts{margin-left:0;flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px}
+.md-bar>.md-acts .btn{min-height:36px;padding:0 12px;font-size:.875rem}
+.md-bar>.md-acts .btn:not(.primary){background:var(--surface);border-color:var(--line)}
+.md-bar>.md-acts .btn:not(.primary):disabled{background:transparent}
+
+/* editor de nodos: el panel acompaña (no se pierde el dibujo al bajar por él) */
+.svg-nodes{gap:20px}
+@media(min-width:861px){.svg-nodes{grid-template-columns:minmax(0,1fr) 360px}}
+@media(max-width:860px){.svg-nodes{grid-template-columns:minmax(0,1fr)}.svg-nside{position:static;max-height:none;overflow:visible}}
+.svg-nside-top{display:flex;gap:8px;align-items:center}.svg-nside-top select{flex:1 1 auto;min-width:0}.svg-nside-top .btn{flex:none}
+@media(min-width:861px){
+  .svg-nside{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow-y:auto;overscroll-behavior:contain;padding:2px 6px 14px 2px;scrollbar-gutter:stable;scrollbar-width:thin}
+  .svg-viewer .svg-stage{height:clamp(420px,calc(100vh - 310px),860px)}
+}
+.svg-sec,.pj-adv{border:1px solid var(--line);border-radius:var(--r-sec);background:var(--surface)}
+.svg-sec>summary,.pj-adv>summary{cursor:pointer;list-style:none;padding:11px 14px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.svg-sec>summary::-webkit-details-marker,.pj-adv>summary::-webkit-details-marker{display:none}
+.svg-sec>summary::after,.pj-adv>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .15s var(--ease)}
+.svg-sec[open]>summary::after,.pj-adv[open]>summary::after{transform:rotate(-135deg) translate(-2px,0)}
+.svg-sec[open]>summary,.pj-adv[open]>summary{border-bottom:1px solid var(--line)}
+.svg-secbody{padding:10px 14px 12px;display:grid;gap:8px}
+.svg-sec>.svg-nclean,.svg-sec>p{margin:0;border:0;box-shadow:none;padding:12px 14px;background:transparent}
+.svg-sec>.svg-nclean>h3:first-child{display:none}
+.svg-segrow,.svg-sep,.svg-nalbox,.svg-nclean{border-radius:var(--r-sec)}
+.svg-segrow{background:var(--surface)}
+.svg-nside .btns{gap:6px}
+
+/* portada: tarjetas con ícono */
+.caps li{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:var(--r-card);transition:transform .18s var(--ease),box-shadow .18s var(--ease)}
+.caps li:hover{transform:translateY(-2px);box-shadow:var(--lift)}
+.caps li .tx{min-width:0}.caps li b{font-size:1rem;margin-bottom:2px}
+.caps li .ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--tint);color:var(--accent)}
+.caps li .ico svg{width:22px;height:22px}
+
+/* ventanas */
+dialog.pwdlg,dialog.ui-dlg{border:0;border-radius:20px;padding:24px;box-shadow:0 28px 70px rgba(0,0,0,.30);max-width:min(640px,calc(100vw - 24px))}
+dialog::backdrop{background:rgba(10,16,13,.5);backdrop-filter:blur(3px)}
+.pj-head h2{margin:0 0 4px;font-size:1.4rem;letter-spacing:-.02em}.pj-head .md-info{margin:0 0 14px}
+.pj-sec{margin:0 0 14px}.pj-sech{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.pj-sech .pj-h,.pj-save .pj-h{margin:0}.pj-tools{display:flex;gap:6px}
+.pj-save{background:var(--tint);border-radius:14px;padding:14px;display:grid;gap:10px}
+.pj-save .pj-name{width:100%;box-sizing:border-box}
+.pj-adv{margin:0 0 12px}.pj-adv .cfg-row{padding:10px 14px}
+.pj-foot{justify-content:flex-end;margin-top:14px}
+
+/* ajustes tras revisar capturas */
+.caps li{flex-direction:column;gap:10px}
+.caps li .tx b{font-size:1.02rem}
+.svg-ninsp{display:grid;gap:10px}.svg-ninsp>*{margin:0}
+.svg-nxy input,.svg-nxy-row input,.pj-name{height:var(--ctl-sm);box-sizing:border-box;font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:var(--r-ctl);padding:0 10px}
+.svg-nxy input{width:7em}
+.svg-vtools{gap:6px;margin-bottom:6px}
+.svg-vtools .btn,.svg-vtools select{min-height:34px;padding:0 10px;font-size:.85rem;border-radius:var(--r-ctl)}
+.svg-vtools select{background:var(--surface);color:var(--ink);border:1px solid var(--line-strong)}
+.svg-refbar{border-radius:var(--r-sec);margin-bottom:8px}
+
+/* control segmentado (Recortar · Cambiar tamaño · las dos) y desplegables de la herramienta de imagen */
+.ie-modes{display:grid!important;grid-template-columns:repeat(3,1fr);gap:0!important;border:1px solid var(--line-strong);border-radius:12px;overflow:hidden;background:var(--surface)}
+.ie-modes .btn{border:0!important;border-radius:0!important;min-height:48px;padding:6px 8px;font-size:.84rem;line-height:1.2;background:transparent;box-shadow:none}
+.ie-modes .btn+.btn{border-left:1px solid var(--line)!important}
+.ie-modes .btn[aria-pressed="true"]{background:var(--accent)!important;color:var(--on-accent)!important}
+.ie-adv{border-radius:var(--r-sec);background:var(--surface)}
+.ie-adv>summary{display:flex;justify-content:space-between;align-items:center;list-style:none}
+.ie-adv>summary::-webkit-details-marker{display:none}
+.ie-adv>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .15s var(--ease)}
+.ie-adv[open]>summary::after{transform:rotate(-135deg) translate(-2px,0)}
+.ie-result{font-size:1.05rem}
+
+/* Variantes: tarjetas en dos columnas, con aire entre sus elementos */
+.tpanel:has(>.svg-vcard){display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;align-items:start}
+.svg-vcard{display:grid;gap:10px;align-content:start;margin:0;padding:16px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface)}
+.svg-vcard:first-child{grid-column:1/-1}
+.svg-vcard h3{margin:0;font-size:1.02rem;letter-spacing:-.01em}.svg-vcard>p{margin:0}
+.svg-vcard .btns{gap:8px;margin:0}
+.svg-vcard label.ie-row{margin:0}
+@media(max-width:700px){
+  .md-bar>.md-acts{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .md-bar>.md-acts::-webkit-scrollbar{display:none}
+  .md-bar>.md-acts .btn{flex:none!important;white-space:nowrap}
+  .caps li{flex-direction:row;align-items:center}
+  dialog.pwdlg,dialog.ui-dlg{padding:18px;border-radius:18px}
+}
+.svg-vtools .btn{min-width:34px}
 </style>
 </head>
 <body>
@@ -1034,7 +1183,8 @@ html,body{max-width:100%;overflow-x:clip}
       <span class="drop-sub"><span class="d-desk">o <u>búscalos en tu equipo</u> · o pega con <kbd>Ctrl</kbd>+<kbd>V</kbd></span><span class="d-touch">Toca para abrir tu galería o carpetas</span></span>
       <span class="drop-types">No hace falta elegir pestaña: después te muestro solo lo que aplica a lo que subiste. · PDF (también con contraseña) · Word · Excel · PowerPoint · OpenDocument · SVG · Markdown · JPG · PNG · WebP · GIF · Video (MP4, MOV)</span>
     </button>
-    <p class="intro-priv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Todo ocurre en tu dispositivo. Tus archivos no se suben a ningún sitio y solo se guardan si tú creas un proyecto. <button type="button" class="linkbtn" id="intro-proj">Ver mis proyectos</button> · <button type="button" class="linkbtn" id="intro-folder">Subir una carpeta como proyecto</button> · <button type="button" class="linkbtn" id="intro-new">Crear un SVG o Markdown</button> · <button type="button" class="linkbtn" id="intro-keys">Atajos de teclado</button></p>
+    <p class="intro-priv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span class="intro-priv-t">Todo ocurre en tu dispositivo. Tus archivos no se suben a ningún sitio y solo se guardan si tú creas un proyecto.</span></p>
+    <p class="intro-links"><button type="button" class="linkbtn" id="intro-proj">Ver mis proyectos</button><button type="button" class="linkbtn" id="intro-folder">Subir una carpeta como proyecto</button><button type="button" class="linkbtn" id="intro-new">Crear un SVG o Markdown</button><button type="button" class="linkbtn" id="intro-keys">Atajos de teclado</button></p>
     <ul class="caps" id="caps" aria-label="Qué puedes hacer"></ul>
     <details class="more-info" id="install-help">
       <summary>Instalar como app (funciona sin internet)</summary>
@@ -7928,7 +8078,7 @@ window.Visor = (() => {
     syncWorking();
   }
   function renderCaps() {
-    $('#caps').replaceChildren(...V.actions.list().map(a => h('li', null, h('b', { text: a.label }), a.desc ? h('span', { text: a.desc }) : null)));
+    $('#caps').replaceChildren(...V.actions.list().map(a => h('li', null, icon(a.id), h('div', { class: 'tx' }, h('b', { text: a.label }), a.desc ? h('span', { text: a.desc }) : null))));
   }
   V.on('change', () => { syncOpen(); render(); refreshActive(); }); V.on('actions', () => { renderCaps(); render(); syncWorking(); });
   $('#sh-toggle').addEventListener('click', () => setCollapsed(!$('#shell').classList.contains('collapsed')));
@@ -8159,7 +8309,16 @@ window.Visor = (() => {
   const size = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(2) + ' GB';
   const when = ms => { try { return new Date(ms).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' }); } catch (_) { return new Date(ms).toISOString(); } };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  const DRAFT = 'auto-draft';                                                // copia automática de seguridad (no es un proyecto: no sale en la lista)
+  const TAB = Math.random().toString(36).slice(2) + Date.now().toString(36);   // identifica esta pestaña
+  const DRAFT = 'auto-draft-' + TAB;                                         // copia automática de seguridad de ESTA pestaña (no es un proyecto: no sale en la lista)
+  /* latido: cada pestaña abierta avisa que está viva (y qué proyecto tiene), para no confundir «otra pestaña trabajando» con «trabajo perdido» */
+  const ALIVE_MS = 120000;                                                    // Chrome frena los temporizadores de pestañas en segundo plano (≈1 vez por minuto): 2 min de margen
+  const ALIVE = 'sr-alive', readAlive = () => { try { return JSON.parse(localStorage.getItem(ALIVE) || '{}') || {}; } catch (_) { return {}; } };
+  const beat = () => { try { const m = readAlive(), now = Date.now(); for (const k in m) if (!m[k] || now - m[k].t > 600000) delete m[k]; m[TAB] = { t: now, p: active.id }; localStorage.setItem(ALIVE, JSON.stringify(m)); } catch (_) { /* sin almacenamiento */ } };
+  const unbeat = () => { try { const m = readAlive(); delete m[TAB]; localStorage.setItem(ALIVE, JSON.stringify(m)); } catch (_) { /* nada */ } };
+  const isAlive = id => { const m = readAlive()[id]; return !!m && Date.now() - m.t < ALIVE_MS; };
+  const openElsewhere = pid => { const m = readAlive(), now = Date.now(); return !!pid && Object.keys(m).some(k => k !== TAB && now - m[k].t < ALIVE_MS && m[k].p === pid); };
+  beat(); setInterval(beat, 4000); addEventListener('pageshow', beat); addEventListener('pagehide', unbeat); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') beat(); });
   const BIG = 100 * 1048576;                                                 // desde aquí, el archivo no se marca solo para guardar
 
   /* ---------- IndexedDB ---------- */
@@ -8172,7 +8331,7 @@ window.Visor = (() => {
   }));
   const tx = async (mode, fn) => { const d = await db(); return new Promise((ok, no) => { const q = d.transaction(ST, mode).objectStore(ST), r = fn(q); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); };
   const dbAll = () => tx('readonly', q => q.getAll()), dbGet = id => tx('readonly', q => q.get(id)), dbPut = rec => tx('readwrite', q => q.put(rec)), dbDel = id => tx('readwrite', q => q.delete(id));
-  const active = { get id() { try { return localStorage.getItem(KEY_ACTIVE) || ''; } catch (_) { return ''; } }, set id(v) { try { v ? localStorage.setItem(KEY_ACTIVE, v) : localStorage.removeItem(KEY_ACTIVE); } catch (_) { /* sin almacenamiento */ } } };
+  const active = { get id() { try { return sessionStorage.getItem(KEY_ACTIVE) || ''; } catch (_) { return ''; } }, set id(v) { try { v ? sessionStorage.setItem(KEY_ACTIVE, v) : sessionStorage.removeItem(KEY_ACTIVE); } catch (_) { /* sin almacenamiento */ } } };   // por pestaña: así dos pestañas con proyectos distintos no se pisan
 
   /* ---------- foto del trabajo actual ---------- */
   function snapshot(include) {
@@ -8200,6 +8359,7 @@ window.Visor = (() => {
 
   /* ---------- abrir ---------- */
   async function openProject(rec, mode) {
+    if (!rec.auto && openElsewhere(rec.id) && !(await V.ui.confirm('El proyecto «' + rec.name + '» ya está abierto en otra pestaña. Si lo editas en las dos, la última que guarde pisa a la otra. ¿Abrirlo de todos modos?', { ok: 'Abrirlo', cancel: 'Cancelar' }))) return false;
     if (mode === 'replace' && V.workspace.entries.length) { document.getElementById('sh-clear').click(); if (V.workspace.entries.length) return false; }   // el botón pregunta si hay cambios sin guardar
     const files = rec.items.map(i => new File([i.blob], i.name, { type: i.type, lastModified: i.lastModified }));
     const es = V.workspace.add(files, { quiet: true });
@@ -8265,17 +8425,25 @@ window.Visor = (() => {
       hadFiles = true; const sig = signature(); if (!force && sig === lastDraft) return;
       const include = new Set(V.workspace.entries.filter(e => e.size < BIG).map(e => e.id)); if (!include.size) return;
       busyDraft = true; const snap = snapshot(include), now = Date.now();
-      await dbPut({ id: DRAFT, auto: true, name: 'Copia automática', created: now, updated: now, items: snap.items, open: snap.open, tab: snap.tab, bytes: snap.bytes }); lastDraft = sig;
+      await dbPut({ id: DRAFT, auto: true, owner: TAB, name: 'Copia automática', created: now, updated: now, items: snap.items, open: snap.open, tab: snap.tab, bytes: snap.bytes }); lastDraft = sig;
     } catch (e) { console.warn('[Proyectos] copia automática', e); } finally { busyDraft = false; }
   }
   setInterval(() => autoDraft(false), 5000);
   async function offerRecovery() {
     try {
-      if (!draftOn() || V.workspace.entries.length) return; const rec = await dbGet(DRAFT); if (!rec || !rec.items || !rec.items.length) return;
-      const names = rec.items.slice(0, 3).map(i => i.name).join(', ') + (rec.items.length > 3 ? '…' : '');
-      const ok = await V.ui.confirm('Encontré tu trabajo anterior (' + names + '), guardado automáticamente el ' + when(rec.updated) + '. ¿Quieres recuperarlo? Incluye tus ediciones y la imagen de referencia. Si eliges «Descartar», se borra.', { ok: 'Recuperar', cancel: 'Descartar' });
-      if (!ok) { await dbDel(DRAFT); return; }
-      await openProject(rec, 'replace'); hadFiles = true;
+      if (!draftOn() || V.workspace.entries.length) return;
+      const all = (await dbAll()).filter(r => r.auto && r.items && r.items.length), now = Date.now();
+      for (const r of all) if (now - r.updated > 7 * 864e5) { await dbDel(r.id); r.stale = true; }                    // copias de más de una semana: se borran
+      const cand = all.filter(r => !r.stale && r.id !== DRAFT && !(r.owner && isAlive(r.owner))).sort((a, b) => b.updated - a.updated)[0];   // solo si esa pestaña ya no está abierta
+      if (!cand) return;
+      const claim = (() => { try { return JSON.parse(localStorage.getItem('sr-rec') || 'null'); } catch (_) { return null; } })();
+      if (claim && claim.rid === cand.id && claim.tab !== TAB && now - claim.t < 20000) return;                       // otra pestaña recién abierta ya lo está ofreciendo
+      try { localStorage.setItem('sr-rec', JSON.stringify({ rid: cand.id, t: now, tab: TAB })); } catch (_) { /* nada */ }
+      const names = cand.items.slice(0, 3).map(i => i.name).join(', ') + (cand.items.length > 3 ? '…' : '');
+      const ok = await V.ui.confirm('Encontré trabajo que se quedó sin guardar (' + names + '), copiado automáticamente el ' + when(cand.updated) + '. ¿Quieres recuperarlo? Incluye tus ediciones y la imagen de referencia. Si eliges «Descartar», se borra.', { ok: 'Recuperar', cancel: 'Descartar' });
+      await dbDel(cand.id);
+      if (!ok) return;
+      await openProject(cand, 'replace'); hadFiles = true; lastDraft = '';
     } catch (e) { console.warn('[Proyectos] recuperación', e); }
   }
   setTimeout(offerRecovery, 700);
@@ -8395,15 +8563,17 @@ window.Visor = (() => {
       }));
       if (navigator.storage && navigator.storage.estimate) { try { const q = await navigator.storage.estimate(); usage.textContent = 'Espacio del navegador usado: ' + size(q.usage || 0) + (q.quota ? ' de unos ' + size(q.quota) : '') + '.'; } catch (_) { /* sin dato */ } }
     }
-    dlg.append(t('h2', { text: 'Proyectos', style: 'margin:0 0 4px' }),
-      t('p', { class: 'md-info', style: 'margin:0 0 10px', text: 'Guarda lo que tienes en la bandeja (con las ediciones del editor SVG) para seguir otro día. Se guarda solo en este navegador y este equipo; no se sube nada. Tú decides qué guardar y puedes borrarlo cuando quieras.' }),
-      t('h3', { text: 'Guardar lo de ahora', class: 'pj-h' }),
-      es.length ? t('div', {}, nameIn, fileList, t('div', { class: 'btns' }, bSave, bNew, bExp),
-        t('div', { class: 'cfg-row' }, draft, t('label', { htmlFor: 'pj-draft' }, t('b', { text: 'Copia automática de seguridad' }), t('small', { text: 'Guarda sola, en este navegador, lo que tienes abierto (con tus ediciones y la referencia) por si el PC se reinicia o se cierra la pestaña. Al volver a abrir la app te ofrece recuperarlo. Se borra cuando vacías la bandeja.' }))),
-        t('div', { class: 'cfg-row' }, auto, t('label', { htmlFor: 'pj-auto' }, t('b', { text: 'Guardado automático de este proyecto' }), t('small', { text: 'Mientras lo tengas activo, los cambios se guardan solos cada pocos segundos y al cerrar la pestaña. Los cambios del editor de imágenes se guardan al confirmarlos con «Usar para seguir editando».' }))))
+    const autoRows = t('details', { class: 'pj-adv' }, t('summary', { text: 'Copias de seguridad automáticas' }),
+      t('div', { class: 'cfg-row' }, draft, t('label', { htmlFor: 'pj-draft' }, t('b', { text: 'Copia automática de seguridad' }), t('small', { text: 'Guarda sola, en este navegador, lo que tienes abierto (con tus ediciones y la referencia) por si el PC se reinicia o se cierra la pestaña. Al volver a abrir la app te ofrece recuperarlo.' }))),
+      t('div', { class: 'cfg-row' }, auto, t('label', { htmlFor: 'pj-auto' }, t('b', { text: 'Guardado automático de este proyecto' }), t('small', { text: 'Mientras lo tengas activo, los cambios se guardan solos cada pocos segundos y al cerrar la pestaña.' }))));
+    dlg.append(t('div', { class: 'pj-head' }, t('h2', { text: 'Proyectos' }), t('p', { class: 'md-info', text: 'Todo se guarda solo en este navegador; no se sube nada. Tú decides qué guardar y puedes borrarlo cuando quieras.' })),
+      t('section', { class: 'pj-sec' }, t('div', { class: 'pj-sech' }, t('h3', { text: 'Mis proyectos', class: 'pj-h' }), t('div', { class: 'pj-tools' },
+        t('button', { type: 'button', class: 'btn sm', text: 'Subir carpeta…', title: 'Cada carpeta se guarda como un proyecto (también puedes arrastrar una o varias carpetas a la página)', onclick: () => { dlg.close(); pickFolder(); } }),
+        t('button', { type: 'button', class: 'btn sm', text: 'Importar…', title: 'Abrir un archivo .sinrastro', onclick: () => imp.click() }), imp)), listBox),
+      es.length ? t('section', { class: 'pj-sec pj-save' }, t('h3', { text: 'Guardar lo de ahora', class: 'pj-h' }), nameIn, fileList, t('div', { class: 'btns' }, bSave, bNew, bExp))
         : t('p', { class: 'md-info', text: 'La bandeja está vacía: sube archivos para poder guardarlos.' }),
-      msg, t('h3', { text: 'Mis proyectos', class: 'pj-h' }), listBox, usage,
-      t('div', { class: 'btns', style: 'margin-top:12px' }, t('button', { type: 'button', class: 'btn', text: 'Subir carpeta…', title: 'Cada carpeta se guarda como un proyecto (también puedes arrastrar una o varias carpetas a la página)', onclick: () => { dlg.close(); pickFolder(); } }), t('button', { type: 'button', class: 'btn', text: 'Importar proyecto…', onclick: () => imp.click() }), imp, t('button', { type: 'button', class: 'btn primary', text: 'Cerrar', onclick: () => dlg.close() })));
+      msg, es.length ? autoRows : null, usage,
+      t('div', { class: 'btns pj-foot' }, t('button', { type: 'button', class: 'btn primary', text: 'Cerrar', onclick: () => dlg.close() })));
     dlg.addEventListener('close', () => dlg.remove());
     document.body.append(dlg); dlg.showModal(); fill();
   }
@@ -8494,8 +8664,14 @@ window.Visor = (() => {
     ['Ctrl + V', 'Pegar una captura o archivos copiados'],
     ['Ctrl + S', 'Descargar el SVG o Markdown abierto'],
     ['Ctrl + Z / Ctrl + Y', 'Deshacer / rehacer en el editor SVG (fuera del cuadro de código)'],
-    ['Rueda del ratón', 'Zoom hacia el cursor en el SVG'],
-    ['Doble clic en un nodo', 'Borrar el nodo (editor de nodos)'],
+    ['Rueda del ratón / pellizco', 'Zoom hacia el cursor (SVG e imágenes)'],
+    ['+  −  0  1  F', 'Con el dibujo enfocado: acercar, alejar, ajustar, tamaño real, ver solo el dibujo (F)'],
+    ['Flechas', 'Mover el dibujo; en Nodos, empujar el nodo elegido (Mayús ×10, Alt ×0,1)'],
+    ['Doble clic en un nodo', 'Borrar el nodo (editor de nodos); Supr también'],
+    ['Mayús + clic / arrastrar (Nodos)', 'Elegir varios nodos; con varios se pueden alinear o repartir'],
+    ['Mayús al arrastrar un nodo o manejador', 'Mover solo en horizontal o vertical (el manejador sale recto de su nodo)'],
+    ['Alt al arrastrar', 'Sin imán (nodos y referencia); en un manejador, invierte «mover juntos»'],
+    ['Mayús al escalar la referencia', 'Sin mantener la proporción'],
     ['Doble clic en un nombre', 'Cambiar el nombre del archivo en la bandeja'],
     ['Ctrl + V (con código SVG copiado)', 'Crea un archivo SVG con ese código'],
     ['?', 'Mostrar esta ayuda'],
@@ -11107,7 +11283,7 @@ Visor.actions.register({
       return row;
     }
     function inspector() {
-      const kids = []; hoverSeg = -1;
+      const kids = []; let optsBody = null; hoverSeg = -1;
       if (readErr) kids.push(t('p', { class: 'alert err', text: 'No pude leer este trazado: ' + readErr }));
       else if (segs) {
         const ns = nodeSegs(), idx = ns.findIndex(([, i]) => i === selSeg), many = multi.length > 1;
@@ -11159,7 +11335,8 @@ Visor.actions.register({
             t('div', { class: 'btns' }, bt('Separar este subtrazado', 'La parte del nodo elegido pasa a ser un trazado nuevo, con nodos independientes', () => separate(false), n < 2 || !one), bt('Separar todos', 'Cada parte pasa a ser su propio trazado', () => separate(true), n < 2), bt('Cortar en este nodo', 'Parte el trazado en el nodo elegido (o lo abre si es cerrado)', () => cutHere(), !one))));
         }
         const chk = (lbl, key, id, ti) => { const i = t('input', { type: 'checkbox', id, checked: O[key], onchange: () => { O[key] = i.checked; savePrefs(); if (key === 'allCtl' || key === 'nums') place(); } }); return t('label', { class: 'svg-check', htmlFor: id, title: ti || null }, i, ' ' + lbl); };
-        kids.push(chk('Imán: alinear con otros nodos al arrastrar', 'magnet', 'nd-mag', 'Se pega a la X o la Y de otros nodos y muestra una guía. Mayús al arrastrar: solo horizontal o vertical.'), chk('Al arrastrar, pegar a números enteros', 'dragSnap', 'nd-snap'), chk('Ver los controles de todas las curvas', 'allCtl', 'nd-all'), chk('Mostrar el número de cada nodo', 'nums', 'nd-nums', 'Así sabes de qué nodo habla el panel («nodo 3», «nodo 15»…)'), chk('Mover juntos los dos manejadores de un nodo suave (Alt hace lo contrario)', 'linkHandles', 'nd-link', 'Apagado: cada manejador naranja se mueve por separado. Encendido: si los dos están alineados con el nodo, uno arrastra al otro.'));
+        optsBody = [chk('Pegar a números enteros al arrastrar', 'dragSnap', 'nd-snap'), chk('Ver los controles de todas las curvas', 'allCtl', 'nd-all'), chk('Mostrar el número de cada nodo', 'nums', 'nd-nums', 'Así sabes de qué nodo habla el panel («nodo 3», «nodo 15»…)'), chk('Mover juntos los dos manejadores de un nodo suave (Alt hace lo contrario)', 'linkHandles', 'nd-link', 'Apagado: cada manejador naranja se mueve por separado. Encendido: si los dos están alineados con el nodo, uno arrastra al otro.')];
+        kids.push(chk('Imán: alinear con otros nodos al arrastrar', 'magnet', 'nd-mag', 'Se pega a la X o la Y de otros nodos y muestra una guía. Mayús al arrastrar: solo horizontal o vertical.'));
         /* líneas de alineación: apagadas por defecto; eliges si quieres horizontales (misma Y), verticales (misma X) o ambas, y cuántas */
         const alSel = t('select', { 'aria-label': 'Líneas de alineación', onchange: () => { O.alMode = alSel.value; savePrefs(); place(); inspector(); } }, [['none', 'No mostrar'], ['h', 'Solo horizontales (misma Y)'], ['v', 'Solo verticales (misma X)'], ['both', 'Horizontales y verticales']].map(([v, l]) => new Option(l, v))); alSel.value = O.alMode;
         kids.push(t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Líneas de alineación' }), alSel));
@@ -11170,6 +11347,7 @@ Visor.actions.register({
             t('label', { class: 'svg-check', htmlFor: 'nd-aln' }, t('input', { type: 'checkbox', id: 'nd-aln', checked: O.alNear, onchange: e => { O.alNear = e.target.checked; savePrefs(); place(); inspector(); } }), ' Incluir los casi alineados (en naranja)'));
         }
       }
+      if (optsBody) kids.push(t('details', { class: 'svg-sec' }, t('summary', { text: 'Más opciones de edición' }), t('div', { class: 'svg-secbody' }, optsBody)));
       insp.replaceChildren(...kids); alignUi();
     }
     /* enderezar: detecta los tramos «casi rectos» y los deja exactos */
@@ -11240,7 +11418,8 @@ Visor.actions.register({
     const syncHud = () => { pick2.replaceChildren(...[...picker.options].map(o => new Option(o.text, o.value))); pick2.value = picker.value; const n = segs ? nodeSegs().length : 0; hudInfo.textContent = n + ' nodos'; hudSnap.checked = O.dragSnap; };
     const _insp = inspector; inspector = function () { _insp(); syncHud(); };
     const _fp = fillPicker; fillPicker = function () { _fp(); syncHud(); };
-    const side = t('div', { class: 'svg-nside' }, fsBtn, picker, jagBox, insp, alignBox, cleanBox, hint);
+    const secClean = t('details', { class: 'svg-sec' }, t('summary', { text: 'Limpieza automática' }), cleanBox), secHelp = t('details', { class: 'svg-sec' }, t('summary', { text: 'Cómo se usa' }), hint);
+    const side = t('div', { class: 'svg-nside' }, t('div', { class: 'svg-nside-top' }, picker, fsBtn), jagBox, insp, alignBox, secClean, secHelp);
     c.body.replaceChildren(t('div', { class: 'tpanel svg-nodes' }, t('div', { class: 'svg-nmain' }, v.el, hud), side));
     fillPicker(); paint(); inspector(); cleanUi(); jag();
     const kd = e => {
@@ -11347,9 +11526,17 @@ Visor.actions.register({
       for (const a of ['fill', 'fill-opacity', 'opacity', 'class', 'style']) if (bg.hasAttribute(a)) rect.setAttribute(a, bg.getAttribute(a));
       root.insertBefore(rect, wrap); note = 'El fondo se rehízo como <rect> de ' + o.box + '×' + o.box + '. ';
     } else if (bg) note = 'Se detectó un fondo y se quitó para dejar solo el símbolo. ';
+    else if (o.keepBg && o.makeBg) {
+      const rect = doc.createElementNS(SVGNS, 'rect'); rect.setAttribute('width', o.box); rect.setAttribute('height', o.box); rect.setAttribute('fill', o.bgColor || '#ffffff'); root.insertBefore(rect, wrap);
+      const pad = (o.box - bw * s) / 2, padV = (o.box - bh * s) / 2; note = 'No tenía fondo: creé uno de ' + (o.bgColor || '#ffffff') + ' con margen alrededor del símbolo (' + f4(Math.min(pad, padV)) + ' unidades como mínimo, ' + Math.round(Math.min(pad, padV) / o.box * 100) + ' % del lado). ';
+    }
     else if (o.keepBg) note = 'No encontré un fondo que ajustar (el SVG queda transparente). ';
     return { txt: c.format(doc, true, c.cur.text), note, scale: s };
   }
+  /* luminosidad 0–1 de un color #rgb/#rrggbb (si no se entiende, 0 = oscuro) */
+  const lumOf = v => { const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(v || '').trim()); if (!m) return 0; let h = m[1]; if (h.length === 3) h = h.replace(/./g, q => q + q); const n = parseInt(h, 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return (.2126 * r + .7152 * g + .0722 * b) / 255; };
+  /* color de fondo que contrasta con el símbolo: blanco para símbolos oscuros/coloridos, gris muy oscuro para símbolos claros */
+  const autoBgColor = doc => { const top = colorsOf(doc)[0]; return top && lumOf(top[0]) > .7 ? '#1f2937' : '#ffffff'; };
   function colorsOf(doc) {
     const n = new Map(); for (const e of doc.documentElement.querySelectorAll('*')) for (const a of ['fill', 'stroke']) { const v = e.getAttribute(a); if (v && v !== 'none' && !/^url\(|^inherit|^currentcolor/i.test(v)) n.set(norm(v), (n.get(norm(v)) || 0) + 1); }
     return [...n.entries()].sort((a, b) => b[1] - a[1]);
@@ -11362,7 +11549,14 @@ Visor.actions.register({
   }
   function invert(c) {
     const r = c.parse(c.cur.text); if (r.err) throw new Error('Corrige primero el error de sintaxis.'); const doc = r.doc, root = doc.documentElement;
-    const m = measure(c, doc); if (!m.bg) throw new Error('No encontré un fondo (un primer elemento que cubra todo el dibujo); no hay dos colores que intercambiar.');
+    const m = measure(c, doc);
+    if (!m.bg) {                                                           // sin fondo: se crea uno cuadrado con margen (25 % del lado mayor) y se invierte contra él
+      const bw = m.b.x2 - m.b.x, bh = m.b.y2 - m.b.y; if (!(bw > 0 && bh > 0)) throw new Error('El dibujo no tiene tamaño medible.');
+      const pad = Math.max(bw, bh) * .25, side = Math.max(bw, bh) + 2 * pad, cx = (m.b.x + m.b.x2) / 2, cy = (m.b.y + m.b.y2) / 2, it = c.intrinsic(root);
+      const top = colorsOf(doc)[0], bgc = top && lumOf(top[0]) > .7 ? '#1f2937' : '#ffffff';                    // el color «de la página» contra el que se invierte
+      const rect = doc.createElementNS(SVGNS, 'rect'); rect.setAttribute('x', f4(cx - side / 2)); rect.setAttribute('y', f4(cy - side / 2)); rect.setAttribute('width', f4(side)); rect.setAttribute('height', f4(side)); rect.setAttribute('fill', bgc); root.insertBefore(rect, m.wrap); m.bg = rect;
+      root.setAttribute('viewBox', [cx - side / 2, cy - side / 2, side, side].map(f4).join(' ')); const W = it.w * side / m.vb[2], H = it.h * side / m.vb[3]; root.setAttribute('width', String(+W.toFixed(2))); root.setAttribute('height', String(+H.toFixed(2))); root.removeAttribute('x'); root.removeAttribute('y');
+    }
     for (const e of [...m.wrap.children]) root.insertBefore(e, m.wrap); m.wrap.remove(); if (m.bg.parentNode !== root) root.insertBefore(m.bg, root.firstChild);
     const A = norm(m.bg.getAttribute('fill') || '#000000'), others = colorsOf(doc).filter(([k]) => k !== A);
     const B = others.length ? others[0][0] : '#000000', implicit = !others.length;
@@ -11531,10 +11725,13 @@ Visor.actions.register({
     /* 1) encajar en caja estándar */
     const mode = t('select', { 'aria-label': 'Caja' }, [['iso', 'Isotipo / ícono aislado · 180 × 180'], ['logo', 'Logo con fondo · 400 × 400 (símbolo de 180 centrado)'], ['custom', 'Personalizado…']].map(([k, l]) => new Option(l, k)));
     const box = t('input', { type: 'number', min: 8, max: 4096, value: 256, 'aria-label': 'Lado de la caja' }), sym = t('input', { type: 'number', min: 4, max: 4096, value: 180, 'aria-label': 'Lado del símbolo' });
-    const cust = t('div', { class: 'svg-nxy-row', hidden: true }, t('label', { class: 'svg-nxy' }, 'Caja ', box), t('label', { class: 'svg-nxy' }, 'Símbolo ', sym)); mode.onchange = () => { cust.hidden = mode.value !== 'custom'; };
-    const fit = card('Centrar y escalar en una caja estándar', 'Mide el dibujo y lo escala sin deformarlo, centrado en un lienzo cuadrado (viewBox y tamaño incluidos). Si hay un fondo que cubre todo, en «Logo» se rehace del tamaño de la caja.', t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Tipo' }), mode), cust,
+    const mkBg = t('input', { type: 'checkbox', id: 'vr-mkbg', checked: true }), bgCol = t('input', { type: 'color', value: autoBgColor(p.doc), 'aria-label': 'Color del fondo nuevo' });
+    const bgRow = t('div', { class: 'svg-nxy-row' }, t('label', { class: 'svg-check', htmlFor: 'vr-mkbg' }, mkBg, ' Si no tiene fondo, crear uno con margen'), t('label', { class: 'svg-nxy' }, 'Color ', bgCol)); mkBg.onchange = () => { bgCol.disabled = !mkBg.checked; };
+    const cust = t('div', { class: 'svg-nxy-row', hidden: true }, t('label', { class: 'svg-nxy' }, 'Caja ', box), t('label', { class: 'svg-nxy' }, 'Símbolo ', sym)); mode.onchange = () => { cust.hidden = mode.value !== 'custom'; bgRow.hidden = mode.value === 'iso'; }; bgRow.hidden = mode.value === 'iso';
+    const fit = card('Centrar y escalar en una caja estándar', 'Mide el dibujo y lo escala sin deformarlo, centrado en un lienzo cuadrado (viewBox y tamaño incluidos). Si hay un fondo que cubre todo, en «Logo» se rehace del tamaño de la caja; si no hay fondo, se crea uno con margen alrededor del símbolo.', t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Tipo' }), mode), cust, bgRow,
       t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn primary', text: 'Encajar en la caja', onclick: () => run(() => {
         const o = mode.value === 'iso' ? { box: 180, sym: 180, keepBg: false } : mode.value === 'logo' ? { box: 400, sym: 180, keepBg: true } : { box: +box.value, sym: Math.min(+sym.value, +box.value), keepBg: true };
+        o.makeBg = mkBg.checked && o.keepBg; o.bgColor = bgCol.value;
         if (!(o.box > 0 && o.sym > 0)) throw new Error('Pon medidas válidas.');
         const r = fitBox(c, o); c.setText(r.txt); c.redraw(); c.flash('ok', r.note + 'Listo: ' + o.box + ' × ' + o.box + ', símbolo de ' + o.sym + ' (escala ' + f4(r.scale) + '). Puedes deshacerlo.');
       }) })));
@@ -11545,7 +11742,7 @@ Visor.actions.register({
       t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn', text: 'Usar currentColor', onclick: () => run(() => { const r = toCurrentColor(c, colSel.value); if (!r.n) throw new Error('No cambié nada.'); c.setText(r.txt); c.redraw(); c.flash('ok', 'Listo: ' + r.n + ' relleno(s) ahora usan currentColor.'); }) })));
 
     /* 3) variante invertida */
-    const inv = card('Generar variante invertida', 'Duplica el logo e intercambia el color del fondo y el del símbolo. El original no cambia.',
+    const inv = card('Generar variante invertida', 'Duplica el logo e intercambia el color del fondo y el del símbolo. El original no cambia. Si el SVG no tiene fondo, se crea uno cuadrado con margen para poder invertirlo.',
       t('div', { class: 'btns' },
         t('button', { type: 'button', class: 'btn', text: 'Crear y añadir a mis archivos', onclick: () => run(() => { const r = invert(c), name = renameVariant(cur.f.name), file = new File([r.txt], name, { type: 'image/svg+xml' }); Visor.shell.ingest([file], { from: cur.f.name }); say('ok', 'Creé «' + name + '» (' + r.A + ' ⇄ ' + r.B + ') y quedó en tu bandeja; márcalo para abrirlo.'); }) }),
         t('button', { type: 'button', class: 'btn', text: 'Descargarla', onclick: () => run(() => { const r = invert(c), name = renameVariant(cur.f.name); const a = t('a', { href: URL.createObjectURL(new Blob([r.txt], { type: 'image/svg+xml' })), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say('ok', 'Descargada «' + name + '» (' + r.A + ' ⇄ ' + r.B + ').'); }) })));
@@ -12250,7 +12447,8 @@ Visor.actions.register({
           status.textContent = pct < 1 ? 'Casi no se quitó nada: el fondo no es liso o no es el color detectado. Abre «Opciones avanzadas» y toca el fondo con el cuentagotas, o sube la tolerancia.'
             : pct > 96 ? 'Se quitó casi todo: el objeto se parece al fondo. Abre «Opciones avanzadas» y baja la tolerancia.' : 'Fondo quitado (' + pct + ' % de la imagen). ' + (hasAlpha ? 'La imagen ya tenía zonas transparentes. ' : '') + 'Si no quedó como esperabas, ajusta en «Opciones avanzadas».';
         }
-        let tmr = 0; const recompute = () => { clearTimeout(tmr); tmr = setTimeout(() => { compute(); show(); report(); }, 40); };
+        let tmr = 0; const heavy = N > 4e6;                                                     // más de 4 megapíxeles: cada cálculo tarda segundos, así que se espera a que sueltes el control
+        const recompute = () => { clearTimeout(tmr); if (heavy) status.textContent = 'Ajustando…'; tmr = setTimeout(() => { compute(); show(); report(); }, heavy ? 450 : 40); };
         /* ---- visor y herramientas (cuentagotas / pincel) ---- */
         const ring = t('div', { class: 'ie-ring', hidden: true, 'aria-hidden': 'true' });
         const stroke = (a, b) => {

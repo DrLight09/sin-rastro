@@ -18,7 +18,16 @@
   const size = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(2) + ' GB';
   const when = ms => { try { return new Date(ms).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' }); } catch (_) { return new Date(ms).toISOString(); } };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  const DRAFT = 'auto-draft';                                                // copia automática de seguridad (no es un proyecto: no sale en la lista)
+  const TAB = Math.random().toString(36).slice(2) + Date.now().toString(36);   // identifica esta pestaña
+  const DRAFT = 'auto-draft-' + TAB;                                         // copia automática de seguridad de ESTA pestaña (no es un proyecto: no sale en la lista)
+  /* latido: cada pestaña abierta avisa que está viva (y qué proyecto tiene), para no confundir «otra pestaña trabajando» con «trabajo perdido» */
+  const ALIVE_MS = 120000;                                                    // Chrome frena los temporizadores de pestañas en segundo plano (≈1 vez por minuto): 2 min de margen
+  const ALIVE = 'sr-alive', readAlive = () => { try { return JSON.parse(localStorage.getItem(ALIVE) || '{}') || {}; } catch (_) { return {}; } };
+  const beat = () => { try { const m = readAlive(), now = Date.now(); for (const k in m) if (!m[k] || now - m[k].t > 600000) delete m[k]; m[TAB] = { t: now, p: active.id }; localStorage.setItem(ALIVE, JSON.stringify(m)); } catch (_) { /* sin almacenamiento */ } };
+  const unbeat = () => { try { const m = readAlive(); delete m[TAB]; localStorage.setItem(ALIVE, JSON.stringify(m)); } catch (_) { /* nada */ } };
+  const isAlive = id => { const m = readAlive()[id]; return !!m && Date.now() - m.t < ALIVE_MS; };
+  const openElsewhere = pid => { const m = readAlive(), now = Date.now(); return !!pid && Object.keys(m).some(k => k !== TAB && now - m[k].t < ALIVE_MS && m[k].p === pid); };
+  beat(); setInterval(beat, 4000); addEventListener('pageshow', beat); addEventListener('pagehide', unbeat); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') beat(); });
   const BIG = 100 * 1048576;                                                 // desde aquí, el archivo no se marca solo para guardar
 
   /* ---------- IndexedDB ---------- */
@@ -31,7 +40,7 @@
   }));
   const tx = async (mode, fn) => { const d = await db(); return new Promise((ok, no) => { const q = d.transaction(ST, mode).objectStore(ST), r = fn(q); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); };
   const dbAll = () => tx('readonly', q => q.getAll()), dbGet = id => tx('readonly', q => q.get(id)), dbPut = rec => tx('readwrite', q => q.put(rec)), dbDel = id => tx('readwrite', q => q.delete(id));
-  const active = { get id() { try { return localStorage.getItem(KEY_ACTIVE) || ''; } catch (_) { return ''; } }, set id(v) { try { v ? localStorage.setItem(KEY_ACTIVE, v) : localStorage.removeItem(KEY_ACTIVE); } catch (_) { /* sin almacenamiento */ } } };
+  const active = { get id() { try { return sessionStorage.getItem(KEY_ACTIVE) || ''; } catch (_) { return ''; } }, set id(v) { try { v ? sessionStorage.setItem(KEY_ACTIVE, v) : sessionStorage.removeItem(KEY_ACTIVE); } catch (_) { /* sin almacenamiento */ } } };   // por pestaña: así dos pestañas con proyectos distintos no se pisan
 
   /* ---------- foto del trabajo actual ---------- */
   function snapshot(include) {
@@ -59,6 +68,7 @@
 
   /* ---------- abrir ---------- */
   async function openProject(rec, mode) {
+    if (!rec.auto && openElsewhere(rec.id) && !(await V.ui.confirm('El proyecto «' + rec.name + '» ya está abierto en otra pestaña. Si lo editas en las dos, la última que guarde pisa a la otra. ¿Abrirlo de todos modos?', { ok: 'Abrirlo', cancel: 'Cancelar' }))) return false;
     if (mode === 'replace' && V.workspace.entries.length) { document.getElementById('sh-clear').click(); if (V.workspace.entries.length) return false; }   // el botón pregunta si hay cambios sin guardar
     const files = rec.items.map(i => new File([i.blob], i.name, { type: i.type, lastModified: i.lastModified }));
     const es = V.workspace.add(files, { quiet: true });
@@ -124,17 +134,25 @@
       hadFiles = true; const sig = signature(); if (!force && sig === lastDraft) return;
       const include = new Set(V.workspace.entries.filter(e => e.size < BIG).map(e => e.id)); if (!include.size) return;
       busyDraft = true; const snap = snapshot(include), now = Date.now();
-      await dbPut({ id: DRAFT, auto: true, name: 'Copia automática', created: now, updated: now, items: snap.items, open: snap.open, tab: snap.tab, bytes: snap.bytes }); lastDraft = sig;
+      await dbPut({ id: DRAFT, auto: true, owner: TAB, name: 'Copia automática', created: now, updated: now, items: snap.items, open: snap.open, tab: snap.tab, bytes: snap.bytes }); lastDraft = sig;
     } catch (e) { console.warn('[Proyectos] copia automática', e); } finally { busyDraft = false; }
   }
   setInterval(() => autoDraft(false), 5000);
   async function offerRecovery() {
     try {
-      if (!draftOn() || V.workspace.entries.length) return; const rec = await dbGet(DRAFT); if (!rec || !rec.items || !rec.items.length) return;
-      const names = rec.items.slice(0, 3).map(i => i.name).join(', ') + (rec.items.length > 3 ? '…' : '');
-      const ok = await V.ui.confirm('Encontré tu trabajo anterior (' + names + '), guardado automáticamente el ' + when(rec.updated) + '. ¿Quieres recuperarlo? Incluye tus ediciones y la imagen de referencia. Si eliges «Descartar», se borra.', { ok: 'Recuperar', cancel: 'Descartar' });
-      if (!ok) { await dbDel(DRAFT); return; }
-      await openProject(rec, 'replace'); hadFiles = true;
+      if (!draftOn() || V.workspace.entries.length) return;
+      const all = (await dbAll()).filter(r => r.auto && r.items && r.items.length), now = Date.now();
+      for (const r of all) if (now - r.updated > 7 * 864e5) { await dbDel(r.id); r.stale = true; }                    // copias de más de una semana: se borran
+      const cand = all.filter(r => !r.stale && r.id !== DRAFT && !(r.owner && isAlive(r.owner))).sort((a, b) => b.updated - a.updated)[0];   // solo si esa pestaña ya no está abierta
+      if (!cand) return;
+      const claim = (() => { try { return JSON.parse(localStorage.getItem('sr-rec') || 'null'); } catch (_) { return null; } })();
+      if (claim && claim.rid === cand.id && claim.tab !== TAB && now - claim.t < 20000) return;                       // otra pestaña recién abierta ya lo está ofreciendo
+      try { localStorage.setItem('sr-rec', JSON.stringify({ rid: cand.id, t: now, tab: TAB })); } catch (_) { /* nada */ }
+      const names = cand.items.slice(0, 3).map(i => i.name).join(', ') + (cand.items.length > 3 ? '…' : '');
+      const ok = await V.ui.confirm('Encontré trabajo que se quedó sin guardar (' + names + '), copiado automáticamente el ' + when(cand.updated) + '. ¿Quieres recuperarlo? Incluye tus ediciones y la imagen de referencia. Si eliges «Descartar», se borra.', { ok: 'Recuperar', cancel: 'Descartar' });
+      await dbDel(cand.id);
+      if (!ok) return;
+      await openProject(cand, 'replace'); hadFiles = true; lastDraft = '';
     } catch (e) { console.warn('[Proyectos] recuperación', e); }
   }
   setTimeout(offerRecovery, 700);
@@ -254,15 +272,17 @@
       }));
       if (navigator.storage && navigator.storage.estimate) { try { const q = await navigator.storage.estimate(); usage.textContent = 'Espacio del navegador usado: ' + size(q.usage || 0) + (q.quota ? ' de unos ' + size(q.quota) : '') + '.'; } catch (_) { /* sin dato */ } }
     }
-    dlg.append(t('h2', { text: 'Proyectos', style: 'margin:0 0 4px' }),
-      t('p', { class: 'md-info', style: 'margin:0 0 10px', text: 'Guarda lo que tienes en la bandeja (con las ediciones del editor SVG) para seguir otro día. Se guarda solo en este navegador y este equipo; no se sube nada. Tú decides qué guardar y puedes borrarlo cuando quieras.' }),
-      t('h3', { text: 'Guardar lo de ahora', class: 'pj-h' }),
-      es.length ? t('div', {}, nameIn, fileList, t('div', { class: 'btns' }, bSave, bNew, bExp),
-        t('div', { class: 'cfg-row' }, draft, t('label', { htmlFor: 'pj-draft' }, t('b', { text: 'Copia automática de seguridad' }), t('small', { text: 'Guarda sola, en este navegador, lo que tienes abierto (con tus ediciones y la referencia) por si el PC se reinicia o se cierra la pestaña. Al volver a abrir la app te ofrece recuperarlo. Se borra cuando vacías la bandeja.' }))),
-        t('div', { class: 'cfg-row' }, auto, t('label', { htmlFor: 'pj-auto' }, t('b', { text: 'Guardado automático de este proyecto' }), t('small', { text: 'Mientras lo tengas activo, los cambios se guardan solos cada pocos segundos y al cerrar la pestaña. Los cambios del editor de imágenes se guardan al confirmarlos con «Usar para seguir editando».' }))))
+    const autoRows = t('details', { class: 'pj-adv' }, t('summary', { text: 'Copias de seguridad automáticas' }),
+      t('div', { class: 'cfg-row' }, draft, t('label', { htmlFor: 'pj-draft' }, t('b', { text: 'Copia automática de seguridad' }), t('small', { text: 'Guarda sola, en este navegador, lo que tienes abierto (con tus ediciones y la referencia) por si el PC se reinicia o se cierra la pestaña. Al volver a abrir la app te ofrece recuperarlo.' }))),
+      t('div', { class: 'cfg-row' }, auto, t('label', { htmlFor: 'pj-auto' }, t('b', { text: 'Guardado automático de este proyecto' }), t('small', { text: 'Mientras lo tengas activo, los cambios se guardan solos cada pocos segundos y al cerrar la pestaña.' }))));
+    dlg.append(t('div', { class: 'pj-head' }, t('h2', { text: 'Proyectos' }), t('p', { class: 'md-info', text: 'Todo se guarda solo en este navegador; no se sube nada. Tú decides qué guardar y puedes borrarlo cuando quieras.' })),
+      t('section', { class: 'pj-sec' }, t('div', { class: 'pj-sech' }, t('h3', { text: 'Mis proyectos', class: 'pj-h' }), t('div', { class: 'pj-tools' },
+        t('button', { type: 'button', class: 'btn sm', text: 'Subir carpeta…', title: 'Cada carpeta se guarda como un proyecto (también puedes arrastrar una o varias carpetas a la página)', onclick: () => { dlg.close(); pickFolder(); } }),
+        t('button', { type: 'button', class: 'btn sm', text: 'Importar…', title: 'Abrir un archivo .sinrastro', onclick: () => imp.click() }), imp)), listBox),
+      es.length ? t('section', { class: 'pj-sec pj-save' }, t('h3', { text: 'Guardar lo de ahora', class: 'pj-h' }), nameIn, fileList, t('div', { class: 'btns' }, bSave, bNew, bExp))
         : t('p', { class: 'md-info', text: 'La bandeja está vacía: sube archivos para poder guardarlos.' }),
-      msg, t('h3', { text: 'Mis proyectos', class: 'pj-h' }), listBox, usage,
-      t('div', { class: 'btns', style: 'margin-top:12px' }, t('button', { type: 'button', class: 'btn', text: 'Subir carpeta…', title: 'Cada carpeta se guarda como un proyecto (también puedes arrastrar una o varias carpetas a la página)', onclick: () => { dlg.close(); pickFolder(); } }), t('button', { type: 'button', class: 'btn', text: 'Importar proyecto…', onclick: () => imp.click() }), imp, t('button', { type: 'button', class: 'btn primary', text: 'Cerrar', onclick: () => dlg.close() })));
+      msg, es.length ? autoRows : null, usage,
+      t('div', { class: 'btns pj-foot' }, t('button', { type: 'button', class: 'btn primary', text: 'Cerrar', onclick: () => dlg.close() })));
     dlg.addEventListener('close', () => dlg.remove());
     document.body.append(dlg); dlg.showModal(); fill();
   }

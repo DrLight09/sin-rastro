@@ -165,7 +165,7 @@
     syncWorking();
   }
   function renderCaps() {
-    $('#caps').replaceChildren(...V.actions.list().map(a => h('li', null, h('b', { text: a.label }), a.desc ? h('span', { text: a.desc }) : null)));
+    $('#caps').replaceChildren(...V.actions.list().map(a => h('li', null, icon(a.id), h('div', { class: 'tx' }, h('b', { text: a.label }), a.desc ? h('span', { text: a.desc }) : null))));
   }
   V.on('change', () => { syncOpen(); render(); refreshActive(); }); V.on('actions', () => { renderCaps(); render(); syncWorking(); });
   $('#sh-toggle').addEventListener('click', () => setCollapsed(!$('#shell').classList.contains('collapsed')));

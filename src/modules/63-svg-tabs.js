@@ -407,7 +407,7 @@
       return row;
     }
     function inspector() {
-      const kids = []; hoverSeg = -1;
+      const kids = []; let optsBody = null; hoverSeg = -1;
       if (readErr) kids.push(t('p', { class: 'alert err', text: 'No pude leer este trazado: ' + readErr }));
       else if (segs) {
         const ns = nodeSegs(), idx = ns.findIndex(([, i]) => i === selSeg), many = multi.length > 1;
@@ -459,7 +459,8 @@
             t('div', { class: 'btns' }, bt('Separar este subtrazado', 'La parte del nodo elegido pasa a ser un trazado nuevo, con nodos independientes', () => separate(false), n < 2 || !one), bt('Separar todos', 'Cada parte pasa a ser su propio trazado', () => separate(true), n < 2), bt('Cortar en este nodo', 'Parte el trazado en el nodo elegido (o lo abre si es cerrado)', () => cutHere(), !one))));
         }
         const chk = (lbl, key, id, ti) => { const i = t('input', { type: 'checkbox', id, checked: O[key], onchange: () => { O[key] = i.checked; savePrefs(); if (key === 'allCtl' || key === 'nums') place(); } }); return t('label', { class: 'svg-check', htmlFor: id, title: ti || null }, i, ' ' + lbl); };
-        kids.push(chk('Imán: alinear con otros nodos al arrastrar', 'magnet', 'nd-mag', 'Se pega a la X o la Y de otros nodos y muestra una guía. Mayús al arrastrar: solo horizontal o vertical.'), chk('Al arrastrar, pegar a números enteros', 'dragSnap', 'nd-snap'), chk('Ver los controles de todas las curvas', 'allCtl', 'nd-all'), chk('Mostrar el número de cada nodo', 'nums', 'nd-nums', 'Así sabes de qué nodo habla el panel («nodo 3», «nodo 15»…)'), chk('Mover juntos los dos manejadores de un nodo suave (Alt hace lo contrario)', 'linkHandles', 'nd-link', 'Apagado: cada manejador naranja se mueve por separado. Encendido: si los dos están alineados con el nodo, uno arrastra al otro.'));
+        optsBody = [chk('Pegar a números enteros al arrastrar', 'dragSnap', 'nd-snap'), chk('Ver los controles de todas las curvas', 'allCtl', 'nd-all'), chk('Mostrar el número de cada nodo', 'nums', 'nd-nums', 'Así sabes de qué nodo habla el panel («nodo 3», «nodo 15»…)'), chk('Mover juntos los dos manejadores de un nodo suave (Alt hace lo contrario)', 'linkHandles', 'nd-link', 'Apagado: cada manejador naranja se mueve por separado. Encendido: si los dos están alineados con el nodo, uno arrastra al otro.')];
+        kids.push(chk('Imán: alinear con otros nodos al arrastrar', 'magnet', 'nd-mag', 'Se pega a la X o la Y de otros nodos y muestra una guía. Mayús al arrastrar: solo horizontal o vertical.'));
         /* líneas de alineación: apagadas por defecto; eliges si quieres horizontales (misma Y), verticales (misma X) o ambas, y cuántas */
         const alSel = t('select', { 'aria-label': 'Líneas de alineación', onchange: () => { O.alMode = alSel.value; savePrefs(); place(); inspector(); } }, [['none', 'No mostrar'], ['h', 'Solo horizontales (misma Y)'], ['v', 'Solo verticales (misma X)'], ['both', 'Horizontales y verticales']].map(([v, l]) => new Option(l, v))); alSel.value = O.alMode;
         kids.push(t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Líneas de alineación' }), alSel));
@@ -470,6 +471,7 @@
             t('label', { class: 'svg-check', htmlFor: 'nd-aln' }, t('input', { type: 'checkbox', id: 'nd-aln', checked: O.alNear, onchange: e => { O.alNear = e.target.checked; savePrefs(); place(); inspector(); } }), ' Incluir los casi alineados (en naranja)'));
         }
       }
+      if (optsBody) kids.push(t('details', { class: 'svg-sec' }, t('summary', { text: 'Más opciones de edición' }), t('div', { class: 'svg-secbody' }, optsBody)));
       insp.replaceChildren(...kids); alignUi();
     }
     /* enderezar: detecta los tramos «casi rectos» y los deja exactos */
@@ -540,7 +542,8 @@
     const syncHud = () => { pick2.replaceChildren(...[...picker.options].map(o => new Option(o.text, o.value))); pick2.value = picker.value; const n = segs ? nodeSegs().length : 0; hudInfo.textContent = n + ' nodos'; hudSnap.checked = O.dragSnap; };
     const _insp = inspector; inspector = function () { _insp(); syncHud(); };
     const _fp = fillPicker; fillPicker = function () { _fp(); syncHud(); };
-    const side = t('div', { class: 'svg-nside' }, fsBtn, picker, jagBox, insp, alignBox, cleanBox, hint);
+    const secClean = t('details', { class: 'svg-sec' }, t('summary', { text: 'Limpieza automática' }), cleanBox), secHelp = t('details', { class: 'svg-sec' }, t('summary', { text: 'Cómo se usa' }), hint);
+    const side = t('div', { class: 'svg-nside' }, t('div', { class: 'svg-nside-top' }, picker, fsBtn), jagBox, insp, alignBox, secClean, secHelp);
     c.body.replaceChildren(t('div', { class: 'tpanel svg-nodes' }, t('div', { class: 'svg-nmain' }, v.el, hud), side));
     fillPicker(); paint(); inspector(); cleanUi(); jag();
     const kd = e => {
@@ -647,9 +650,17 @@
       for (const a of ['fill', 'fill-opacity', 'opacity', 'class', 'style']) if (bg.hasAttribute(a)) rect.setAttribute(a, bg.getAttribute(a));
       root.insertBefore(rect, wrap); note = 'El fondo se rehízo como <rect> de ' + o.box + '×' + o.box + '. ';
     } else if (bg) note = 'Se detectó un fondo y se quitó para dejar solo el símbolo. ';
+    else if (o.keepBg && o.makeBg) {
+      const rect = doc.createElementNS(SVGNS, 'rect'); rect.setAttribute('width', o.box); rect.setAttribute('height', o.box); rect.setAttribute('fill', o.bgColor || '#ffffff'); root.insertBefore(rect, wrap);
+      const pad = (o.box - bw * s) / 2, padV = (o.box - bh * s) / 2; note = 'No tenía fondo: creé uno de ' + (o.bgColor || '#ffffff') + ' con margen alrededor del símbolo (' + f4(Math.min(pad, padV)) + ' unidades como mínimo, ' + Math.round(Math.min(pad, padV) / o.box * 100) + ' % del lado). ';
+    }
     else if (o.keepBg) note = 'No encontré un fondo que ajustar (el SVG queda transparente). ';
     return { txt: c.format(doc, true, c.cur.text), note, scale: s };
   }
+  /* luminosidad 0–1 de un color #rgb/#rrggbb (si no se entiende, 0 = oscuro) */
+  const lumOf = v => { const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(v || '').trim()); if (!m) return 0; let h = m[1]; if (h.length === 3) h = h.replace(/./g, q => q + q); const n = parseInt(h, 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return (.2126 * r + .7152 * g + .0722 * b) / 255; };
+  /* color de fondo que contrasta con el símbolo: blanco para símbolos oscuros/coloridos, gris muy oscuro para símbolos claros */
+  const autoBgColor = doc => { const top = colorsOf(doc)[0]; return top && lumOf(top[0]) > .7 ? '#1f2937' : '#ffffff'; };
   function colorsOf(doc) {
     const n = new Map(); for (const e of doc.documentElement.querySelectorAll('*')) for (const a of ['fill', 'stroke']) { const v = e.getAttribute(a); if (v && v !== 'none' && !/^url\(|^inherit|^currentcolor/i.test(v)) n.set(norm(v), (n.get(norm(v)) || 0) + 1); }
     return [...n.entries()].sort((a, b) => b[1] - a[1]);
@@ -662,7 +673,14 @@
   }
   function invert(c) {
     const r = c.parse(c.cur.text); if (r.err) throw new Error('Corrige primero el error de sintaxis.'); const doc = r.doc, root = doc.documentElement;
-    const m = measure(c, doc); if (!m.bg) throw new Error('No encontré un fondo (un primer elemento que cubra todo el dibujo); no hay dos colores que intercambiar.');
+    const m = measure(c, doc);
+    if (!m.bg) {                                                           // sin fondo: se crea uno cuadrado con margen (25 % del lado mayor) y se invierte contra él
+      const bw = m.b.x2 - m.b.x, bh = m.b.y2 - m.b.y; if (!(bw > 0 && bh > 0)) throw new Error('El dibujo no tiene tamaño medible.');
+      const pad = Math.max(bw, bh) * .25, side = Math.max(bw, bh) + 2 * pad, cx = (m.b.x + m.b.x2) / 2, cy = (m.b.y + m.b.y2) / 2, it = c.intrinsic(root);
+      const top = colorsOf(doc)[0], bgc = top && lumOf(top[0]) > .7 ? '#1f2937' : '#ffffff';                    // el color «de la página» contra el que se invierte
+      const rect = doc.createElementNS(SVGNS, 'rect'); rect.setAttribute('x', f4(cx - side / 2)); rect.setAttribute('y', f4(cy - side / 2)); rect.setAttribute('width', f4(side)); rect.setAttribute('height', f4(side)); rect.setAttribute('fill', bgc); root.insertBefore(rect, m.wrap); m.bg = rect;
+      root.setAttribute('viewBox', [cx - side / 2, cy - side / 2, side, side].map(f4).join(' ')); const W = it.w * side / m.vb[2], H = it.h * side / m.vb[3]; root.setAttribute('width', String(+W.toFixed(2))); root.setAttribute('height', String(+H.toFixed(2))); root.removeAttribute('x'); root.removeAttribute('y');
+    }
     for (const e of [...m.wrap.children]) root.insertBefore(e, m.wrap); m.wrap.remove(); if (m.bg.parentNode !== root) root.insertBefore(m.bg, root.firstChild);
     const A = norm(m.bg.getAttribute('fill') || '#000000'), others = colorsOf(doc).filter(([k]) => k !== A);
     const B = others.length ? others[0][0] : '#000000', implicit = !others.length;
@@ -831,10 +849,13 @@
     /* 1) encajar en caja estándar */
     const mode = t('select', { 'aria-label': 'Caja' }, [['iso', 'Isotipo / ícono aislado · 180 × 180'], ['logo', 'Logo con fondo · 400 × 400 (símbolo de 180 centrado)'], ['custom', 'Personalizado…']].map(([k, l]) => new Option(l, k)));
     const box = t('input', { type: 'number', min: 8, max: 4096, value: 256, 'aria-label': 'Lado de la caja' }), sym = t('input', { type: 'number', min: 4, max: 4096, value: 180, 'aria-label': 'Lado del símbolo' });
-    const cust = t('div', { class: 'svg-nxy-row', hidden: true }, t('label', { class: 'svg-nxy' }, 'Caja ', box), t('label', { class: 'svg-nxy' }, 'Símbolo ', sym)); mode.onchange = () => { cust.hidden = mode.value !== 'custom'; };
-    const fit = card('Centrar y escalar en una caja estándar', 'Mide el dibujo y lo escala sin deformarlo, centrado en un lienzo cuadrado (viewBox y tamaño incluidos). Si hay un fondo que cubre todo, en «Logo» se rehace del tamaño de la caja.', t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Tipo' }), mode), cust,
+    const mkBg = t('input', { type: 'checkbox', id: 'vr-mkbg', checked: true }), bgCol = t('input', { type: 'color', value: autoBgColor(p.doc), 'aria-label': 'Color del fondo nuevo' });
+    const bgRow = t('div', { class: 'svg-nxy-row' }, t('label', { class: 'svg-check', htmlFor: 'vr-mkbg' }, mkBg, ' Si no tiene fondo, crear uno con margen'), t('label', { class: 'svg-nxy' }, 'Color ', bgCol)); mkBg.onchange = () => { bgCol.disabled = !mkBg.checked; };
+    const cust = t('div', { class: 'svg-nxy-row', hidden: true }, t('label', { class: 'svg-nxy' }, 'Caja ', box), t('label', { class: 'svg-nxy' }, 'Símbolo ', sym)); mode.onchange = () => { cust.hidden = mode.value !== 'custom'; bgRow.hidden = mode.value === 'iso'; }; bgRow.hidden = mode.value === 'iso';
+    const fit = card('Centrar y escalar en una caja estándar', 'Mide el dibujo y lo escala sin deformarlo, centrado en un lienzo cuadrado (viewBox y tamaño incluidos). Si hay un fondo que cubre todo, en «Logo» se rehace del tamaño de la caja; si no hay fondo, se crea uno con margen alrededor del símbolo.', t('label', { class: 'ie-row' }, t('span', { class: 'ie-l', text: 'Tipo' }), mode), cust, bgRow,
       t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn primary', text: 'Encajar en la caja', onclick: () => run(() => {
         const o = mode.value === 'iso' ? { box: 180, sym: 180, keepBg: false } : mode.value === 'logo' ? { box: 400, sym: 180, keepBg: true } : { box: +box.value, sym: Math.min(+sym.value, +box.value), keepBg: true };
+        o.makeBg = mkBg.checked && o.keepBg; o.bgColor = bgCol.value;
         if (!(o.box > 0 && o.sym > 0)) throw new Error('Pon medidas válidas.');
         const r = fitBox(c, o); c.setText(r.txt); c.redraw(); c.flash('ok', r.note + 'Listo: ' + o.box + ' × ' + o.box + ', símbolo de ' + o.sym + ' (escala ' + f4(r.scale) + '). Puedes deshacerlo.');
       }) })));
@@ -845,7 +866,7 @@
       t('div', { class: 'btns' }, t('button', { type: 'button', class: 'btn', text: 'Usar currentColor', onclick: () => run(() => { const r = toCurrentColor(c, colSel.value); if (!r.n) throw new Error('No cambié nada.'); c.setText(r.txt); c.redraw(); c.flash('ok', 'Listo: ' + r.n + ' relleno(s) ahora usan currentColor.'); }) })));
 
     /* 3) variante invertida */
-    const inv = card('Generar variante invertida', 'Duplica el logo e intercambia el color del fondo y el del símbolo. El original no cambia.',
+    const inv = card('Generar variante invertida', 'Duplica el logo e intercambia el color del fondo y el del símbolo. El original no cambia. Si el SVG no tiene fondo, se crea uno cuadrado con margen para poder invertirlo.',
       t('div', { class: 'btns' },
         t('button', { type: 'button', class: 'btn', text: 'Crear y añadir a mis archivos', onclick: () => run(() => { const r = invert(c), name = renameVariant(cur.f.name), file = new File([r.txt], name, { type: 'image/svg+xml' }); Visor.shell.ingest([file], { from: cur.f.name }); say('ok', 'Creé «' + name + '» (' + r.A + ' ⇄ ' + r.B + ') y quedó en tu bandeja; márcalo para abrirlo.'); }) }),
         t('button', { type: 'button', class: 'btn', text: 'Descargarla', onclick: () => run(() => { const r = invert(c), name = renameVariant(cur.f.name); const a = t('a', { href: URL.createObjectURL(new Blob([r.txt], { type: 'image/svg+xml' })), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say('ok', 'Descargada «' + name + '» (' + r.A + ' ⇄ ' + r.B + ').'); }) })));
