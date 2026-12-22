@@ -248,7 +248,7 @@
 
   async function openDialog() {
     const dlg = t('dialog', { class: 'pwdlg cfg-dlg pj-dlg', 'aria-label': 'Proyectos' }), listBox = t('div', { class: 'pj-list' }), msg = t('div', { 'aria-live': 'polite' });
-    const say = (x, bad) => msg.replaceChildren(x ? t('p', { class: 'alert ' + (bad ? 'err' : 'ok'), text: x }) : null);
+    const say = (x, bad) => msg.replaceChildren(x ? t('p', { class: 'alert ' + (bad ? 'err' : 'ok'), text: x }) : '');
     const es = V.workspace.entries, checks = new Map();
     const nameIn = t('input', { type: 'text', class: 'pj-name', placeholder: 'Nombre del proyecto', 'aria-label': 'Nombre del proyecto', value: '' });
     nameIn.value = 'Proyecto ' + new Date().toLocaleDateString('es', { day: 'numeric', month: 'short' });
@@ -276,7 +276,7 @@
       listBox.replaceChildren(t('p', { class: 'md-info', text: 'Leyendo proyectos guardados…' }));
       const loadP = dbAll(), slow = setTimeout(() => listBox.append(t('p', { class: 'md-info', text: 'Está tardando. Es normal si tienes proyectos muy pesados: espera un momento, no se ha perdido nada.' })), 3000);
       loadP.then(() => clearTimeout(slow), () => clearTimeout(slow));
-      let recs = []; try { recs = (await loadP).filter(r => !r.auto).sort((a, b) => b.updated - a.updated); } catch (e) { listBox.replaceChildren(t('p', { class: 'alert warn', text: (e.message || 'No puedo guardar en este navegador.') + ' Puedes usar «Descargar como archivo .sinrastro».' })); bSave.disabled = bNew.disabled = true; return; }
+      let recs = [], allRecs = []; try { allRecs = await loadP; recs = allRecs.filter(r => !r.auto).sort((a, b) => b.updated - a.updated); } catch (e) { listBox.replaceChildren(t('p', { class: 'alert warn', text: (e.message || 'No puedo guardar en este navegador.') + ' Puedes usar «Descargar como archivo .sinrastro».' })); bSave.disabled = bNew.disabled = true; return; }
       if (!recs.length) listBox.replaceChildren(t('p', { class: 'md-info', text: 'Todavía no guardaste ningún proyecto.' }));
       else listBox.replaceChildren(...recs.map(r => {
         const nm = t('input', { type: 'text', class: 'pj-name', value: r.name, 'aria-label': 'Nombre del proyecto' });
@@ -292,7 +292,9 @@
         db_.onclick = act(db_, async () => { if (!(await V.ui.confirm('¿Borrar el proyecto «' + r.name + '» de este navegador? No se puede deshacer.', { ok: 'Borrar', danger: true }))) return; await dbDel(r.id); if (active.id === r.id) { active.id = ''; refreshBtn(); } say('Proyecto borrado.'); await fill(); });
         return t('div', { class: 'pj-row' + (r.id === active.id ? ' on' : '') }, nm, t('small', { text: r.items.length + (r.items.length === 1 ? ' archivo · ' : ' archivos · ') + size(r.bytes) + ' · guardado ' + when(r.updated) + (r.id === active.id ? ' · proyecto actual' : '') }), t('div', { class: 'btns' }, ob, eb, db_));
       }));
-      if (navigator.storage && navigator.storage.estimate) { try { const q = await navigator.storage.estimate(); usage.textContent = 'Espacio del navegador usado: ' + size(q.usage || 0) + (q.quota ? ' de unos ' + size(q.quota) : '') + '.'; } catch (_) { /* sin dato */ } }
+      if (navigator.storage && navigator.storage.estimate) { try { const q = await navigator.storage.estimate(); const aut = allRecs.filter(r => r.auto), au = aut.reduce((a, r) => a + (r.bytes || 0), 0), pj = recs.reduce((a, r) => a + (r.bytes || 0), 0), other = Math.max(0, (q.usage || 0) - au - pj);
+          usage.textContent = 'Espacio del navegador usado: ' + size(q.usage || 0) + (q.quota ? ' de unos ' + size(q.quota) : '') + '. Proyectos guardados: ' + size(pj) + ' · copias automáticas de recuperación: ' + size(au) + ' · otros (la propia aplicación y los análisis del visor): ' + size(other) + '.' + (q.quota && q.usage / q.quota > .85 ? ' ⚠ Queda poco espacio: puede que no se puedan guardar ni abrir proyectos pesados. Borra los que no necesites.' : '');
+          if (aut.length) usage.append(' ', t('button', { type: 'button', class: 'btn sm', text: 'Borrar copias automáticas', onclick: async () => { if (!confirm('Se borrarán las copias automáticas de recuperación (no tus proyectos). Si luego se cierra una pestaña por error, no podrás recuperar ese trabajo. ¿Continuar?')) return; for (const r of aut) await dbDel(r.id).catch(() => {}); say('Copias automáticas borradas.'); fill(); } })); } catch (_) { /* sin dato */ } }
     }
     const autoRows = t('details', { class: 'pj-adv' }, t('summary', { text: 'Copias de seguridad automáticas' }),
       t('div', { class: 'cfg-row' }, draft, t('label', { htmlFor: 'pj-draft' }, t('b', { text: 'Copia automática de seguridad' }), t('small', { text: 'Guarda sola, en este navegador, lo que tienes abierto (con tus ediciones y la referencia) por si el PC se reinicia o se cierra la pestaña. Al volver a abrir la app te ofrece recuperarlo.' }))),
