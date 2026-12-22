@@ -82,8 +82,9 @@ async function removeMany(list, what) {
 const drop = it => removeMany([it], '«' + it.file.name + '»');
 const qual = i => i.video ? (i.duration ? i.file.size / i.duration : 0) : i.file.size / Math.max(1, i.w * i.h);
 const qcmp = (a, b) => { const x = qual(a), y = qual(b); return Math.abs(x - y) <= .02 * Math.max(x, y) ? 0 : y - x; };
-const why = (g, b) => { const o = g.filter(x => x !== b); if (o.some(x => x.w * x.h !== b.w * b.h)) return 'mayor resolución'; if (o.some(x => qcmp(b, x) !== 0)) return 'mayor calidad (más datos por segundo)'; if (o.some(x => x.file.size !== b.file.size)) return 'más pesado'; if (o.some(x => x.file.lastModified !== b.file.lastModified)) return 'más antiguo'; return 'son idénticos'; };
-const best = g => g.slice().sort((a, b) => b.w * b.h - a.w * a.h || qcmp(a, b) || b.file.size - a.file.size || a.file.lastModified - b.file.lastModified)[0];
+const dcmp = (a, b) => { const d = a.file.lastModified - b.file.lastModified; return Math.abs(d) <= 60000 ? 0 : d; };
+const why = (g, b) => { const o = g.filter(x => x !== b); if (o.some(x => x.w * x.h !== b.w * b.h)) return 'mayor resolución'; if (o.some(x => qcmp(b, x) !== 0)) return 'mayor calidad (más datos por segundo)'; if (o.some(x => x.file.size !== b.file.size)) return 'más pesado'; if (o.some(x => dcmp(b, x) < 0)) return 'más antiguo'; return 'son prácticamente idénticos'; };
+const best = g => g.slice().sort((a, b) => b.w * b.h - a.w * a.h || qcmp(a, b) || b.file.size - a.file.size || dcmp(a, b) || a.file.name.localeCompare(b.file.name))[0];
 const surplus = onlyExact => live().filter(x => !onlyExact || x.exact).flatMap(({ g }) => { const b = best(g); return g.filter(i => i !== b); });
 async function bulkExact() { const l = surplus(true); if (!l.length) { status.textContent = 'No hay duplicados exactos que quitar.'; return; } await removeMany(l, l.length + ' archivos sobrantes de los duplicados exactos (se conserva el mejor de cada grupo)'); }
 async function copyList() { const l = surplus(false).map(i => i.file.webkitRelativePath || i.file.name).join('\n'); try { await navigator.clipboard.writeText(l); status.textContent = 'Lista copiada: son los archivos que sobran (se conserva el sugerido de cada grupo). Bórralos desde tu gestor de archivos.'; } catch (_) { prompt('Copia esta lista de archivos sobrantes:', l); } }
