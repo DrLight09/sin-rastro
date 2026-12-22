@@ -101,21 +101,67 @@ async function fpsOf(it) {
 const fpsText = i => !i.video ? '—' : i.fps == null ? 'Calculando…' : i.fps ? i.fps + ' fps' : 'No disponible en este navegador';
 const fmtT = t => { t = Math.round(t); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
 const likeness = (a, b) => { let n = 0, sum = 0; a.hashes.forEach((x, i) => { const y = b.hashes[i]; if (x && y) { n++; sum += x.filter((v, k) => v !== y[k]).length; } }); return n ? Math.round((1 - sum / n / 64) * 100) + ' %' : '—'; };
+const cmpDlg = h('dialog', { className: 'mm-full' }); cmpDlg.setAttribute('aria-label', 'Comparar archivos'); document.body.append(cmpDlg);
+let cmpUrls = [], cmpFs = null;
+const cmpFree = () => { cmpDlg.querySelectorAll('video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); }); cmpUrls.forEach(u => URL.revokeObjectURL(u)); cmpUrls = []; cmpDlg.replaceChildren(); };
+cmpDlg.addEventListener('close', () => { cmpFree(); stageFn = null; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); });
+document.addEventListener('fullscreenchange', () => { if (cmpFs) cmpFs.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa'; });
+const parseT = txt => { const p = txt.trim().split(':').map(Number); return !p.length || p.some(x => !Number.isFinite(x)) ? NaN : p.reduce((a, x) => a * 60 + x, 0); };
+const clock = t => { t = Math.round(+t); const hh = Math.floor(t / 3600), mm = Math.floor(t % 3600 / 60); return (hh ? hh + ':' + p2(mm) : mm) + ':' + p2(t % 60); };
 function compare(g) {
-  clearStage(); const L = g.filter(i => items.includes(i)).slice(0, 4); if (L.length < 2) return; stageFn = () => compare(g);
-  const rows = [['Archivo', i => i.file.webkitRelativePath || i.file.name, 0], ['Tamaño', i => fmtSize(i.file.size)], ['Duración', i => i.video ? fmtDur(i.duration) : '—'], ['Resolución', i => i.w + '×' + i.h], ['Fotogramas por segundo', fpsText], ['Formato', i => ((i.file.name.match(/\.([^.]+)$/) || [, ''])[1] || '?').toUpperCase() + (i.file.type ? ' · ' + i.file.type : '')], ['Velocidad de datos', i => i.video && i.duration ? fmtRate(i.file.size * 8 / i.duration) : '—'], ['Modificado', i => fmtDate(i.file.lastModified), 0], ['Parecido visual con el 1.º', (i, k) => k ? likeness(L[0], i) : '—', 0]];
-  const vals = rows.map(([, fn]) => L.map((it, k) => fn(it, k))), vids = [], fpsTd = [];
-  const cols = L.map((it, k) => {
-    const m = h(it.video ? 'video' : 'img', { src: URL.createObjectURL(it.file), controls: true, muted: true, alt: it.file.name, preload: 'metadata' }); if (it.video) vids.push(m);
-    return h('div', { className: 'mm-col' }, m, h('table', {}, ...rows.map(([lab, , mark], r) => h('tr', {}, h('th', { textContent: lab }), ((td) => { if (r === 4) fpsTd[k] = td; return td; })(h('td', { textContent: vals[r][k], className: r !== 4 && mark !== 0 && new Set(vals[r]).size > 1 ? 'mm-diff' : '' }))))),
-      btn('Conservar este y quitar los demás', async () => { if (await removeMany(L.filter(x => x !== it), (L.length - 1) + ' archivos de esta comparación')) clearStage(); }), btn('Quitar este', async () => { if (await drop(it)) clearStage(); }));
-  });
-  const move = p => vids.forEach(v => { if (v.duration) v.currentTime = v.duration * p / 100; });
-  const slider = h('input', { type: 'range', min: 0, max: 100, step: .5, value: 0, oninput: e => { vids.forEach(v => v.pause()); move(+e.target.value); } }); slider.setAttribute('aria-label', 'Posición en todos los videos');
-  const ctl = vids.length ? h('div', { className: 'mm-cctl' }, h('div', { className: 'btns' }, btn('▶ Todos', () => vids.forEach(v => v.play().catch(() => {}))), btn('⏸ Todos', () => vids.forEach(v => v.pause())), ...[10, 30, 50, 70, 90].map(p => btn(p + ' %', () => { move(p); slider.value = p; }))), slider, h('small', { textContent: 'La posición es proporcional a la duración de cada video. Empiezan sin sonido; activa el de uno solo.' })) : '';
-  stage.append(h('div', { className: 'mm-cmp' }, h('div', { className: 'mm-top' }, h('strong', { textContent: 'Comparar ' + L.length + ' archivos · las diferencias aparecen resaltadas' }), btn('Cerrar comparación', clearStage)), ctl, h('div', { className: 'mm-cols' }, ...cols), g.length > 4 ? h('small', { textContent: 'Se comparan los primeros 4 del grupo.' }) : ''));
-  stage.scrollIntoView({ block: 'nearest' });
-  (async () => { for (let k = 0; k < L.length; k++) { if (!L[k].video) continue; await fpsOf(L[k]); if (!stage.isConnected || !fpsTd[k] || !fpsTd[k].isConnected) return; fpsTd[k].textContent = fpsText(L[k]); } const t = L.map(fpsText), d = L.some(i => i.video) && new Set(t).size > 1; fpsTd.forEach(td => { if (td.isConnected) td.className = d ? 'mm-diff' : ''; }); })();
+  const L = g.filter(i => items.includes(i)).slice(0, 4); if (L.length < 2) return;
+  cmpFree(); stageFn = () => compare(g);
+  const urls = cmpUrls = L.map(i => URL.createObjectURL(i.file)), tag = k => String.fromCharCode(65 + k), cmpStatus = h('span', { className: 'help' });
+  const vids = L.map((it, k) => h(it.video ? 'video' : 'img', it.video ? { src: urls[k], muted: true, playsInline: true, preload: 'metadata' } : { src: urls[k], alt: it.file.name }));
+  const vv = vids.filter(m => m.localName === 'video'), maxDur = Math.max(0, ...L.map(i => i.duration || 0));
+  /* datos y acciones */
+  const rows = [['Archivo', i => i.file.webkitRelativePath || i.file.name, 0], ['Tamaño', i => fmtSize(i.file.size)], ['Duración', i => i.video ? fmtDur(i.duration) : '—'], ['Resolución', i => i.w + '×' + i.h], ['Fotogramas por segundo', fpsText], ['Formato', i => ((i.file.name.match(/\.([^.]+)$/) || [, ''])[1] || '?').toUpperCase() + (i.file.type ? ' · ' + i.file.type : '')], ['Velocidad de datos', i => i.video && i.duration ? fmtRate(i.file.size * 8 / i.duration) : '—'], ['Modificado', i => fmtDate(i.file.lastModified), 0], ['Parecido visual con el A', (i, k) => k ? likeness(L[0], i) : '—', 0]];
+  const vals = rows.map(([, fn]) => L.map((it, k) => fn(it, k))), fpsTd = [];
+  const cols = L.map((it, k) => h('div', { className: 'mm-col' }, h('strong', { textContent: tag(k) }), h('table', {}, ...rows.map(([lab, , mark], r) => h('tr', {}, h('th', { textContent: lab }), ((td) => { if (r === 4) fpsTd[k] = td; return td; })(h('td', { textContent: vals[r][k], className: r !== 4 && mark !== 0 && new Set(vals[r]).size > 1 ? 'mm-diff' : '' }))))),
+    btn('Conservar este y quitar los demás', async () => { if (await removeMany(L.filter(x => x !== it), (L.length - 1) + ' archivos de esta comparación')) cmpDlg.close(); }), btn('Quitar este', async () => { if (await drop(it)) cmpDlg.close(); })));
+  const data = h('details', { className: 'mm-data' }, h('summary', { textContent: 'Datos de cada archivo y acciones (las diferencias aparecen resaltadas)' }), h('div', { className: 'mm-cols' }, ...cols));
+  /* lado a lado, con zoom sincronizado */
+  const zoom = h('input', { type: 'range', min: 1, max: 6, step: .1, value: 1 }); zoom.setAttribute('aria-label', 'Zoom');
+  let ox = 50, oy = 50; const applyZoom = () => vids.forEach(m => { m.style.transformOrigin = ox + '% ' + oy + '%'; m.style.transform = +zoom.value > 1 ? 'scale(' + zoom.value + ')' : ''; }); zoom.oninput = applyZoom;
+  const cells = vids.map((m, k) => { const c = h('div', { className: 'mm-cell' }, m, h('div', { className: 'mm-cap', textContent: tag(k) + ' · ' + L[k].file.name + ' · ' + L[k].w + '×' + L[k].h })); c.addEventListener('pointermove', e => { if (+zoom.value <= 1) return; const r = c.getBoundingClientRect(); ox = (e.clientX - r.left) / r.width * 100; oy = (e.clientY - r.top) / r.height * 100; applyZoom(); }); return c; });
+  const side = h('div', { className: 'mm-side', style: '--r:' + (L.length > 2 ? 2 : 1) + ';--rm:' + L.length }, ...cells);
+  const move = p => vv.forEach(v => { if (v.duration) v.currentTime = v.duration * p / 100; });
+  const pos = h('input', { type: 'range', min: 0, max: 100, step: .5, value: 0, oninput: e => { vv.forEach(v => v.pause()); move(+e.target.value); } }); pos.setAttribute('aria-label', 'Posición en todos los videos');
+  const sideCtl = h('div', { className: 'mm-ctl' }, ...(vv.length ? [btn('▶ Todos', () => vv.forEach(v => v.play().catch(() => {}))), btn('⏸ Todos', () => vv.forEach(v => v.pause())), ...[10, 30, 50, 70, 90].map(p => btn(p + ' %', () => { move(p); pos.value = p; })), pos] : []), h('label', {}, 'Zoom ', zoom));
+  /* cortina de fotogramas: mismo instante en A y B, con un divisor que se arrastra */
+  const selA = opt('Archivo A', L.map((it, k) => [k, tag(k) + ' · ' + it.file.name])), selB = opt('Archivo B', L.map((it, k) => [k, tag(k) + ' · ' + it.file.name])); selB.value = '1';
+  const hv = L.map((it, k) => it.video ? h('video', { src: urls[k], muted: true, playsInline: true, preload: 'auto' }) : null);
+  const cA = h('canvas'), cB = h('canvas'), line = h('div', { className: 'mm-line' }), capA = h('div', { className: 'mm-cap' }), capB = h('div', { className: 'mm-cap mm-capr' });
+  const wrap = h('div', { className: 'mm-cwrap' }, cA, cB, line, capA, capB), curtain = h('div', { className: 'mm-curtain' }, wrap);
+  const fit = () => { if (!cA.width) return; const sc = Math.min(curtain.clientWidth / cA.width, curtain.clientHeight / cA.height); wrap.style.width = cA.width * sc + 'px'; wrap.style.height = cA.height * sc + 'px'; };
+  new ResizeObserver(fit).observe(curtain);
+  const cut = h('input', { type: 'range', min: 0, max: 100, step: .1, value: 50, oninput: e => setX(+e.target.value) }); cut.setAttribute('aria-label', 'Divisor entre A y B');
+  const setX = v => { v = Math.max(0, Math.min(100, v)); cB.style.clipPath = 'inset(0 0 0 ' + v + '%)'; line.style.left = 'calc(' + v + '% - 1.5px)'; cut.value = v; };
+  const drag = e => { const r = wrap.getBoundingClientRect(); setX((e.clientX - r.left) / r.width * 100); };
+  wrap.addEventListener('pointerdown', e => { wrap.setPointerCapture(e.pointerId); drag(e); wrap.onpointermove = drag; }); wrap.addEventListener('pointerup', () => { wrap.onpointermove = null; });
+  const timeTxt = h('input', { type: 'text', value: '0:00', size: 7, inputMode: 'numeric', onchange: () => { const t = parseT(timeTxt.value); if (Number.isFinite(t)) time.value = Math.min(Math.max(t, 0), maxDur); timeTxt.value = clock(time.value); render(); } }); timeTxt.setAttribute('aria-label', 'Momento (minutos:segundos)');
+  const time = h('input', { type: 'range', min: 0, max: maxDur || 1, step: .1, value: 0, oninput: () => { timeTxt.value = clock(time.value); render(); } }); time.setAttribute('aria-label', 'Momento del fotograma');
+  const nudge = d => btn((d > 0 ? '+' : '−') + Math.abs(d) + ' s', () => { time.value = Math.min(Math.max(+time.value + d, 0), maxDur); timeTxt.value = clock(time.value); render(); });
+  const frame = async (k, t) => { const v = hv[k]; if (!v) return vids[k]; if (v.readyState < 1) await wait(v, 'loadedmetadata'); const tt = Math.min(Math.max(0, t), Math.max(0, (v.duration || 0) - .05)); if (Math.abs(v.currentTime - tt) > .001) { const sk = wait(v, 'seeked'); v.currentTime = tt; await sk; } return v; };
+  let tok = 0;
+  async function render() {
+    const my = ++tok, a = +selA.value, b = +selB.value, cw = L[a].w, ch = L[a].h; cmpStatus.textContent = 'Cargando fotogramas…';
+    try {
+      const [fa, fb] = await Promise.all([frame(a, +time.value), frame(b, +time.value)]); if (my !== tok) return;
+      cA.width = cB.width = cw; cA.height = cB.height = ch;
+      const ga = cA.getContext('2d'), gb = cB.getContext('2d'); gb.fillStyle = '#000'; gb.fillRect(0, 0, cw, ch); ga.drawImage(fa, 0, 0, cw, ch);
+      const sc = Math.min(cw / L[b].w, ch / L[b].h), dw = L[b].w * sc, dh = L[b].h * sc; gb.drawImage(fb, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+      capA.textContent = tag(a) + ' · ' + L[a].file.name; capB.textContent = tag(b) + ' · ' + L[b].file.name; fit(); cmpStatus.textContent = 'Fotograma en ' + (+time.value).toFixed(1) + ' s (' + fmtDur(+time.value) + ')';
+    } catch (e) { if (my === tok) cmpStatus.textContent = 'No pude leer el fotograma: ' + e.message; }
+  }
+  selA.addEventListener('change', render); selB.addEventListener('change', render);
+  const curtainCtl = h('div', { className: 'mm-ctl' }, h('label', {}, 'A ', selA), h('label', {}, 'B ', selB), nudge(-1), nudge(-.1), time, timeTxt, nudge(.1), nudge(1), h('label', {}, 'Divisor ', cut));
+  const tabS = btn('Lado a lado', () => show(false)), tabC = btn('Cortina de fotogramas', () => show(true));
+  const show = c => { side.hidden = sideCtl.hidden = c; curtain.hidden = curtainCtl.hidden = !c; tabS.setAttribute('aria-pressed', String(!c)); tabC.setAttribute('aria-pressed', String(c)); vv.forEach(v => v.pause()); if (c) render(); else cmpStatus.textContent = 'Pasa el dedo o el cursor por un video con zoom para mirar el mismo detalle en todos.'; };
+  cmpFs = document.fullscreenEnabled && cmpDlg.requestFullscreen ? btn('Pantalla completa', () => document.fullscreenElement ? document.exitFullscreen() : cmpDlg.requestFullscreen().catch(() => {})) : null;
+  cmpDlg.append(h('div', { className: 'mm-top' }, h('strong', { textContent: 'Comparar ' + L.length + ' archivos' }), h('div', { className: 'mm-seg' }, tabS, tabC), ...(cmpFs ? [cmpFs] : []), btn('✕ Cerrar', () => cmpDlg.close())), sideCtl, curtainCtl, cmpStatus, h('div', { className: 'mm-main' }, side, curtain), data);
+  setX(50); show(false); if (!cmpDlg.open) cmpDlg.showModal();
+  (async () => { for (let k = 0; k < L.length; k++) { if (!L[k].video) continue; await fpsOf(L[k]); if (!fpsTd[k] || !fpsTd[k].isConnected) return; fpsTd[k].textContent = fpsText(L[k]); } const t = L.map(fpsText), d = L.some(i => i.video) && new Set(t).size > 1; fpsTd.forEach(td => { if (td.isConnected) td.className = d ? 'mm-diff' : ''; }); })();
 }
 const card = (it, list, tag) => h('div', { className: 'mm-item' }, h('button', { type: 'button', className: 'mm-card', onclick: () => open(list, list.indexOf(it)) }, h('img', { src: it.thumb, alt: '' }), h('span', { textContent: (it.file.webkitRelativePath || it.file.name) }), h('small', { textContent: info(it) }), ...(tag ? [h('small', { className: 'mm-tag', textContent: '★ Sugerido: ' + tag })] : [])), h('button', { type: 'button', className: 'btn mm-del', textContent: '✕', title: 'Quitar de Mis archivos', 'aria-label': 'Quitar ' + it.file.name + ' de Mis archivos', onclick: () => drop(it) }));
 function clearStage() { stageFn = null; for (const v of stage.querySelectorAll('video,img')) { v.pause?.(); if (v.src.startsWith('blob:')) URL.revokeObjectURL(v.src); } stage.replaceChildren(); }
