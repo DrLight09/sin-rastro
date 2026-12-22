@@ -53,8 +53,7 @@ header h1{font:600 clamp(2.4rem,6vw,3.5rem)/1.05 var(--font-serif);letter-spacin
 .privacy{display:flex;gap:10px;align-items:flex-start;margin:0 0 32px;color:var(--muted);font-size:.9375rem;max-width:62ch}
 .privacy svg{flex:none;margin-top:3px;color:var(--accent)}
 
-.drop{display:block;width:100%;text-align:center;padding:52px 24px;border:2px dashed var(--line-strong);border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer;transition:background .15s,border-color .15s}
-.drop:hover,.drop.over{background:var(--tint);border-color:var(--accent)}
+.drop{display:block;width:100%;text-align:center;padding:52px 24px;border:2px dashed var(--line-strong);border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer;transition:background .15s,border-color .15s}.drop.over{background:var(--tint);border-color:var(--accent)}@media (hover:hover){.drop:hover{background:var(--tint);border-color:var(--accent)}}
 .drop:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .drop-title{display:block;font:600 1.5rem/1.2 var(--font-serif);margin-bottom:6px}
 .drop-sub{display:block;margin-bottom:14px}
@@ -125,8 +124,7 @@ dl.grid{margin:0}
 .help{margin:4px 0 0;font-size:.8125rem;color:var(--muted)}
 
 .checks{display:grid;gap:8px}
-.check{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:6px;cursor:pointer}
-.check:hover{border-color:var(--line-strong)}
+.check{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:6px;cursor:pointer}@media (hover:hover){.check:hover{border-color:var(--line-strong)}}
 .check input{flex:none;width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent)}
 .check:has(input:checked){border-color:var(--accent);background:var(--tint)}
 .check:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
@@ -149,11 +147,9 @@ pre.raw{margin:0;max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wr
 #status{margin:0;font-size:.9375rem;color:var(--muted);flex:1 1 220px}
 #status.bad{color:var(--err-ink)}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
-.btn{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:6px;border:1px solid var(--line-strong);background:transparent;color:var(--ink);cursor:pointer}
-.btn:hover:not(:disabled){border-color:var(--ink)}
+.btn{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:6px;border:1px solid var(--line-strong);background:transparent;color:var(--ink);cursor:pointer}@media (hover:hover){.btn:hover:not(:disabled){border-color:var(--ink)}}
 .btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.btn.primary:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}@media (hover:hover){.btn.primary:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover)}}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:600px){.btns{width:100%}.btns .btn{flex:1 1 auto}}
 footer.foot{margin-top:32px;color:var(--muted);font-size:.8125rem;max-width:66ch}
@@ -197,8 +193,7 @@ body:not(.mode-tools) #tools{display:none}
 .frow{display:flex;gap:10px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
 .frow .nm{flex:1;min-width:0;overflow-wrap:anywhere}
 .frow small{display:block;color:var(--muted)}
-.mini{font:inherit;min-width:38px;min-height:38px;border:1px solid var(--line-strong);border-radius:5px;background:transparent;color:inherit;cursor:pointer}
-.mini:hover:not(:disabled){border-color:var(--ink)}.mini:disabled{opacity:.4;cursor:default}
+.mini{font:inherit;min-width:38px;min-height:38px;border:1px solid var(--line-strong);border-radius:5px;background:transparent;color:inherit;cursor:pointer}@media (hover:hover){.mini:hover:not(:disabled){border-color:var(--ink)}}.mini:disabled{opacity:.4;cursor:default}
 .mini:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:12px;margin:14px 0}
 .pcard{border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--bg);text-align:center;font-size:.875rem}
@@ -214,8 +209,7 @@ body:not(.mode-tools) #tools{display:none}
 .tstage canvas{display:block}
 .tlayer{position:absolute;inset:0;overflow:hidden}
 .tlayer.add{cursor:crosshair}
-.ptxt{position:absolute;box-sizing:border-box;border:1px dashed transparent;cursor:text;line-height:1.15;overflow:visible;white-space:pre-wrap;color:transparent}
-.ptxt:hover,.ptxt:focus-visible{border-color:var(--accent);background:rgba(29,90,71,.14)!important;outline:none}
+.ptxt{position:absolute;box-sizing:border-box;border:1px dashed transparent;cursor:text;line-height:1.15;overflow:visible;white-space:pre-wrap;color:transparent}.ptxt:focus-visible{border-color:var(--accent);background:rgba(29,90,71,.14)!important;outline:none}@media (hover:hover){.ptxt:hover{border-color:var(--accent);background:rgba(29,90,71,.14)!important;outline:none}}
 .ptxt.ed{border-color:var(--accent)}
 .tedit{position:absolute;z-index:3;font:inherit;line-height:1.15;color:#000;background:#fffbe0;border:2px solid var(--accent);border-radius:3px;padding:2px 4px;resize:both;min-height:1.6em}
 .tnav2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 0}
@@ -224,8 +218,7 @@ body:not(.mode-tools) #tools{display:none}
 .tstep{font:600 1.125rem/1.3 var(--font-serif);margin:8px 0 10px}
 .frow .nm{font-weight:600}
 .tdrop.compact .drop-title{font-size:1rem;margin:0}
-.frow.pick{cursor:pointer}
-.frow.pick:hover{border-color:var(--accent)}
+.frow.pick{cursor:pointer}@media (hover:hover){.frow.pick:hover{border-color:var(--accent)}}
 .frow.pick:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .frow.sel{border-color:var(--accent);background:rgba(29,90,71,.12);box-shadow:0 0 0 1px var(--accent)}
 .frow .tag{font-size:.75rem;font-weight:700;letter-spacing:.04em;color:var(--accent);white-space:nowrap}
@@ -268,16 +261,13 @@ body:not(.mode-host) #host{display:none}
 .sh-file{display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;min-height:44px}
 .sh-file.on{border-color:var(--accent);background:var(--tint)}
 .sh-file input{width:24px;height:24px;margin:0 2px;flex:none;accent-color:var(--accent)}
-.sh-file .nm{flex:1;min-width:0;overflow-wrap:anywhere;font:inherit;text-align:left;background:none;border:0;color:inherit;cursor:pointer;padding:4px 0}
-.sh-file .nm:hover{text-decoration:underline}
+.sh-file .nm{flex:1;min-width:0;overflow-wrap:anywhere;font:inherit;text-align:left;background:none;border:0;color:inherit;cursor:pointer;padding:4px 0}@media (hover:hover){.sh-file .nm:hover{text-decoration:underline}}
 .sh-file .kd{flex:none;font-size:.8125rem;font-weight:600;color:var(--muted);border:1px solid var(--line-strong);border-radius:99px;padding:1px 9px}
 .sh-file .sz{flex:none;font-size:.8125rem;color:var(--muted)}
-.sh-file .x{flex:none;min-height:32px;min-width:32px;border:0;background:none;color:var(--muted);cursor:pointer;font-size:1rem;border-radius:6px}
-.sh-file .x:hover{color:var(--ink);background:var(--line)}
+.sh-file .x{flex:none;min-height:32px;min-width:32px;border:0;background:none;color:var(--muted);cursor:pointer;font-size:1rem;border-radius:6px}@media (hover:hover){.sh-file .x:hover{color:var(--ink);background:var(--line)}}
 .sh-hint{margin:0 0 10px;color:var(--muted);font-size:.9375rem}
 .sh-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
-.sh-act{font:inherit;text-align:left;display:flex;flex-direction:column;gap:3px;padding:12px 14px;border:1px solid var(--line-strong);border-radius:8px;background:transparent;color:var(--ink);cursor:pointer;min-height:64px}
-.sh-act:hover{border-color:var(--ink)}
+.sh-act{font:inherit;text-align:left;display:flex;flex-direction:column;gap:3px;padding:12px 14px;border:1px solid var(--line-strong);border-radius:8px;background:transparent;color:var(--ink);cursor:pointer;min-height:64px}@media (hover:hover){.sh-act:hover{border-color:var(--ink)}}
 .sh-act:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .sh-act b{font-weight:600}
 .sh-act span{font-size:.875rem;color:var(--muted)}
@@ -296,8 +286,7 @@ body.is-dragging::after{content:"Suelta para añadir los archivos";position:fixe
 .pickrow{display:grid;gap:4px;margin-top:10px}
 .pickrow select{font:inherit;min-height:42px;width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:6px;padding:0 8px}
 /* botón «Volver» (cabecera) y archivo abierto en la bandeja */
-.sh-back{display:inline-flex;align-items:center;gap:4px;flex:none;min-height:40px;padding:0 12px 0 6px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink);font:600 .9375rem var(--font-ui);cursor:pointer}
-.sh-back:hover{border-color:var(--accent);color:var(--accent)}
+.sh-back{display:inline-flex;align-items:center;gap:4px;flex:none;min-height:40px;padding:0 12px 0 6px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink);font:600 .9375rem var(--font-ui);cursor:pointer}@media (hover:hover){.sh-back:hover{border-color:var(--accent);color:var(--accent)}}
 .sh-back:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .sh-back[hidden]{display:none}
 @media(max-width:480px){.sh-back span{display:none}.sh-back{padding:0 8px}}
@@ -438,8 +427,7 @@ header h1,body.has-files header h1{flex:1;min-width:0;margin:0;font-size:1.25rem
 .sh-act .tx{display:flex;flex-direction:column;min-width:0;text-align:left}.sh-act small{font-size:.8125rem;color:var(--muted);line-height:1.35}
 .sh-act .go{display:none;flex:none;width:9px;height:9px;margin-left:auto;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(-45deg)}
 body.has-files:not(.is-working) .sh-actions{position:static;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;padding:0;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible}
-body.has-files:not(.is-working) .sh-act{flex:none;flex-direction:row;align-items:center;gap:14px;text-align:left;min-height:72px;padding:12px 14px;background:var(--surface);border:1px solid var(--line-strong);border-radius:14px}
-body.has-files:not(.is-working) .sh-act:hover{border-color:var(--accent);background:var(--tint)}
+body.has-files:not(.is-working) .sh-act{flex:none;flex-direction:row;align-items:center;gap:14px;text-align:left;min-height:72px;padding:12px 14px;background:var(--surface);border:1px solid var(--line-strong);border-radius:14px}@media (hover:hover){body.has-files:not(.is-working) .sh-act:hover{border-color:var(--accent);background:var(--tint)}}
 body.has-files:not(.is-working) .sh-act .go{display:block}
 body.has-files:not(.is-working) .sh-act b{font-size:1rem}
 body.has-files:not(.is-working) .wrap{display:block;max-width:760px}
@@ -560,8 +548,7 @@ body.has-files:not(.is-working) .sh-act small{font-size:.8125rem;line-height:1.3
 .md-edcol,.md-prevcol{display:flex;flex-direction:column;min-width:0}
 .md-edcol{border-right:1px solid var(--line)}
 .md-tools{display:flex;flex-wrap:wrap;gap:4px;padding:8px;border-bottom:1px solid var(--line)}
-.md-tools button{font:600 .875rem var(--font-ui);min-width:40px;min-height:40px;padding:0 8px;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--ink);cursor:pointer}
-.md-tools button:hover{background:var(--tint);border-color:var(--line)}
+.md-tools button{font:600 .875rem var(--font-ui);min-width:40px;min-height:40px;padding:0 8px;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--ink);cursor:pointer}@media (hover:hover){.md-tools button:hover{background:var(--tint);border-color:var(--line)}}
 .md-tools button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
 .md-ta{flex:1;min-height:60vh;width:100%;box-sizing:border-box;resize:vertical;border:0;padding:14px 16px;background:transparent;color:var(--ink);font:.9375rem/1.6 var(--font-mono);tab-size:4}
 .md-ta:focus{outline:none;box-shadow:inset 0 0 0 2px var(--accent)}
@@ -618,7 +605,7 @@ body.has-files:not(.is-working) .sh-act small{font-size:.8125rem;line-height:1.3
 .svg-arow .av{display:flex;gap:6px;min-width:0}
 .svg-arow input[type=text],.svg-txt,.svg-fields input,.svg-fields textarea{font:.875rem var(--font-mono);min-height:36px;width:100%;box-sizing:border-box;min-width:0;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:5px;padding:4px 8px}
 .svg-arow .cp{flex:none;width:40px;height:36px;padding:0;border:1px solid var(--line-strong);border-radius:5px;background:none}
-.svg-arow .x{min-height:32px;min-width:32px;border:0;background:none;color:var(--muted);cursor:pointer;border-radius:6px}.svg-arow .x:hover{background:var(--line);color:var(--ink)}
+.svg-arow .x{min-height:32px;min-width:32px;border:0;background:none;color:var(--muted);cursor:pointer;border-radius:6px}@media (hover:hover){.svg-arow .x:hover{background:var(--line);color:var(--ink)}}
 .svg-arow.add .btn{min-height:36px;padding:0 12px}
 /* metadatos */
 .svg-fields{display:grid;gap:6px;margin-top:12px}.svg-fields label{font-weight:600;font-size:.9375rem}.svg-fields input,.svg-fields textarea{font-family:var(--font-ui);font-size:.9375rem}
@@ -751,8 +738,7 @@ body.has-files:not(.is-working) .sh-act small{font-size:.8125rem;line-height:1.3
 .svg-fshud .svg-npick{width:auto;max-width:210px;min-height:34px}
 .svg-hudinfo{font-size:.85rem;color:var(--muted);white-space:nowrap}
 .svg-fshud input[type=range]{width:90px}
-.svg-nodes-ovl .mid-h{pointer-events:all;cursor:copy;opacity:.55}
-.svg-nodes-ovl .mid-h:hover{opacity:1}
+.svg-nodes-ovl .mid-h{pointer-events:all;cursor:copy;opacity:.55}@media (hover:hover){.svg-nodes-ovl .mid-h:hover{opacity:1}}
 .svg-nodes-ovl .mid-h circle{fill:#fff;stroke:var(--accent);stroke-width:1.5}
 .svg-nodes-ovl .mid-h path{stroke:var(--accent);stroke-width:1.8;fill:none}
 
@@ -859,8 +845,7 @@ span.ms{display:inline-block}
 .svg-nodes-ovl .ctl-h.on{fill:#ff8a00;stroke-width:2}
 .svg-nodes-ovl .seg-hit.hov{stroke:rgba(224,48,154,.55);stroke-width:6}
 .svg-nodes-ovl .nd-n{font-size:11px;font-weight:700;fill:#12324f;paint-order:stroke;stroke:#fff;stroke-width:3px;pointer-events:none;user-select:none}
-.svg-segstate{font-size:.88rem;color:var(--muted);margin-top:2px}
-.svg-segrow:hover,.svg-segrow:focus-within{border-color:#e0309a}
+.svg-segstate{font-size:.88rem;color:var(--muted);margin-top:2px}.svg-segrow:focus-within{border-color:#e0309a}@media (hover:hover){.svg-segrow:hover{border-color:#e0309a}}
 
 /* ===== v5.2: contraste en modo oscuro y controles táctiles más grandes ===== */
 @media(prefers-color-scheme:dark){.al-ok,.svg-nodes-ovl .al-ok{color:#7fd4a8}.al-near{color:#f0b35a}.ie-warn{color:#f0b35a}.svg-nodes-ovl .nd-n{fill:#e8f1ff;stroke:#101413}.svg-nodes-ovl .al-rule{stroke:#6fb0ff}.ie-cbadge{background:rgba(0,0,0,.85)}}
@@ -957,8 +942,7 @@ html,body{max-width:100%;overflow-x:clip}
 }
 
 /* renombrar en la bandeja */
-.sh-file .ed{border:0;background:transparent;color:var(--muted);cursor:pointer;min-width:30px;min-height:30px;border-radius:6px;font-size:1rem}
-.sh-file .ed:hover{background:var(--tint);color:var(--ink)}
+.sh-file .ed{border:0;background:transparent;color:var(--muted);cursor:pointer;min-width:30px;min-height:30px;border-radius:6px;font-size:1rem}@media (hover:hover){.sh-file .ed:hover{background:var(--tint);color:var(--ink)}}
 .sh-file .rn{min-width:0;flex:1;font:inherit;padding:4px 6px;border:1px solid var(--accent);border-radius:6px}
 .sh-file .fr{font-size:.72rem;color:var(--muted);font-style:italic}
 .sh-file input.rn{width:auto;height:auto}
@@ -1004,11 +988,9 @@ h1,h2,h3{text-wrap:balance}
 :where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-ctl)}
 
 /* botones */
-.btn{min-height:var(--ctl-h);padding:0 16px;border-radius:var(--r-ctl);font-weight:600;font-size:.9375rem;letter-spacing:-.005em;transition:background .15s var(--ease),border-color .15s var(--ease),box-shadow .15s var(--ease),transform .06s var(--ease)}
-.btn:not(.primary):not(:disabled):hover{background:var(--tint);border-color:var(--line-strong)}
+.btn{min-height:var(--ctl-h);padding:0 16px;border-radius:var(--r-ctl);font-weight:600;font-size:.9375rem;letter-spacing:-.005em;transition:background .15s var(--ease),border-color .15s var(--ease),box-shadow .15s var(--ease),transform .06s var(--ease)}@media (hover:hover){.btn:not(.primary):not(:disabled):hover{background:var(--tint);border-color:var(--line-strong)}}
 .btn:active:not(:disabled){transform:translateY(1px)}
-.btn.primary{box-shadow:0 1px 2px rgba(16,24,20,.2)}
-.btn.primary:not(:disabled):hover{box-shadow:0 3px 12px color-mix(in srgb,var(--accent) 38%,transparent)}
+.btn.primary{box-shadow:0 1px 2px rgba(16,24,20,.2)}@media (hover:hover){.btn.primary:not(:disabled):hover{box-shadow:0 3px 12px color-mix(in srgb,var(--accent) 38%,transparent)}}
 .btn:disabled{opacity:.5}
 .btn.sm{min-height:var(--ctl-sm);padding:0 12px;font-size:.85rem}
 @media(pointer:coarse){.btn.sm{min-height:40px}}
@@ -1022,8 +1004,7 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acce
 .md-bar:has(>.md-tog>.btn[data-m]){row-gap:6px}
 .md-bar>.md-tog:has(>.btn[data-m]){display:flex;flex:1 1 100%;flex-wrap:nowrap;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin-bottom:2px}
 .md-bar>.md-tog:has(>.btn[data-m])::-webkit-scrollbar{display:none}
-.md-bar>.md-tog>.btn[data-m]{flex:none;position:relative;border:0;background:transparent;border-radius:10px 10px 0 0;min-height:44px;padding:0 16px;color:var(--muted);box-shadow:none}
-.md-bar>.md-tog>.btn[data-m]:hover{background:var(--tint)!important;color:var(--ink)}
+.md-bar>.md-tog>.btn[data-m]{flex:none;position:relative;border:0;background:transparent;border-radius:10px 10px 0 0;min-height:44px;padding:0 16px;color:var(--muted);box-shadow:none}@media (hover:hover){.md-bar>.md-tog>.btn[data-m]:hover{background:var(--tint)!important;color:var(--ink)}}
 .md-bar>.md-tog>.btn[data-m][aria-pressed="true"]{background:transparent;color:var(--accent);font-weight:700}
 .md-bar>.md-tog>.btn[data-m][aria-pressed="true"]::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
 /* acciones: la principal destaca, el resto es más discreto y más compacto */
@@ -1055,8 +1036,7 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acce
 .svg-nside .btns{gap:6px}
 
 /* portada: tarjetas con ícono */
-.caps li{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:var(--r-card);transition:transform .18s var(--ease),box-shadow .18s var(--ease)}
-.caps li:hover{transform:translateY(-2px);box-shadow:var(--lift)}
+.caps li{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:var(--r-card);transition:transform .18s var(--ease),box-shadow .18s var(--ease)}@media (hover:hover){.caps li:hover{transform:translateY(-2px);box-shadow:var(--lift)}}
 .caps li .tx{min-width:0}.caps li b{font-size:1rem;margin-bottom:2px}
 .caps li .ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--tint);color:var(--accent)}
 .caps li .ico svg{width:22px;height:22px}
@@ -1138,6 +1118,19 @@ dialog::backdrop{background:rgba(10,16,13,.5);backdrop-filter:blur(3px)}
 .mm-fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:8px;margin:8px 0}
 .mm-f{display:grid;gap:2px;font-size:.8rem}
 .mm-f input,.mm-f select{width:100%;box-sizing:border-box;min-width:0}
+.mm-item{position:relative}.mm-item .mm-card{width:100%;height:100%;box-sizing:border-box}.mm-del{position:absolute;top:4px;right:4px;min-width:2.2rem;min-height:2.2rem}
+.mm-seg .btn{-webkit-tap-highlight-color:transparent}
+/* Campos del visor */
+.mm-filters input,.mm-filters select{font:inherit;color:inherit;background:transparent;border:1px solid var(--line,#8886);border-radius:10px;padding:.5rem .65rem;min-height:2.5rem;box-sizing:border-box}
+.mm-filters input:focus-visible,.mm-filters select:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+.mm-filters input[type=number]{-moz-appearance:textfield;appearance:textfield}
+.mm-filters input[type=number]::-webkit-inner-spin-button,.mm-filters input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.mm-filters input::placeholder{opacity:.55}
+.mm-f>span{font-weight:600;opacity:.75}
+.mm-pair{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center}
+.mm-banner{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mm-gact{grid-column:1/-1}.mm-tag{font-weight:600}
+.mm-banner small{flex-basis:100%;opacity:.8}
 </style>
 </head>
 <body>
@@ -8532,7 +8525,17 @@ window.Visor = (() => {
     if (!en.isDirectory) return; const rd = en.createReader(); let batch;
     do { batch = await new Promise((ok, no) => rd.readEntries(ok, no)); for (const c of batch) await walk(c, prefix + en.name + '/', out); } while (batch.length);
   }
-  async function createFolderProjects(list) {                                 // list: [{ file, path: 'Carpeta/sub/archivo.ext' }]
+  const prog = (() => { let el; return { show(t) { if (!el) { el = document.createElement('div'); el.className = 'toast ok'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:1001'; document.body.append(el); } el.textContent = t; return new Promise(r => setTimeout(r, 30)); }, hide() { if (el) el.remove(); el = null; } }; })();
+  async function createFolderProjects(list) {
+    try {
+      if (await V.ui.confirm('Cargaste una carpeta con ' + list.length + ' archivos. ¿La cargo solo en «Mis archivos» (rápido, sin límite de tamaño) o la guardo además como proyecto (queda guardada en el navegador, con límites de tamaño)?', { ok: 'Solo cargar', cancel: 'Crear proyecto' })) {
+        const fl = list.filter(x => { const seg = x.path.split('/'); return !seg.some((q, i) => q.startsWith('.') || (i === seg.length - 1 && JUNK.test(q))); }).map(x => x.file);
+        await prog.show('Cargando ' + fl.length + ' archivos…'); await V.shell.ingest(fl); toast(fl.length + ' archivos cargados en «Mis archivos». No se guardó ningún proyecto.'); return;
+      }
+      await prog.show('Preparando ' + list.length + ' archivos…'); return await createFolderProjects0(list);
+    } finally { prog.hide(); }
+  }
+  async function createFolderProjects0(list) {                                 // list: [{ file, path: 'Carpeta/sub/archivo.ext' }]
     const roots = new Map();
     for (const x of list) {
       const seg = x.path.split('/'); if (seg.length < 2 || seg.some((q, i) => q.startsWith('.') || (i === seg.length - 1 && JUNK.test(q)))) continue;      // sin ocultos ni basura del sistema
@@ -8546,21 +8549,22 @@ window.Visor = (() => {
         groups = [...subs].map(([name, files]) => ({ name, files })); if (loose.length) groups.unshift({ name: top.name + ' (sueltos)', files: loose });
       }
     }
-    const names = (await dbAll().catch(() => [])).filter(r => !r.auto).map(r => r.name), made = []; let big = 0, cut = 0; const now = Date.now();
+    const names = (await dbAll().catch(() => [])).filter(r => !r.auto).map(r => r.name), made = []; let big = 0, cut = 0; const extras = [], now = Date.now();
     for (const gp of groups) {
-      let files = gp.files.filter(x => x.file.size < BIG || (big++, false)); if (!files.length) continue;
-      if (files.length > MAXF) { cut += files.length - MAXF; files = files.slice(0, MAXF); }
+      let files = gp.files.filter(x => x.file.size < BIG || (big++, extras.push(x.file), false)); if (!files.length) continue;
+      if (files.length > MAXF) { cut += files.length - MAXF; extras.push(...files.slice(MAXF).map(x => x.file)); files = files.slice(0, MAXF); }
       files.sort((a, b) => a.path.localeCompare(b.path, 'es', { numeric: true }));
       const cnt = new Map(); files.forEach(x => { const b = x.path.split('/').pop(); cnt.set(b, (cnt.get(b) || 0) + 1); });
       const items = files.map(x => { const seg = x.path.split('/'), b = seg[seg.length - 1]; return { name: cnt.get(b) > 1 && seg.length > 2 ? seg[seg.length - 2] + ' - ' + b : b, type: x.file.type || '', lastModified: x.file.lastModified, blob: x.file, from: null, edited: false, selected: true, ref: null }; });
       let nm = gp.name, n = 2; while (names.includes(nm)) nm = gp.name + ' (' + n++ + ')'; names.push(nm);
       const rec = { id: uid(), name: nm, created: now, updated: now, items, open: null, tab: null, bytes: items.reduce((a, i) => a + i.blob.size, 0) };
-      await dbPut(rec); made.push(rec);
+      await prog.show('Guardando «' + nm + '» (' + items.length + ' archivos)… puede tardar un momento'); await dbPut(rec); made.push(rec);
     }
-    const note = (big ? ' ' + big + ' archivo(s) de 100 MB o más no se incluyeron.' : '') + (cut ? ' Se incluyeron los primeros ' + MAXF + ' archivos por proyecto (' + cut + ' más quedaron fuera).' : '');
-    if (!made.length) { toast('No encontré archivos que guardar en esa carpeta.' + note, true); return; }
-    if (made.length === 1) { toast('Proyecto «' + made[0].name + '» creado con ' + made[0].items.length + (made[0].items.length === 1 ? ' archivo.' : ' archivos.') + note); await openProject(made[0], 'replace'); }
-    else { toast('Creé ' + made.length + ' proyectos: ' + made.map(r => '«' + r.name + '»').join(', ') + '.' + note); openDialog(); }
+    const note = (big ? ' ' + big + ' archivo(s) de 100 MB o más no caben en un proyecto: están cargados en «Mis archivos» mientras no cierres la página.' : '') + (cut ? ' Se incluyeron los primeros ' + MAXF + ' archivos por proyecto (' + cut + ' más están cargados en «Mis archivos», fuera del proyecto).' : '');
+    const addExtras = () => { if (extras.length) V.workspace.add(extras, { quiet: true }); };
+    if (!made.length) { addExtras(); toast(extras.length ? 'Los ' + extras.length + ' archivos son demasiado grandes para guardarse en un proyecto; los cargué en «Mis archivos».' : 'No encontré archivos que guardar en esa carpeta.', !extras.length); return; }
+    if (made.length === 1) { toast('Proyecto «' + made[0].name + '» creado con ' + made[0].items.length + (made[0].items.length === 1 ? ' archivo.' : ' archivos.') + note); await openProject(made[0], 'replace'); addExtras(); }
+    else { toast('Creé ' + made.length + ' proyectos: ' + made.map(r => '«' + r.name + '»').join(', ') + '.' + note); addExtras(); openDialog(); }
   }
   const folderIn = t('input', { type: 'file', hidden: true, multiple: true, 'aria-label': 'Subir carpeta' }); folderIn.setAttribute('webkitdirectory', ''); document.body.append(folderIn);
   folderIn.addEventListener('change', () => { const l = [...folderIn.files].map(f => ({ file: f, path: f.webkitRelativePath || f.name })); folderIn.value = ''; if (l.length) createFolderProjects(l).catch(e => toast(e.message || String(e), true)); });
@@ -8646,7 +8650,7 @@ window.Visor = (() => {
       dlg.querySelector('.pj-list').before(box);
     });
   }
-  V.projects = { save: saveProject, list: dbAll, open: openProject, openDialog, remove: dbDel, activeId: () => active.id, clearActive: () => { active.id = ''; } };
+  V.projects = { save: saveProject, list: dbAll, open: openProject, openDialog, remove: dbDel, removeItems: async (id, names) => { const rec = (await dbAll()).find(r => r.id === id); if (!rec) return; rec.items = rec.items.filter(i => !names.includes(i.name)); rec.bytes = rec.items.reduce((a, i) => a + i.blob.size, 0); rec.updated = Date.now(); await dbPut(rec); }, activeId: () => active.id, clearActive: () => { active.id = ''; } };
 })();
 </script>
 <script>/* Otras formas de entrada y atajos: pegar (Ctrl+V), abrir desde el sistema (app instalada) y la lista de atajos (tecla «?»).
@@ -8827,6 +8831,9 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
 const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const btn = (text, onclick) => h('button', { type: 'button', className: 'btn', textContent: text, onclick });
 const setBusy = b => { busy = b; ui(); };
+const cache = new Map(), KEEP = 'sr-mm-keep', keep = () => { try { return localStorage.getItem(KEEP) === '1'; } catch (_) { return false; } };
+const idb = async (mode, fn) => { const d = await new Promise((ok, no) => { const r = indexedDB.open('sr-mm', 1); r.onupgradeneeded = () => r.result.createObjectStore('a'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); return new Promise((ok, no) => { const tx = d.transaction('a', mode), rq = fn(tx.objectStore('a')); tx.oncomplete = () => { d.close(); ok(rq && rq.result); }; tx.onerror = () => no(tx.error); }); };
+const keyOf = e => e.key || e.name + '|' + e.file.size + '|' + e.file.lastModified;
 let items = [], shown = [], stop = false, busy = false, at = 0;
 const wait = (el, ev) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error('tiempo agotado')), 10000); el.addEventListener(ev, () => { clearTimeout(t); ok(); }, { once: true }); el.addEventListener('error', () => { clearTimeout(t); no(new Error('no se puede leer')); }, { once: true }); });
 const cv = h('canvas', { width: 9, height: 8 }), cx = cv.getContext('2d', { willReadFrequently: true });
@@ -8871,23 +8878,41 @@ const dlg = h('dialog', { className: 'pwdlg mm-dlg' }); dlg.setAttribute('aria-l
 const status = h('p', { className: 'help' }), grid = h('div', { className: 'mm-grid' }), stage = h('div', { className: 'mm-stage' });
 const opt = (label, list) => { const s = h('select', {}, ...list.map(([v, t]) => new Option(t, v))); s.setAttribute('aria-label', label); return s; };
 const kind = opt('Tipo', [['', 'Todo'], ['v', 'Videos'], ['i', 'Imágenes']]), sort = opt('Orden', [['name', 'Por nombre'], ['duration', 'Por duración'], ['size', 'Por tamaño'], ['h', 'Por resolución']]);
-const num = ph => { const i = h('input', { type: 'number', min: 0, placeholder: ph }); i.setAttribute('aria-label', ph); return i; };
-const min = num('Segundos mín.'), max = num('Segundos máx.'), mb = num('MB mín.'), height = num('Alto mín. (px)'), text = h('input', { type: 'search', placeholder: 'Nombre o formato' });
+const num = (ph, aria) => { const i = h('input', { type: 'number', min: 0, inputMode: 'decimal', placeholder: ph }); i.setAttribute('aria-label', aria || ph); return i; };
+const min = num('mín.', 'Duración mínima en segundos'), max = num('máx.', 'Duración máxima en segundos'), mb = num('Sin límite', 'Tamaño mínimo en MB'), height = num('Sin límite', 'Alto mínimo en píxeles'), text = h('input', { type: 'search', placeholder: 'Nombre o formato' });
 const info = it => it.w + '×' + it.h + ' · ' + (it.file.size / 1e6).toFixed(1) + ' MB' + (it.video ? ' · ' + it.duration.toFixed(1) + ' s' : '');
-const card = (it, list) => h('button', { type: 'button', className: 'mm-card', onclick: () => open(list, list.indexOf(it)) }, h('img', { src: it.thumb, alt: '' }), h('span', { textContent: (it.file.webkitRelativePath || it.file.name) }), h('small', { textContent: info(it) }));
+async function removeMany(list, what) {
+  const W = Visor.workspace, es = list.map(it => W.entries.find(x => x.id === it.id)).filter(Boolean); if (!es.length) return false;
+  if (!confirm('¿Quitar ' + what + ' de «Mis archivos»? Los archivos originales de tu equipo o celular NO se borran: tendrás que eliminarlos tú desde tu gestor de archivos.')) return false;
+  const pid = Visor.projects.activeId();
+  if (pid && confirm('¿Quitar también del proyecto guardado que tienes abierto? Libera espacio en el navegador y no se puede deshacer.')) { try { await Visor.projects.removeItems(pid, es.map(e => e.name)); } catch (err) { alert('No pude quitarlo del proyecto: ' + err.message); return false; } }
+  es.forEach(e => W.remove(e.id)); return true;
+}
+const drop = it => removeMany([it], '«' + it.file.name + '»');
+const best = g => g.slice().sort((a, b) => b.w * b.h - a.w * a.h || b.file.size - a.file.size || a.file.lastModified - b.file.lastModified)[0];
+const surplus = onlyExact => (dups || []).filter(x => !onlyExact || x.exact).flatMap(({ g }) => { const live = g.filter(i => items.includes(i)); if (live.length < 2) return []; const b = best(live); return live.filter(i => i !== b); });
+async function bulkExact() { const l = surplus(true); if (!l.length) { status.textContent = 'No hay duplicados exactos que quitar.'; return; } await removeMany(l, l.length + ' archivos sobrantes de los duplicados exactos (se conserva el mejor de cada grupo)'); }
+async function copyList() { const l = surplus(false).map(i => i.file.webkitRelativePath || i.file.name).join('\n'); try { await navigator.clipboard.writeText(l); status.textContent = 'Lista copiada: son los archivos que sobran (se conserva el sugerido de cada grupo). Bórralos desde tu gestor de archivos.'; } catch (_) { prompt('Copia esta lista de archivos sobrantes:', l); } }
+const card = (it, list, tag) => h('div', { className: 'mm-item' }, h('button', { type: 'button', className: 'mm-card', onclick: () => open(list, list.indexOf(it)) }, h('img', { src: it.thumb, alt: '' }), h('span', { textContent: (it.file.webkitRelativePath || it.file.name) }), h('small', { textContent: info(it) }), ...(tag ? [h('small', { className: 'mm-tag', textContent: '★ Sugerido para conservar' })] : [])), h('button', { type: 'button', className: 'btn mm-del', textContent: '✕', title: 'Quitar de Mis archivos', 'aria-label': 'Quitar ' + it.file.name + ' de Mis archivos', onclick: () => drop(it) }));
 function clearStage() { const v = stage.querySelector('video,img'); if (v) { v.pause?.(); URL.revokeObjectURL(v.src); } stage.replaceChildren(); }
 function open(list, i) {
   clearStage(); shown = list; at = (i + list.length) % list.length; const it = list[at];
-  stage.append(h(it.video ? 'video' : 'img', { src: URL.createObjectURL(it.file), controls: true, alt: it.file.name }), h('div', { className: 'btns' }, btn('◀', () => open(list, at - 1)), h('span', { textContent: (at + 1) + '/' + list.length + ' · ' + it.file.name + ' · ' + info(it) }), btn('▶', () => open(list, at + 1)), btn('Cerrar vista', clearStage)));
+  stage.append(h(it.video ? 'video' : 'img', { src: URL.createObjectURL(it.file), controls: true, alt: it.file.name }), h('div', { className: 'btns' }, btn('◀', () => open(list, at - 1)), h('span', { textContent: (at + 1) + '/' + list.length + ' · ' + it.file.name + ' · ' + info(it) }), btn('▶', () => open(list, at + 1)), btn('Quitar de Mis archivos', () => drop(it)), btn('Cerrar vista', clearStage)));
   stage.scrollIntoView({ block: 'nearest' });
 }
+let dups = null, dupsFor = '', view = 'list';
+const sig = () => items.map(i => i.id).join(',');
+const pass = i => { const q = text.value.toLowerCase(); return (!kind.value || (kind.value === 'v') === i.video) && (!min.value || i.duration >= +min.value) && (!max.value || i.duration <= +max.value) && (!mb.value || i.file.size >= mb.value * 1e6) && (!height.value || i.h >= +height.value) && (i.file.name + ' ' + i.file.type).toLowerCase().includes(q); };
+const order = (a, b) => sort.value === 'name' ? a.file.name.localeCompare(b.file.name) : sort.value === 'size' ? b.file.size - a.file.size : b[sort.value] - a[sort.value];
 function draw() {
-  const q = text.value.toLowerCase();
-  const list = items.filter(i => (!kind.value || (kind.value === 'v') === i.video) && (!min.value || i.duration >= +min.value) && (!max.value || i.duration <= +max.value) && (!mb.value || i.file.size >= mb.value * 1e6) && (!height.value || i.h >= +height.value) && (i.file.name + ' ' + i.file.type).toLowerCase().includes(q));
-  list.sort((a, b) => sort.value === 'name' ? a.file.name.localeCompare(b.file.name) : sort.value === 'size' ? b.file.size - a.file.size : b[sort.value] - a[sort.value]);
-  grid.replaceChildren(...list.map(i => card(i, list)));
+  const ready = !!dups && dupsFor === sig(); if (view === 'dups' && (!ready || !dups.length)) view = 'list'; const dv = view === 'dups';
+  banner.hidden = !dv; let n;
+  if (dv) {
+    const alive = new Set(items), groups = dups.map(({ exact, g }) => ({ exact, g: g.filter(i => alive.has(i) && pass(i)).sort(order) })).filter(x => x.g.length > 1);
+    grid.replaceChildren(...groups.flatMap(({ exact, g }) => { const b = best(g); return [h('h3', { textContent: (exact ? 'Duplicados exactos (mismos bytes)' : 'Posibles coincidencias (revísalas)') + ': ' + g.length }), h('div', { className: 'mm-gact' }, btn('Quitar los demás y conservar el sugerido', () => removeMany(g.filter(i => i !== b), (g.length - 1) + ' archivos de este grupo'))), ...g.map(i => card(i, g, i === b))]; })); n = groups.length;
+  } else { const list = items.filter(pass).sort(order); grid.replaceChildren(...list.map(i => card(i, list))); n = list.length; }
   empty.hidden = !!items.length || busy; empty.textContent = scope === 'sel' ? 'No hay imágenes ni videos seleccionados. Marca archivos en la lista o cambia a «Todos».' : 'No hay imágenes ni videos en «Mis archivos».';
-  if (!busy) status.textContent = list.length + ' de ' + items.length + ' archivos';
+  if (!busy) status.textContent = dv ? (n ? n + ' grupos con los filtros actuales' : 'No hay duplicados con los filtros actuales') : n + ' de ' + items.length + ' archivos' + (ready ? ' · ' + dups.length + ' grupos de duplicados' : '') + (items.length && !n ? ' · Ningún archivo coincide con los filtros' : '');
 }
 const media = f => /^(image|video)\//.test(f.type) || /\.(mkv|mov|m4v|avif|heic)$/i.test(f.name);
 let scope = 'all', again = false;
@@ -8895,53 +8920,77 @@ const want = () => { const W = Visor.workspace, all = W.entries.filter(e => medi
 async function sync() {
   if (busy) { again = true; return; }
   setBusy(true); stop = false; let bad = 0, n = 0;
-  const w = want(); items = items.filter(i => w.some(e => e.id === i.id));
-  const todo = w.filter(e => !items.some(i => i.id === e.id));
+  const wasReady = !!dups && dupsFor === sig(), old = new Set(items);
+  const w = want(), ids = new Set(Visor.workspace.entries.map(e => e.id)); for (const k of [...cache.keys()]) if (!ids.has(k)) cache.delete(k);
+  const rebuild = () => { items = w.map(e => cache.get(e.id)).filter(Boolean); };
+  const todo = w.filter(e => !cache.has(e.id)); rebuild();
   for (const e of todo) {
     if (stop) break;
     status.textContent = 'Analizando ' + (++n) + ' de ' + todo.length + '…';
-    try { items.push(Object.assign(await probe(e.file), { id: e.id })); } catch (_) { bad++; }
-    if (n % 4 === 0) { busy = false; draw(); busy = true; }
+    try {
+      let r = keep() ? await idb('readonly', s => s.get(keyOf(e))).catch(() => null) : null;
+      if (!r) { r = await probe(e.file); if (keep()) idb('readwrite', s => s.put({ video: r.video, duration: r.duration, w: r.w, h: r.h, hashes: r.hashes, thumb: r.thumb }, keyOf(e))).then(stats).catch(() => {}); }
+      cache.set(e.id, Object.assign(r, { file: e.file, id: e.id }));
+    } catch (_) { bad++; }
+    if (n % 4 === 0) { rebuild(); busy = false; draw(); busy = true; }
   }
-  setBusy(false); draw();
+  rebuild(); if (wasReady && items.every(i => old.has(i))) { const live = new Set(items); dups = dups.map(({ exact, g }) => ({ exact, g: g.filter(i => live.has(i)) })).filter(x => x.g.length > 1); dupsFor = sig(); }
+  setBusy(false); draw(); arm();
   if (bad) status.textContent += ' · ' + bad + ' no compatibles con este navegador';
   if (again) { again = false; sync(); }
 }
-async function duplicates() {
-  if (busy) return; setBusy(true); stop = false; const groups = [], used = new Set();
+async function computeDups(auto) {
+  if (busy) return; const key = sig();
+  if (items.length < 2) { dups = []; dupsFor = key; return; }
+  setBusy(true); stop = false; const groups = [], used = new Set();
   try {
     for (const exact of [true, false]) for (let i = 0; i < items.length && !stop; i++) {
       const a = items[i]; if (used.has(a)) continue;
-      status.textContent = (exact ? 'Comparando bytes ' : 'Comparando fotogramas ') + (i + 1) + ' de ' + items.length;
+      status.textContent = (auto ? 'Buscando duplicados en segundo plano… ' : exact ? 'Comparando bytes ' : 'Comparando fotogramas ') + (i + 1) + ' de ' + items.length;
       const g = [a];
       for (const b of items.slice(i + 1)) if (!used.has(b) && (exact ? await same(a.file, b.file) : similar(a, b))) g.push(b);
       if (g.length > 1) { g.forEach(x => used.add(x)); groups.push({ exact, g }); }
       await new Promise(r => setTimeout(r));
     }
-    grid.replaceChildren(...groups.flatMap(({ exact, g }) => [h('h3', { textContent: (exact ? 'Duplicados exactos (mismos bytes)' : 'Posibles coincidencias (revísalas)') + ': ' + g.length }), ...g.map(i => card(i, g))]));
-    status.textContent = stop ? 'Comparación detenida: resultados parciales.' : groups.length + ' grupos encontrados. Cambia un filtro para volver a la lista.';
+    if (!stop) { dups = groups; dupsFor = key; }
   } catch (e) { status.textContent = 'No se pudo comparar: ' + e.message; }
   setBusy(false);
+}
+async function duplicates() {
+  if (busy) return;
+  if (!dups || dupsFor !== sig()) await computeDups(false);
+  if (dups && dupsFor === sig()) { view = 'dups'; draw(); ui(); } else { draw(); ui(); }
 }
 const f = (label, ...c) => h('label', { className: 'mm-f' }, h('span', { textContent: label }), ...c);
 const seg = (a, b, key) => h('div', { className: 'mm-seg', role: 'group' }, ...[a, b].map(([v, t]) => { const x = btn(t, () => { scope = v; ui(); sync(); }); x.dataset.v = v; return x; }));
 const scopeSeg = seg(['sel', 'Seleccionados'], ['all', 'Todos'], 'scope');
 const stopBtn = btn('Detener', () => { stop = true; }), dupBtn = btn('Buscar duplicados', duplicates), clearF = btn('Limpiar filtros', () => { for (const c of [kind, sort, min, max, mb, height, text]) c.value = c.defaultValue ?? c.options?.[0]?.value ?? ''; kind.value = ''; sort.value = 'name'; draw(); });
-const filters = h('details', { className: 'mm-filters', open: true }, h('summary', { textContent: 'Filtros y orden' }), h('div', { className: 'mm-fgrid' }, f('Tipo', kind), f('Ordenar', sort), f('Duración mín. (s)', min), f('Duración máx. (s)', max), f('Tamaño mín. (MB)', mb), f('Alto mín. (px)', height), f('Buscar', text)), clearF);
+const filters = h('details', { className: 'mm-filters', open: true }, h('summary', { textContent: 'Filtros y orden' }), h('div', { className: 'mm-fgrid' }, f('Tipo', kind), f('Ordenar', sort), f('Duración (segundos)', h('div', { className: 'mm-pair' }, min, h('span', { textContent: '–', 'aria-hidden': 'true' }), max)), f('Tamaño mínimo (MB)', mb), f('Alto mínimo (px)', height), f('Buscar', text)), clearF);
+const autoBox = h('input', { type: 'checkbox', checked: true, onchange: () => { try { localStorage.setItem('sr-mm-auto', autoBox.checked ? '1' : '0'); } catch (_) {} arm(); } });
+try { autoBox.checked = localStorage.getItem('sr-mm-auto') !== '0'; } catch (_) {}
+const keepBox = h('input', { type: 'checkbox', checked: keep(), onchange: () => { try { localStorage.setItem(KEEP, keepBox.checked ? '1' : '0'); } catch (_) {} stats(); } });
+const saved = h('p', { className: 'help' });
+async function stats() { try { const all = await idb('readonly', s => s.getAll()); saved.textContent = all.length ? all.length + ' análisis guardados (≈ ' + Math.max(1, Math.round(all.reduce((a, r) => a + (r.thumb ? r.thumb.length : 0) + 200, 0) / 1024)) + ' KB).' : 'No hay análisis guardados.'; } catch (_) { saved.textContent = ''; } }
+const memory = h('details', { className: 'mm-filters' }, h('summary', { textContent: 'Opciones y memoria' }), h('label', {}, autoBox, ' Buscar duplicados automáticamente tras 5 segundos sin tocar nada'), h('p', { className: 'help', textContent: 'Mientras no cierres la aplicación, lo ya analizado se conserva aunque cambies de pantalla. Si lo activas, también se guarda en este dispositivo (miniaturas y huellas, unos 8 KB por archivo) para no volver a analizar los mismos archivos; no guarda los archivos.' }), h('label', {}, keepBox, ' Recordar análisis en este dispositivo'), saved, btn('Borrar análisis guardados', async () => { if (confirm('¿Borrar todos los análisis guardados? Se volverán a calcular cuando hagan falta.')) { await idb('readwrite', s => s.clear()).catch(() => {}); stats(); } }));
+const banner = h('div', { className: 'alert warn mm-banner', hidden: true }, 'Mostrando solo duplicados. ', btn('Ver todos', () => { view = 'list'; draw(); ui(); }), btn('Quitar sobrantes exactos', bulkExact), btn('Copiar lista de sobrantes', copyList), h('small', { textContent: 'Quitar solo los saca de esta lista: para borrarlos de tu celular o carpeta hazlo desde tu gestor de archivos (usa «Copiar lista»).' }));
 const empty = h('p', { className: 'help', hidden: true });
 function ui() {
-  stopBtn.hidden = !busy; dupBtn.disabled = busy || items.length < 2;
+  stopBtn.hidden = !busy; dupBtn.disabled = busy || items.length < 2 || (!!dups && dupsFor === sig() && !dups.length);
+  const ready = !!dups && dupsFor === sig(); dupBtn.textContent = busy ? 'Trabajando…' : ready ? (dups.length ? 'Ver duplicados (' + dups.length + ')' : 'Sin duplicados') : 'Buscar duplicados'; dupBtn.title = busy ? 'Espera a que termine o pulsa Detener' : items.length < 2 ? 'Hacen falta al menos dos archivos' : '';
   for (const b of scopeSeg.children) b.setAttribute('aria-pressed', String(b.dataset.v === scope));
 }
-dlg.append(h('div', { className: 'mm-top' }, h('h2', { textContent: 'Visor multimedia' }), btn('✕', () => dlg.close())), h('p', { className: 'help', textContent: 'Muestra las imágenes y videos de «Mis archivos». Añádelos con «Añadir archivos» como siempre.' }), h('div', { className: 'btns mm-bar' }, scopeSeg, dupBtn, stopBtn), filters, status, empty, stage, grid);
-for (const c of [kind, sort, min, max, mb, height, text]) c.addEventListener('input', () => { if (!busy) draw(); });
-dlg.addEventListener('close', () => { stop = true; clearStage(); });
+dlg.append(h('div', { className: 'mm-top' }, h('h2', { textContent: 'Visor multimedia' }), btn('✕', () => dlg.close())), h('p', { className: 'help', textContent: 'Muestra las imágenes y videos de «Mis archivos». Añádelos con «Añadir archivos» como siempre.' }), h('div', { className: 'btns mm-bar' }, scopeSeg, dupBtn, stopBtn), filters, memory, banner, status, empty, stage, grid);
+for (const c of [kind, sort, min, max, mb, height, text]) c.addEventListener('input', () => draw());
+let idle;
+function arm() { clearTimeout(idle); if (!dlg.open || !autoBox.checked) return; idle = setTimeout(async () => { if (!dlg.open) return; if (busy) return arm(); if (items.length > 1 && dupsFor !== sig()) { await computeDups(true); draw(); ui(); } }, 5000); }
+for (const ev of ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart']) dlg.addEventListener(ev, arm, true);
+dlg.addEventListener('close', () => { stop = true; clearTimeout(idle); clearStage(); });
 dlg.addEventListener('keydown', e => { if (stage.firstChild && !e.target.matches('input,select,video') && /^Arrow(Left|Right)$/.test(e.key)) open(shown, at + (e.key === 'ArrowLeft' ? -1 : 1)); });
 Visor.on('change', () => { if (dlg.open) sync(); });
 document.body.append(dlg);
 const ref = document.querySelector('#pj-open') || document.querySelector('header button');
 const entry = h('button', { type: 'button', className: ref ? ref.className : 'btn', textContent: '▶ Visor', title: 'Ver imágenes y videos de Mis archivos', onclick: () => { scope = Visor.workspace.entries.some(e => media(e.file) && Visor.workspace.isSelected(e.id)) ? 'sel' : 'all'; ui(); dlg.showModal(); sync(); } }); entry.setAttribute('aria-label', 'Visor multimedia');
-(ref ? ref.parentNode : document.body).append(entry); ui();
+(ref ? ref.parentNode : document.body).append(entry); ui(); stats();
 })();
 </script>
 <script>/* Elegir un archivo de «Mis archivos» (Visor.pickFile) y decidir qué hacer con el proyecto al vaciar (Visor.projects.guardClear) */

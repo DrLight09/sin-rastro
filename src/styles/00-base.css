@@ -33,8 +33,7 @@ header h1{font:600 clamp(2.4rem,6vw,3.5rem)/1.05 var(--font-serif);letter-spacin
 .privacy{display:flex;gap:10px;align-items:flex-start;margin:0 0 32px;color:var(--muted);font-size:.9375rem;max-width:62ch}
 .privacy svg{flex:none;margin-top:3px;color:var(--accent)}
 
-.drop{display:block;width:100%;text-align:center;padding:52px 24px;border:2px dashed var(--line-strong);border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer;transition:background .15s,border-color .15s}
-.drop:hover,.drop.over{background:var(--tint);border-color:var(--accent)}
+.drop{display:block;width:100%;text-align:center;padding:52px 24px;border:2px dashed var(--line-strong);border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer;transition:background .15s,border-color .15s}.drop.over{background:var(--tint);border-color:var(--accent)}@media (hover:hover){.drop:hover{background:var(--tint);border-color:var(--accent)}}
 .drop:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .drop-title{display:block;font:600 1.5rem/1.2 var(--font-serif);margin-bottom:6px}
 .drop-sub{display:block;margin-bottom:14px}
@@ -105,8 +104,7 @@ dl.grid{margin:0}
 .help{margin:4px 0 0;font-size:.8125rem;color:var(--muted)}
 
 .checks{display:grid;gap:8px}
-.check{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:6px;cursor:pointer}
-.check:hover{border-color:var(--line-strong)}
+.check{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:6px;cursor:pointer}@media (hover:hover){.check:hover{border-color:var(--line-strong)}}
 .check input{flex:none;width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent)}
 .check:has(input:checked){border-color:var(--accent);background:var(--tint)}
 .check:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
@@ -129,11 +127,9 @@ pre.raw{margin:0;max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wr
 #status{margin:0;font-size:.9375rem;color:var(--muted);flex:1 1 220px}
 #status.bad{color:var(--err-ink)}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
-.btn{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:6px;border:1px solid var(--line-strong);background:transparent;color:var(--ink);cursor:pointer}
-.btn:hover:not(:disabled){border-color:var(--ink)}
+.btn{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:6px;border:1px solid var(--line-strong);background:transparent;color:var(--ink);cursor:pointer}@media (hover:hover){.btn:hover:not(:disabled){border-color:var(--ink)}}
 .btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.btn.primary:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}@media (hover:hover){.btn.primary:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover)}}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:600px){.btns{width:100%}.btns .btn{flex:1 1 auto}}
 footer.foot{margin-top:32px;color:var(--muted);font-size:.8125rem;max-width:66ch}
@@ -177,8 +173,7 @@ body:not(.mode-tools) #tools{display:none}
 .frow{display:flex;gap:10px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
 .frow .nm{flex:1;min-width:0;overflow-wrap:anywhere}
 .frow small{display:block;color:var(--muted)}
-.mini{font:inherit;min-width:38px;min-height:38px;border:1px solid var(--line-strong);border-radius:5px;background:transparent;color:inherit;cursor:pointer}
-.mini:hover:not(:disabled){border-color:var(--ink)}.mini:disabled{opacity:.4;cursor:default}
+.mini{font:inherit;min-width:38px;min-height:38px;border:1px solid var(--line-strong);border-radius:5px;background:transparent;color:inherit;cursor:pointer}@media (hover:hover){.mini:hover:not(:disabled){border-color:var(--ink)}}.mini:disabled{opacity:.4;cursor:default}
 .mini:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:12px;margin:14px 0}
 .pcard{border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--bg);text-align:center;font-size:.875rem}
@@ -194,8 +189,7 @@ body:not(.mode-tools) #tools{display:none}
 .tstage canvas{display:block}
 .tlayer{position:absolute;inset:0;overflow:hidden}
 .tlayer.add{cursor:crosshair}
-.ptxt{position:absolute;box-sizing:border-box;border:1px dashed transparent;cursor:text;line-height:1.15;overflow:visible;white-space:pre-wrap;color:transparent}
-.ptxt:hover,.ptxt:focus-visible{border-color:var(--accent);background:rgba(29,90,71,.14)!important;outline:none}
+.ptxt{position:absolute;box-sizing:border-box;border:1px dashed transparent;cursor:text;line-height:1.15;overflow:visible;white-space:pre-wrap;color:transparent}.ptxt:focus-visible{border-color:var(--accent);background:rgba(29,90,71,.14)!important;outline:none}@media (hover:hover){.ptxt:hover{border-color:var(--accent);background:rgba(29,90,71,.14)!important;outline:none}}
 .ptxt.ed{border-color:var(--accent)}
 .tedit{position:absolute;z-index:3;font:inherit;line-height:1.15;color:#000;background:#fffbe0;border:2px solid var(--accent);border-radius:3px;padding:2px 4px;resize:both;min-height:1.6em}
 .tnav2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 0}
@@ -204,8 +198,7 @@ body:not(.mode-tools) #tools{display:none}
 .tstep{font:600 1.125rem/1.3 var(--font-serif);margin:8px 0 10px}
 .frow .nm{font-weight:600}
 .tdrop.compact .drop-title{font-size:1rem;margin:0}
-.frow.pick{cursor:pointer}
-.frow.pick:hover{border-color:var(--accent)}
+.frow.pick{cursor:pointer}@media (hover:hover){.frow.pick:hover{border-color:var(--accent)}}
 .frow.pick:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .frow.sel{border-color:var(--accent);background:rgba(29,90,71,.12);box-shadow:0 0 0 1px var(--accent)}
 .frow .tag{font-size:.75rem;font-weight:700;letter-spacing:.04em;color:var(--accent);white-space:nowrap}

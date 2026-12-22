@@ -179,7 +179,17 @@
     if (!en.isDirectory) return; const rd = en.createReader(); let batch;
     do { batch = await new Promise((ok, no) => rd.readEntries(ok, no)); for (const c of batch) await walk(c, prefix + en.name + '/', out); } while (batch.length);
   }
-  async function createFolderProjects(list) {                                 // list: [{ file, path: 'Carpeta/sub/archivo.ext' }]
+  const prog = (() => { let el; return { show(t) { if (!el) { el = document.createElement('div'); el.className = 'toast ok'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:1001'; document.body.append(el); } el.textContent = t; return new Promise(r => setTimeout(r, 30)); }, hide() { if (el) el.remove(); el = null; } }; })();
+  async function createFolderProjects(list) {
+    try {
+      if (await V.ui.confirm('Cargaste una carpeta con ' + list.length + ' archivos. ¿La cargo solo en «Mis archivos» (rápido, sin límite de tamaño) o la guardo además como proyecto (queda guardada en el navegador, con límites de tamaño)?', { ok: 'Solo cargar', cancel: 'Crear proyecto' })) {
+        const fl = list.filter(x => { const seg = x.path.split('/'); return !seg.some((q, i) => q.startsWith('.') || (i === seg.length - 1 && JUNK.test(q))); }).map(x => x.file);
+        await prog.show('Cargando ' + fl.length + ' archivos…'); await V.shell.ingest(fl); toast(fl.length + ' archivos cargados en «Mis archivos». No se guardó ningún proyecto.'); return;
+      }
+      await prog.show('Preparando ' + list.length + ' archivos…'); return await createFolderProjects0(list);
+    } finally { prog.hide(); }
+  }
+  async function createFolderProjects0(list) {                                 // list: [{ file, path: 'Carpeta/sub/archivo.ext' }]
     const roots = new Map();
     for (const x of list) {
       const seg = x.path.split('/'); if (seg.length < 2 || seg.some((q, i) => q.startsWith('.') || (i === seg.length - 1 && JUNK.test(q)))) continue;      // sin ocultos ni basura del sistema
@@ -193,21 +203,22 @@
         groups = [...subs].map(([name, files]) => ({ name, files })); if (loose.length) groups.unshift({ name: top.name + ' (sueltos)', files: loose });
       }
     }
-    const names = (await dbAll().catch(() => [])).filter(r => !r.auto).map(r => r.name), made = []; let big = 0, cut = 0; const now = Date.now();
+    const names = (await dbAll().catch(() => [])).filter(r => !r.auto).map(r => r.name), made = []; let big = 0, cut = 0; const extras = [], now = Date.now();
     for (const gp of groups) {
-      let files = gp.files.filter(x => x.file.size < BIG || (big++, false)); if (!files.length) continue;
-      if (files.length > MAXF) { cut += files.length - MAXF; files = files.slice(0, MAXF); }
+      let files = gp.files.filter(x => x.file.size < BIG || (big++, extras.push(x.file), false)); if (!files.length) continue;
+      if (files.length > MAXF) { cut += files.length - MAXF; extras.push(...files.slice(MAXF).map(x => x.file)); files = files.slice(0, MAXF); }
       files.sort((a, b) => a.path.localeCompare(b.path, 'es', { numeric: true }));
       const cnt = new Map(); files.forEach(x => { const b = x.path.split('/').pop(); cnt.set(b, (cnt.get(b) || 0) + 1); });
       const items = files.map(x => { const seg = x.path.split('/'), b = seg[seg.length - 1]; return { name: cnt.get(b) > 1 && seg.length > 2 ? seg[seg.length - 2] + ' - ' + b : b, type: x.file.type || '', lastModified: x.file.lastModified, blob: x.file, from: null, edited: false, selected: true, ref: null }; });
       let nm = gp.name, n = 2; while (names.includes(nm)) nm = gp.name + ' (' + n++ + ')'; names.push(nm);
       const rec = { id: uid(), name: nm, created: now, updated: now, items, open: null, tab: null, bytes: items.reduce((a, i) => a + i.blob.size, 0) };
-      await dbPut(rec); made.push(rec);
+      await prog.show('Guardando «' + nm + '» (' + items.length + ' archivos)… puede tardar un momento'); await dbPut(rec); made.push(rec);
     }
-    const note = (big ? ' ' + big + ' archivo(s) de 100 MB o más no se incluyeron.' : '') + (cut ? ' Se incluyeron los primeros ' + MAXF + ' archivos por proyecto (' + cut + ' más quedaron fuera).' : '');
-    if (!made.length) { toast('No encontré archivos que guardar en esa carpeta.' + note, true); return; }
-    if (made.length === 1) { toast('Proyecto «' + made[0].name + '» creado con ' + made[0].items.length + (made[0].items.length === 1 ? ' archivo.' : ' archivos.') + note); await openProject(made[0], 'replace'); }
-    else { toast('Creé ' + made.length + ' proyectos: ' + made.map(r => '«' + r.name + '»').join(', ') + '.' + note); openDialog(); }
+    const note = (big ? ' ' + big + ' archivo(s) de 100 MB o más no caben en un proyecto: están cargados en «Mis archivos» mientras no cierres la página.' : '') + (cut ? ' Se incluyeron los primeros ' + MAXF + ' archivos por proyecto (' + cut + ' más están cargados en «Mis archivos», fuera del proyecto).' : '');
+    const addExtras = () => { if (extras.length) V.workspace.add(extras, { quiet: true }); };
+    if (!made.length) { addExtras(); toast(extras.length ? 'Los ' + extras.length + ' archivos son demasiado grandes para guardarse en un proyecto; los cargué en «Mis archivos».' : 'No encontré archivos que guardar en esa carpeta.', !extras.length); return; }
+    if (made.length === 1) { toast('Proyecto «' + made[0].name + '» creado con ' + made[0].items.length + (made[0].items.length === 1 ? ' archivo.' : ' archivos.') + note); await openProject(made[0], 'replace'); addExtras(); }
+    else { toast('Creé ' + made.length + ' proyectos: ' + made.map(r => '«' + r.name + '»').join(', ') + '.' + note); addExtras(); openDialog(); }
   }
   const folderIn = t('input', { type: 'file', hidden: true, multiple: true, 'aria-label': 'Subir carpeta' }); folderIn.setAttribute('webkitdirectory', ''); document.body.append(folderIn);
   folderIn.addEventListener('change', () => { const l = [...folderIn.files].map(f => ({ file: f, path: f.webkitRelativePath || f.name })); folderIn.value = ''; if (l.length) createFolderProjects(l).catch(e => toast(e.message || String(e), true)); });
@@ -293,5 +304,5 @@
       dlg.querySelector('.pj-list').before(box);
     });
   }
-  V.projects = { save: saveProject, list: dbAll, open: openProject, openDialog, remove: dbDel, activeId: () => active.id, clearActive: () => { active.id = ''; } };
+  V.projects = { save: saveProject, list: dbAll, open: openProject, openDialog, remove: dbDel, removeItems: async (id, names) => { const rec = (await dbAll()).find(r => r.id === id); if (!rec) return; rec.items = rec.items.filter(i => !names.includes(i.name)); rec.bytes = rec.items.reduce((a, i) => a + i.blob.size, 0); rec.updated = Date.now(); await dbPut(rec); }, activeId: () => active.id, clearActive: () => { active.id = ''; } };
 })();

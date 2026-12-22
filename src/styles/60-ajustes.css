@@ -47,8 +47,7 @@ html,body{max-width:100%;overflow-x:clip}
 }
 
 /* renombrar en la bandeja */
-.sh-file .ed{border:0;background:transparent;color:var(--muted);cursor:pointer;min-width:30px;min-height:30px;border-radius:6px;font-size:1rem}
-.sh-file .ed:hover{background:var(--tint);color:var(--ink)}
+.sh-file .ed{border:0;background:transparent;color:var(--muted);cursor:pointer;min-width:30px;min-height:30px;border-radius:6px;font-size:1rem}@media (hover:hover){.sh-file .ed:hover{background:var(--tint);color:var(--ink)}}
 .sh-file .rn{min-width:0;flex:1;font:inherit;padding:4px 6px;border:1px solid var(--accent);border-radius:6px}
 .sh-file .fr{font-size:.72rem;color:var(--muted);font-style:italic}
 .sh-file input.rn{width:auto;height:auto}

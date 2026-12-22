@@ -10,16 +10,13 @@ body:not(.mode-host) #host{display:none}
 .sh-file{display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;min-height:44px}
 .sh-file.on{border-color:var(--accent);background:var(--tint)}
 .sh-file input{width:24px;height:24px;margin:0 2px;flex:none;accent-color:var(--accent)}
-.sh-file .nm{flex:1;min-width:0;overflow-wrap:anywhere;font:inherit;text-align:left;background:none;border:0;color:inherit;cursor:pointer;padding:4px 0}
-.sh-file .nm:hover{text-decoration:underline}
+.sh-file .nm{flex:1;min-width:0;overflow-wrap:anywhere;font:inherit;text-align:left;background:none;border:0;color:inherit;cursor:pointer;padding:4px 0}@media (hover:hover){.sh-file .nm:hover{text-decoration:underline}}
 .sh-file .kd{flex:none;font-size:.8125rem;font-weight:600;color:var(--muted);border:1px solid var(--line-strong);border-radius:99px;padding:1px 9px}
 .sh-file .sz{flex:none;font-size:.8125rem;color:var(--muted)}
-.sh-file .x{flex:none;min-height:32px;min-width:32px;border:0;background:none;color:var(--muted);cursor:pointer;font-size:1rem;border-radius:6px}
-.sh-file .x:hover{color:var(--ink);background:var(--line)}
+.sh-file .x{flex:none;min-height:32px;min-width:32px;border:0;background:none;color:var(--muted);cursor:pointer;font-size:1rem;border-radius:6px}@media (hover:hover){.sh-file .x:hover{color:var(--ink);background:var(--line)}}
 .sh-hint{margin:0 0 10px;color:var(--muted);font-size:.9375rem}
 .sh-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
-.sh-act{font:inherit;text-align:left;display:flex;flex-direction:column;gap:3px;padding:12px 14px;border:1px solid var(--line-strong);border-radius:8px;background:transparent;color:var(--ink);cursor:pointer;min-height:64px}
-.sh-act:hover{border-color:var(--ink)}
+.sh-act{font:inherit;text-align:left;display:flex;flex-direction:column;gap:3px;padding:12px 14px;border:1px solid var(--line-strong);border-radius:8px;background:transparent;color:var(--ink);cursor:pointer;min-height:64px}@media (hover:hover){.sh-act:hover{border-color:var(--ink)}}
 .sh-act:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .sh-act b{font-weight:600}
 .sh-act span{font-size:.875rem;color:var(--muted)}
@@ -38,8 +35,7 @@ body.is-dragging::after{content:"Suelta para añadir los archivos";position:fixe
 .pickrow{display:grid;gap:4px;margin-top:10px}
 .pickrow select{font:inherit;min-height:42px;width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:6px;padding:0 8px}
 /* botón «Volver» (cabecera) y archivo abierto en la bandeja */
-.sh-back{display:inline-flex;align-items:center;gap:4px;flex:none;min-height:40px;padding:0 12px 0 6px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink);font:600 .9375rem var(--font-ui);cursor:pointer}
-.sh-back:hover{border-color:var(--accent);color:var(--accent)}
+.sh-back{display:inline-flex;align-items:center;gap:4px;flex:none;min-height:40px;padding:0 12px 0 6px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink);font:600 .9375rem var(--font-ui);cursor:pointer}@media (hover:hover){.sh-back:hover{border-color:var(--accent);color:var(--accent)}}
 .sh-back:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .sh-back[hidden]{display:none}
 @media(max-width:480px){.sh-back span{display:none}.sh-back{padding:0 8px}}

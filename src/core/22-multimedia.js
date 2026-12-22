@@ -4,6 +4,9 @@
 const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const btn = (text, onclick) => h('button', { type: 'button', className: 'btn', textContent: text, onclick });
 const setBusy = b => { busy = b; ui(); };
+const cache = new Map(), KEEP = 'sr-mm-keep', keep = () => { try { return localStorage.getItem(KEEP) === '1'; } catch (_) { return false; } };
+const idb = async (mode, fn) => { const d = await new Promise((ok, no) => { const r = indexedDB.open('sr-mm', 1); r.onupgradeneeded = () => r.result.createObjectStore('a'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); return new Promise((ok, no) => { const tx = d.transaction('a', mode), rq = fn(tx.objectStore('a')); tx.oncomplete = () => { d.close(); ok(rq && rq.result); }; tx.onerror = () => no(tx.error); }); };
+const keyOf = e => e.key || e.name + '|' + e.file.size + '|' + e.file.lastModified;
 let items = [], shown = [], stop = false, busy = false, at = 0;
 const wait = (el, ev) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error('tiempo agotado')), 10000); el.addEventListener(ev, () => { clearTimeout(t); ok(); }, { once: true }); el.addEventListener('error', () => { clearTimeout(t); no(new Error('no se puede leer')); }, { once: true }); });
 const cv = h('canvas', { width: 9, height: 8 }), cx = cv.getContext('2d', { willReadFrequently: true });
@@ -48,23 +51,41 @@ const dlg = h('dialog', { className: 'pwdlg mm-dlg' }); dlg.setAttribute('aria-l
 const status = h('p', { className: 'help' }), grid = h('div', { className: 'mm-grid' }), stage = h('div', { className: 'mm-stage' });
 const opt = (label, list) => { const s = h('select', {}, ...list.map(([v, t]) => new Option(t, v))); s.setAttribute('aria-label', label); return s; };
 const kind = opt('Tipo', [['', 'Todo'], ['v', 'Videos'], ['i', 'Imágenes']]), sort = opt('Orden', [['name', 'Por nombre'], ['duration', 'Por duración'], ['size', 'Por tamaño'], ['h', 'Por resolución']]);
-const num = ph => { const i = h('input', { type: 'number', min: 0, placeholder: ph }); i.setAttribute('aria-label', ph); return i; };
-const min = num('Segundos mín.'), max = num('Segundos máx.'), mb = num('MB mín.'), height = num('Alto mín. (px)'), text = h('input', { type: 'search', placeholder: 'Nombre o formato' });
+const num = (ph, aria) => { const i = h('input', { type: 'number', min: 0, inputMode: 'decimal', placeholder: ph }); i.setAttribute('aria-label', aria || ph); return i; };
+const min = num('mín.', 'Duración mínima en segundos'), max = num('máx.', 'Duración máxima en segundos'), mb = num('Sin límite', 'Tamaño mínimo en MB'), height = num('Sin límite', 'Alto mínimo en píxeles'), text = h('input', { type: 'search', placeholder: 'Nombre o formato' });
 const info = it => it.w + '×' + it.h + ' · ' + (it.file.size / 1e6).toFixed(1) + ' MB' + (it.video ? ' · ' + it.duration.toFixed(1) + ' s' : '');
-const card = (it, list) => h('button', { type: 'button', className: 'mm-card', onclick: () => open(list, list.indexOf(it)) }, h('img', { src: it.thumb, alt: '' }), h('span', { textContent: (it.file.webkitRelativePath || it.file.name) }), h('small', { textContent: info(it) }));
+async function removeMany(list, what) {
+  const W = Visor.workspace, es = list.map(it => W.entries.find(x => x.id === it.id)).filter(Boolean); if (!es.length) return false;
+  if (!confirm('¿Quitar ' + what + ' de «Mis archivos»? Los archivos originales de tu equipo o celular NO se borran: tendrás que eliminarlos tú desde tu gestor de archivos.')) return false;
+  const pid = Visor.projects.activeId();
+  if (pid && confirm('¿Quitar también del proyecto guardado que tienes abierto? Libera espacio en el navegador y no se puede deshacer.')) { try { await Visor.projects.removeItems(pid, es.map(e => e.name)); } catch (err) { alert('No pude quitarlo del proyecto: ' + err.message); return false; } }
+  es.forEach(e => W.remove(e.id)); return true;
+}
+const drop = it => removeMany([it], '«' + it.file.name + '»');
+const best = g => g.slice().sort((a, b) => b.w * b.h - a.w * a.h || b.file.size - a.file.size || a.file.lastModified - b.file.lastModified)[0];
+const surplus = onlyExact => (dups || []).filter(x => !onlyExact || x.exact).flatMap(({ g }) => { const live = g.filter(i => items.includes(i)); if (live.length < 2) return []; const b = best(live); return live.filter(i => i !== b); });
+async function bulkExact() { const l = surplus(true); if (!l.length) { status.textContent = 'No hay duplicados exactos que quitar.'; return; } await removeMany(l, l.length + ' archivos sobrantes de los duplicados exactos (se conserva el mejor de cada grupo)'); }
+async function copyList() { const l = surplus(false).map(i => i.file.webkitRelativePath || i.file.name).join('\n'); try { await navigator.clipboard.writeText(l); status.textContent = 'Lista copiada: son los archivos que sobran (se conserva el sugerido de cada grupo). Bórralos desde tu gestor de archivos.'; } catch (_) { prompt('Copia esta lista de archivos sobrantes:', l); } }
+const card = (it, list, tag) => h('div', { className: 'mm-item' }, h('button', { type: 'button', className: 'mm-card', onclick: () => open(list, list.indexOf(it)) }, h('img', { src: it.thumb, alt: '' }), h('span', { textContent: (it.file.webkitRelativePath || it.file.name) }), h('small', { textContent: info(it) }), ...(tag ? [h('small', { className: 'mm-tag', textContent: '★ Sugerido para conservar' })] : [])), h('button', { type: 'button', className: 'btn mm-del', textContent: '✕', title: 'Quitar de Mis archivos', 'aria-label': 'Quitar ' + it.file.name + ' de Mis archivos', onclick: () => drop(it) }));
 function clearStage() { const v = stage.querySelector('video,img'); if (v) { v.pause?.(); URL.revokeObjectURL(v.src); } stage.replaceChildren(); }
 function open(list, i) {
   clearStage(); shown = list; at = (i + list.length) % list.length; const it = list[at];
-  stage.append(h(it.video ? 'video' : 'img', { src: URL.createObjectURL(it.file), controls: true, alt: it.file.name }), h('div', { className: 'btns' }, btn('◀', () => open(list, at - 1)), h('span', { textContent: (at + 1) + '/' + list.length + ' · ' + it.file.name + ' · ' + info(it) }), btn('▶', () => open(list, at + 1)), btn('Cerrar vista', clearStage)));
+  stage.append(h(it.video ? 'video' : 'img', { src: URL.createObjectURL(it.file), controls: true, alt: it.file.name }), h('div', { className: 'btns' }, btn('◀', () => open(list, at - 1)), h('span', { textContent: (at + 1) + '/' + list.length + ' · ' + it.file.name + ' · ' + info(it) }), btn('▶', () => open(list, at + 1)), btn('Quitar de Mis archivos', () => drop(it)), btn('Cerrar vista', clearStage)));
   stage.scrollIntoView({ block: 'nearest' });
 }
+let dups = null, dupsFor = '', view = 'list';
+const sig = () => items.map(i => i.id).join(',');
+const pass = i => { const q = text.value.toLowerCase(); return (!kind.value || (kind.value === 'v') === i.video) && (!min.value || i.duration >= +min.value) && (!max.value || i.duration <= +max.value) && (!mb.value || i.file.size >= mb.value * 1e6) && (!height.value || i.h >= +height.value) && (i.file.name + ' ' + i.file.type).toLowerCase().includes(q); };
+const order = (a, b) => sort.value === 'name' ? a.file.name.localeCompare(b.file.name) : sort.value === 'size' ? b.file.size - a.file.size : b[sort.value] - a[sort.value];
 function draw() {
-  const q = text.value.toLowerCase();
-  const list = items.filter(i => (!kind.value || (kind.value === 'v') === i.video) && (!min.value || i.duration >= +min.value) && (!max.value || i.duration <= +max.value) && (!mb.value || i.file.size >= mb.value * 1e6) && (!height.value || i.h >= +height.value) && (i.file.name + ' ' + i.file.type).toLowerCase().includes(q));
-  list.sort((a, b) => sort.value === 'name' ? a.file.name.localeCompare(b.file.name) : sort.value === 'size' ? b.file.size - a.file.size : b[sort.value] - a[sort.value]);
-  grid.replaceChildren(...list.map(i => card(i, list)));
+  const ready = !!dups && dupsFor === sig(); if (view === 'dups' && (!ready || !dups.length)) view = 'list'; const dv = view === 'dups';
+  banner.hidden = !dv; let n;
+  if (dv) {
+    const alive = new Set(items), groups = dups.map(({ exact, g }) => ({ exact, g: g.filter(i => alive.has(i) && pass(i)).sort(order) })).filter(x => x.g.length > 1);
+    grid.replaceChildren(...groups.flatMap(({ exact, g }) => { const b = best(g); return [h('h3', { textContent: (exact ? 'Duplicados exactos (mismos bytes)' : 'Posibles coincidencias (revísalas)') + ': ' + g.length }), h('div', { className: 'mm-gact' }, btn('Quitar los demás y conservar el sugerido', () => removeMany(g.filter(i => i !== b), (g.length - 1) + ' archivos de este grupo'))), ...g.map(i => card(i, g, i === b))]; })); n = groups.length;
+  } else { const list = items.filter(pass).sort(order); grid.replaceChildren(...list.map(i => card(i, list))); n = list.length; }
   empty.hidden = !!items.length || busy; empty.textContent = scope === 'sel' ? 'No hay imágenes ni videos seleccionados. Marca archivos en la lista o cambia a «Todos».' : 'No hay imágenes ni videos en «Mis archivos».';
-  if (!busy) status.textContent = list.length + ' de ' + items.length + ' archivos';
+  if (!busy) status.textContent = dv ? (n ? n + ' grupos con los filtros actuales' : 'No hay duplicados con los filtros actuales') : n + ' de ' + items.length + ' archivos' + (ready ? ' · ' + dups.length + ' grupos de duplicados' : '') + (items.length && !n ? ' · Ningún archivo coincide con los filtros' : '');
 }
 const media = f => /^(image|video)\//.test(f.type) || /\.(mkv|mov|m4v|avif|heic)$/i.test(f.name);
 let scope = 'all', again = false;
@@ -72,51 +93,75 @@ const want = () => { const W = Visor.workspace, all = W.entries.filter(e => medi
 async function sync() {
   if (busy) { again = true; return; }
   setBusy(true); stop = false; let bad = 0, n = 0;
-  const w = want(); items = items.filter(i => w.some(e => e.id === i.id));
-  const todo = w.filter(e => !items.some(i => i.id === e.id));
+  const wasReady = !!dups && dupsFor === sig(), old = new Set(items);
+  const w = want(), ids = new Set(Visor.workspace.entries.map(e => e.id)); for (const k of [...cache.keys()]) if (!ids.has(k)) cache.delete(k);
+  const rebuild = () => { items = w.map(e => cache.get(e.id)).filter(Boolean); };
+  const todo = w.filter(e => !cache.has(e.id)); rebuild();
   for (const e of todo) {
     if (stop) break;
     status.textContent = 'Analizando ' + (++n) + ' de ' + todo.length + '…';
-    try { items.push(Object.assign(await probe(e.file), { id: e.id })); } catch (_) { bad++; }
-    if (n % 4 === 0) { busy = false; draw(); busy = true; }
+    try {
+      let r = keep() ? await idb('readonly', s => s.get(keyOf(e))).catch(() => null) : null;
+      if (!r) { r = await probe(e.file); if (keep()) idb('readwrite', s => s.put({ video: r.video, duration: r.duration, w: r.w, h: r.h, hashes: r.hashes, thumb: r.thumb }, keyOf(e))).then(stats).catch(() => {}); }
+      cache.set(e.id, Object.assign(r, { file: e.file, id: e.id }));
+    } catch (_) { bad++; }
+    if (n % 4 === 0) { rebuild(); busy = false; draw(); busy = true; }
   }
-  setBusy(false); draw();
+  rebuild(); if (wasReady && items.every(i => old.has(i))) { const live = new Set(items); dups = dups.map(({ exact, g }) => ({ exact, g: g.filter(i => live.has(i)) })).filter(x => x.g.length > 1); dupsFor = sig(); }
+  setBusy(false); draw(); arm();
   if (bad) status.textContent += ' · ' + bad + ' no compatibles con este navegador';
   if (again) { again = false; sync(); }
 }
-async function duplicates() {
-  if (busy) return; setBusy(true); stop = false; const groups = [], used = new Set();
+async function computeDups(auto) {
+  if (busy) return; const key = sig();
+  if (items.length < 2) { dups = []; dupsFor = key; return; }
+  setBusy(true); stop = false; const groups = [], used = new Set();
   try {
     for (const exact of [true, false]) for (let i = 0; i < items.length && !stop; i++) {
       const a = items[i]; if (used.has(a)) continue;
-      status.textContent = (exact ? 'Comparando bytes ' : 'Comparando fotogramas ') + (i + 1) + ' de ' + items.length;
+      status.textContent = (auto ? 'Buscando duplicados en segundo plano… ' : exact ? 'Comparando bytes ' : 'Comparando fotogramas ') + (i + 1) + ' de ' + items.length;
       const g = [a];
       for (const b of items.slice(i + 1)) if (!used.has(b) && (exact ? await same(a.file, b.file) : similar(a, b))) g.push(b);
       if (g.length > 1) { g.forEach(x => used.add(x)); groups.push({ exact, g }); }
       await new Promise(r => setTimeout(r));
     }
-    grid.replaceChildren(...groups.flatMap(({ exact, g }) => [h('h3', { textContent: (exact ? 'Duplicados exactos (mismos bytes)' : 'Posibles coincidencias (revísalas)') + ': ' + g.length }), ...g.map(i => card(i, g))]));
-    status.textContent = stop ? 'Comparación detenida: resultados parciales.' : groups.length + ' grupos encontrados. Cambia un filtro para volver a la lista.';
+    if (!stop) { dups = groups; dupsFor = key; }
   } catch (e) { status.textContent = 'No se pudo comparar: ' + e.message; }
   setBusy(false);
+}
+async function duplicates() {
+  if (busy) return;
+  if (!dups || dupsFor !== sig()) await computeDups(false);
+  if (dups && dupsFor === sig()) { view = 'dups'; draw(); ui(); } else { draw(); ui(); }
 }
 const f = (label, ...c) => h('label', { className: 'mm-f' }, h('span', { textContent: label }), ...c);
 const seg = (a, b, key) => h('div', { className: 'mm-seg', role: 'group' }, ...[a, b].map(([v, t]) => { const x = btn(t, () => { scope = v; ui(); sync(); }); x.dataset.v = v; return x; }));
 const scopeSeg = seg(['sel', 'Seleccionados'], ['all', 'Todos'], 'scope');
 const stopBtn = btn('Detener', () => { stop = true; }), dupBtn = btn('Buscar duplicados', duplicates), clearF = btn('Limpiar filtros', () => { for (const c of [kind, sort, min, max, mb, height, text]) c.value = c.defaultValue ?? c.options?.[0]?.value ?? ''; kind.value = ''; sort.value = 'name'; draw(); });
-const filters = h('details', { className: 'mm-filters', open: true }, h('summary', { textContent: 'Filtros y orden' }), h('div', { className: 'mm-fgrid' }, f('Tipo', kind), f('Ordenar', sort), f('Duración mín. (s)', min), f('Duración máx. (s)', max), f('Tamaño mín. (MB)', mb), f('Alto mín. (px)', height), f('Buscar', text)), clearF);
+const filters = h('details', { className: 'mm-filters', open: true }, h('summary', { textContent: 'Filtros y orden' }), h('div', { className: 'mm-fgrid' }, f('Tipo', kind), f('Ordenar', sort), f('Duración (segundos)', h('div', { className: 'mm-pair' }, min, h('span', { textContent: '–', 'aria-hidden': 'true' }), max)), f('Tamaño mínimo (MB)', mb), f('Alto mínimo (px)', height), f('Buscar', text)), clearF);
+const autoBox = h('input', { type: 'checkbox', checked: true, onchange: () => { try { localStorage.setItem('sr-mm-auto', autoBox.checked ? '1' : '0'); } catch (_) {} arm(); } });
+try { autoBox.checked = localStorage.getItem('sr-mm-auto') !== '0'; } catch (_) {}
+const keepBox = h('input', { type: 'checkbox', checked: keep(), onchange: () => { try { localStorage.setItem(KEEP, keepBox.checked ? '1' : '0'); } catch (_) {} stats(); } });
+const saved = h('p', { className: 'help' });
+async function stats() { try { const all = await idb('readonly', s => s.getAll()); saved.textContent = all.length ? all.length + ' análisis guardados (≈ ' + Math.max(1, Math.round(all.reduce((a, r) => a + (r.thumb ? r.thumb.length : 0) + 200, 0) / 1024)) + ' KB).' : 'No hay análisis guardados.'; } catch (_) { saved.textContent = ''; } }
+const memory = h('details', { className: 'mm-filters' }, h('summary', { textContent: 'Opciones y memoria' }), h('label', {}, autoBox, ' Buscar duplicados automáticamente tras 5 segundos sin tocar nada'), h('p', { className: 'help', textContent: 'Mientras no cierres la aplicación, lo ya analizado se conserva aunque cambies de pantalla. Si lo activas, también se guarda en este dispositivo (miniaturas y huellas, unos 8 KB por archivo) para no volver a analizar los mismos archivos; no guarda los archivos.' }), h('label', {}, keepBox, ' Recordar análisis en este dispositivo'), saved, btn('Borrar análisis guardados', async () => { if (confirm('¿Borrar todos los análisis guardados? Se volverán a calcular cuando hagan falta.')) { await idb('readwrite', s => s.clear()).catch(() => {}); stats(); } }));
+const banner = h('div', { className: 'alert warn mm-banner', hidden: true }, 'Mostrando solo duplicados. ', btn('Ver todos', () => { view = 'list'; draw(); ui(); }), btn('Quitar sobrantes exactos', bulkExact), btn('Copiar lista de sobrantes', copyList), h('small', { textContent: 'Quitar solo los saca de esta lista: para borrarlos de tu celular o carpeta hazlo desde tu gestor de archivos (usa «Copiar lista»).' }));
 const empty = h('p', { className: 'help', hidden: true });
 function ui() {
-  stopBtn.hidden = !busy; dupBtn.disabled = busy || items.length < 2;
+  stopBtn.hidden = !busy; dupBtn.disabled = busy || items.length < 2 || (!!dups && dupsFor === sig() && !dups.length);
+  const ready = !!dups && dupsFor === sig(); dupBtn.textContent = busy ? 'Trabajando…' : ready ? (dups.length ? 'Ver duplicados (' + dups.length + ')' : 'Sin duplicados') : 'Buscar duplicados'; dupBtn.title = busy ? 'Espera a que termine o pulsa Detener' : items.length < 2 ? 'Hacen falta al menos dos archivos' : '';
   for (const b of scopeSeg.children) b.setAttribute('aria-pressed', String(b.dataset.v === scope));
 }
-dlg.append(h('div', { className: 'mm-top' }, h('h2', { textContent: 'Visor multimedia' }), btn('✕', () => dlg.close())), h('p', { className: 'help', textContent: 'Muestra las imágenes y videos de «Mis archivos». Añádelos con «Añadir archivos» como siempre.' }), h('div', { className: 'btns mm-bar' }, scopeSeg, dupBtn, stopBtn), filters, status, empty, stage, grid);
-for (const c of [kind, sort, min, max, mb, height, text]) c.addEventListener('input', () => { if (!busy) draw(); });
-dlg.addEventListener('close', () => { stop = true; clearStage(); });
+dlg.append(h('div', { className: 'mm-top' }, h('h2', { textContent: 'Visor multimedia' }), btn('✕', () => dlg.close())), h('p', { className: 'help', textContent: 'Muestra las imágenes y videos de «Mis archivos». Añádelos con «Añadir archivos» como siempre.' }), h('div', { className: 'btns mm-bar' }, scopeSeg, dupBtn, stopBtn), filters, memory, banner, status, empty, stage, grid);
+for (const c of [kind, sort, min, max, mb, height, text]) c.addEventListener('input', () => draw());
+let idle;
+function arm() { clearTimeout(idle); if (!dlg.open || !autoBox.checked) return; idle = setTimeout(async () => { if (!dlg.open) return; if (busy) return arm(); if (items.length > 1 && dupsFor !== sig()) { await computeDups(true); draw(); ui(); } }, 5000); }
+for (const ev of ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart']) dlg.addEventListener(ev, arm, true);
+dlg.addEventListener('close', () => { stop = true; clearTimeout(idle); clearStage(); });
 dlg.addEventListener('keydown', e => { if (stage.firstChild && !e.target.matches('input,select,video') && /^Arrow(Left|Right)$/.test(e.key)) open(shown, at + (e.key === 'ArrowLeft' ? -1 : 1)); });
 Visor.on('change', () => { if (dlg.open) sync(); });
 document.body.append(dlg);
 const ref = document.querySelector('#pj-open') || document.querySelector('header button');
 const entry = h('button', { type: 'button', className: ref ? ref.className : 'btn', textContent: '▶ Visor', title: 'Ver imágenes y videos de Mis archivos', onclick: () => { scope = Visor.workspace.entries.some(e => media(e.file) && Visor.workspace.isSelected(e.id)) ? 'sel' : 'all'; ui(); dlg.showModal(); sync(); } }); entry.setAttribute('aria-label', 'Visor multimedia');
-(ref ? ref.parentNode : document.body).append(entry); ui();
+(ref ? ref.parentNode : document.body).append(entry); ui(); stats();
 })();

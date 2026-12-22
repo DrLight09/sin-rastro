@@ -48,7 +48,7 @@
 .svg-arow .av{display:flex;gap:6px;min-width:0}
 .svg-arow input[type=text],.svg-txt,.svg-fields input,.svg-fields textarea{font:.875rem var(--font-mono);min-height:36px;width:100%;box-sizing:border-box;min-width:0;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:5px;padding:4px 8px}
 .svg-arow .cp{flex:none;width:40px;height:36px;padding:0;border:1px solid var(--line-strong);border-radius:5px;background:none}
-.svg-arow .x{min-height:32px;min-width:32px;border:0;background:none;color:var(--muted);cursor:pointer;border-radius:6px}.svg-arow .x:hover{background:var(--line);color:var(--ink)}
+.svg-arow .x{min-height:32px;min-width:32px;border:0;background:none;color:var(--muted);cursor:pointer;border-radius:6px}@media (hover:hover){.svg-arow .x:hover{background:var(--line);color:var(--ink)}}
 .svg-arow.add .btn{min-height:36px;padding:0 12px}
 /* metadatos */
 .svg-fields{display:grid;gap:6px;margin-top:12px}.svg-fields label{font-weight:600;font-size:.9375rem}.svg-fields input,.svg-fields textarea{font-family:var(--font-ui);font-size:.9375rem}
@@ -181,8 +181,7 @@
 .svg-fshud .svg-npick{width:auto;max-width:210px;min-height:34px}
 .svg-hudinfo{font-size:.85rem;color:var(--muted);white-space:nowrap}
 .svg-fshud input[type=range]{width:90px}
-.svg-nodes-ovl .mid-h{pointer-events:all;cursor:copy;opacity:.55}
-.svg-nodes-ovl .mid-h:hover{opacity:1}
+.svg-nodes-ovl .mid-h{pointer-events:all;cursor:copy;opacity:.55}@media (hover:hover){.svg-nodes-ovl .mid-h:hover{opacity:1}}
 .svg-nodes-ovl .mid-h circle{fill:#fff;stroke:var(--accent);stroke-width:1.5}
 .svg-nodes-ovl .mid-h path{stroke:var(--accent);stroke-width:1.8;fill:none}
 
@@ -289,8 +288,7 @@ span.ms{display:inline-block}
 .svg-nodes-ovl .ctl-h.on{fill:#ff8a00;stroke-width:2}
 .svg-nodes-ovl .seg-hit.hov{stroke:rgba(224,48,154,.55);stroke-width:6}
 .svg-nodes-ovl .nd-n{font-size:11px;font-weight:700;fill:#12324f;paint-order:stroke;stroke:#fff;stroke-width:3px;pointer-events:none;user-select:none}
-.svg-segstate{font-size:.88rem;color:var(--muted);margin-top:2px}
-.svg-segrow:hover,.svg-segrow:focus-within{border-color:#e0309a}
+.svg-segstate{font-size:.88rem;color:var(--muted);margin-top:2px}.svg-segrow:focus-within{border-color:#e0309a}@media (hover:hover){.svg-segrow:hover{border-color:#e0309a}}
 
 /* ===== v5.2: contraste en modo oscuro y controles táctiles más grandes ===== */
 @media(prefers-color-scheme:dark){.al-ok,.svg-nodes-ovl .al-ok{color:#7fd4a8}.al-near{color:#f0b35a}.ie-warn{color:#f0b35a}.svg-nodes-ovl .nd-n{fill:#e8f1ff;stroke:#101413}.svg-nodes-ovl .al-rule{stroke:#6fb0ff}.ie-cbadge{background:rgba(0,0,0,.85)}}

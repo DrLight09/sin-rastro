@@ -13,11 +13,9 @@ h1,h2,h3{text-wrap:balance}
 :where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-ctl)}
 
 /* botones */
-.btn{min-height:var(--ctl-h);padding:0 16px;border-radius:var(--r-ctl);font-weight:600;font-size:.9375rem;letter-spacing:-.005em;transition:background .15s var(--ease),border-color .15s var(--ease),box-shadow .15s var(--ease),transform .06s var(--ease)}
-.btn:not(.primary):not(:disabled):hover{background:var(--tint);border-color:var(--line-strong)}
+.btn{min-height:var(--ctl-h);padding:0 16px;border-radius:var(--r-ctl);font-weight:600;font-size:.9375rem;letter-spacing:-.005em;transition:background .15s var(--ease),border-color .15s var(--ease),box-shadow .15s var(--ease),transform .06s var(--ease)}@media (hover:hover){.btn:not(.primary):not(:disabled):hover{background:var(--tint);border-color:var(--line-strong)}}
 .btn:active:not(:disabled){transform:translateY(1px)}
-.btn.primary{box-shadow:0 1px 2px rgba(16,24,20,.2)}
-.btn.primary:not(:disabled):hover{box-shadow:0 3px 12px color-mix(in srgb,var(--accent) 38%,transparent)}
+.btn.primary{box-shadow:0 1px 2px rgba(16,24,20,.2)}@media (hover:hover){.btn.primary:not(:disabled):hover{box-shadow:0 3px 12px color-mix(in srgb,var(--accent) 38%,transparent)}}
 .btn:disabled{opacity:.5}
 .btn.sm{min-height:var(--ctl-sm);padding:0 12px;font-size:.85rem}
 @media(pointer:coarse){.btn.sm{min-height:40px}}
@@ -31,8 +29,7 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acce
 .md-bar:has(>.md-tog>.btn[data-m]){row-gap:6px}
 .md-bar>.md-tog:has(>.btn[data-m]){display:flex;flex:1 1 100%;flex-wrap:nowrap;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin-bottom:2px}
 .md-bar>.md-tog:has(>.btn[data-m])::-webkit-scrollbar{display:none}
-.md-bar>.md-tog>.btn[data-m]{flex:none;position:relative;border:0;background:transparent;border-radius:10px 10px 0 0;min-height:44px;padding:0 16px;color:var(--muted);box-shadow:none}
-.md-bar>.md-tog>.btn[data-m]:hover{background:var(--tint)!important;color:var(--ink)}
+.md-bar>.md-tog>.btn[data-m]{flex:none;position:relative;border:0;background:transparent;border-radius:10px 10px 0 0;min-height:44px;padding:0 16px;color:var(--muted);box-shadow:none}@media (hover:hover){.md-bar>.md-tog>.btn[data-m]:hover{background:var(--tint)!important;color:var(--ink)}}
 .md-bar>.md-tog>.btn[data-m][aria-pressed="true"]{background:transparent;color:var(--accent);font-weight:700}
 .md-bar>.md-tog>.btn[data-m][aria-pressed="true"]::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
 /* acciones: la principal destaca, el resto es más discreto y más compacto */
@@ -64,8 +61,7 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acce
 .svg-nside .btns{gap:6px}
 
 /* portada: tarjetas con ícono */
-.caps li{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:var(--r-card);transition:transform .18s var(--ease),box-shadow .18s var(--ease)}
-.caps li:hover{transform:translateY(-2px);box-shadow:var(--lift)}
+.caps li{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:var(--r-card);transition:transform .18s var(--ease),box-shadow .18s var(--ease)}@media (hover:hover){.caps li:hover{transform:translateY(-2px);box-shadow:var(--lift)}}
 .caps li .tx{min-width:0}.caps li b{font-size:1rem;margin-bottom:2px}
 .caps li .ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--tint);color:var(--accent)}
 .caps li .ico svg{width:22px;height:22px}
