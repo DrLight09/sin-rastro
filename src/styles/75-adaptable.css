@@ -48,3 +48,4 @@
 .mm-col th{text-align:left;font-weight:600;opacity:.7;padding:2px 6px 2px 0;vertical-align:top}
 .mm-col td{overflow-wrap:anywhere}.mm-diff{background:#e6510033;border-radius:4px}
 .mm-col .btn{width:100%;margin-top:4px}
+.mm-sort{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.mm-sort span{font-size:.85rem;opacity:.75}.mm-sort select{font:inherit;color:inherit;background:transparent;border:1px solid var(--line,#8886);border-radius:10px;padding:.45rem .6rem;min-height:2.5rem;max-width:100%}

@@ -3,7 +3,25 @@
 'use strict';
 const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const btn = (text, onclick) => h('button', { type: 'button', className: 'btn', textContent: text, onclick });
-const setBusy = b => { busy = b; ui(); };
+let nb = 0; const setBusy = b => { nb += b ? 1 : -1; busy = nb > 0; ui(); };
+const FMT = 'sr-mm-fmt', fmt = { dur: 'auto', size: 'auto', date: 'local', rate: 'kbps' };
+try { Object.assign(fmt, JSON.parse(localStorage.getItem(FMT) || '{}')); } catch (_) {}
+const p2 = n => String(n).padStart(2, '0');
+function fmtDur(t) {
+  if (!Number.isFinite(t)) return '—';
+  const r = Math.round(t), hh = Math.floor(r / 3600), mm = Math.floor(r % 3600 / 60), ss = r % 60;
+  if (fmt.dur === 'sec') return Math.round(t * 10) / 10 + ' s';
+  if (fmt.dur === 'min') return (t / 60).toFixed(2) + ' min';
+  if (fmt.dur === 'hours') return (t / 3600).toFixed(3) + ' h';
+  if (fmt.dur === 'text') return [hh && hh + ' h', (hh || mm) && mm + ' min', ss + ' s'].filter(Boolean).join(' ');
+  return hh ? hh + ':' + p2(mm) + ':' + p2(ss) : mm + ':' + p2(ss);
+}
+const fmtSize = b => fmt.size === 'mb' ? (b / 1e6).toFixed(2) + ' MB' : fmt.size === 'gb' ? (b / 1e9).toFixed(3) + ' GB' : b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.round(b / 1e3) + ' KB';
+const fmtDate = ms => { const d = new Date(ms); return fmt.date === 'iso' ? d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) : d.toLocaleString(); };
+const fmtRate = bps => fmt.rate === 'mbps' ? (bps / 1e6).toFixed(2) + ' Mbps' : Math.round(bps / 1e3) + ' kbps';
+const durUnit = () => fmt.dur === 'sec' ? ['segundos', 1] : fmt.dur === 'hours' ? ['horas', 3600] : ['minutos', 60];
+const sizeUnit = () => fmt.size === 'gb' ? ['GB', 1e9] : ['MB', 1e6];
+let stageFn = null;
 const cache = new Map(), KEEP = 'sr-mm-keep', keep = () => { try { return localStorage.getItem(KEEP) === '1'; } catch (_) { return false; } };
 const idb = async (mode, fn) => { const d = await new Promise((ok, no) => { const r = indexedDB.open('sr-mm', 1); r.onupgradeneeded = () => r.result.createObjectStore('a'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); return new Promise((ok, no) => { const tx = d.transaction('a', mode), rq = fn(tx.objectStore('a')); tx.oncomplete = () => { d.close(); ok(rq && rq.result); }; tx.onerror = () => no(tx.error); }); };
 const keyOf = e => e.key || e.name + '|' + e.file.size + '|' + e.file.lastModified;
@@ -50,10 +68,10 @@ function similar(a, b) {
 const dlg = h('dialog', { className: 'pwdlg mm-dlg' }); dlg.setAttribute('aria-label', 'Visor multimedia');
 const status = h('p', { className: 'help' }), grid = h('div', { className: 'mm-grid' }), stage = h('div', { className: 'mm-stage' });
 const opt = (label, list) => { const s = h('select', {}, ...list.map(([v, t]) => new Option(t, v))); s.setAttribute('aria-label', label); return s; };
-const kind = opt('Tipo', [['', 'Todo'], ['v', 'Videos'], ['i', 'Imágenes']]), sort = opt('Orden', [['name', 'Por nombre'], ['duration', 'Por duración'], ['size', 'Por tamaño'], ['h', 'Por resolución']]);
-const num = (ph, aria) => { const i = h('input', { type: 'number', min: 0, inputMode: 'decimal', placeholder: ph }); i.setAttribute('aria-label', aria || ph); return i; };
+const kind = opt('Tipo', [['', 'Todo'], ['v', 'Videos'], ['i', 'Imágenes']]), sort = opt('Orden', [['name', 'Nombre'], ['size', 'Tamaño'], ['duration', 'Duración'], ['h', 'Resolución'], ['rate', 'Calidad (datos por segundo)'], ['date', 'Fecha de modificación'], ['count', 'Archivos por grupo (duplicados)']]);
+const num = (ph, aria) => { const i = h('input', { type: 'number', min: 0, step: 'any', inputMode: 'decimal', placeholder: ph }); i.setAttribute('aria-label', aria || ph); return i; };
 const min = num('mín.', 'Duración mínima en segundos'), max = num('máx.', 'Duración máxima en segundos'), mb = num('Sin límite', 'Tamaño mínimo en MB'), height = num('Sin límite', 'Alto mínimo en píxeles'), text = h('input', { type: 'search', placeholder: 'Nombre o formato' });
-const info = it => it.w + '×' + it.h + ' · ' + (it.file.size / 1e6).toFixed(1) + ' MB' + (it.video ? ' · ' + it.duration.toFixed(1) + ' s' : '');
+const info = it => it.w + '×' + it.h + ' · ' + fmtSize(it.file.size) + (it.video ? ' · ' + fmtDur(it.duration) : '');
 async function removeMany(list, what) {
   const W = Visor.workspace, es = list.map(it => W.entries.find(x => x.id === it.id)).filter(Boolean); if (!es.length) return false;
   if (!confirm('¿Quitar ' + what + ' de «Mis archivos»? Los archivos originales de tu equipo o celular NO se borran: tendrás que eliminarlos tú desde tu gestor de archivos.')) return false;
@@ -62,19 +80,34 @@ async function removeMany(list, what) {
   es.forEach(e => W.remove(e.id)); return true;
 }
 const drop = it => removeMany([it], '«' + it.file.name + '»');
-const best = g => g.slice().sort((a, b) => b.w * b.h - a.w * a.h || b.file.size - a.file.size || a.file.lastModified - b.file.lastModified)[0];
-const surplus = onlyExact => (dups || []).filter(x => !onlyExact || x.exact).flatMap(({ g }) => { const live = g.filter(i => items.includes(i)); if (live.length < 2) return []; const b = best(live); return live.filter(i => i !== b); });
+const qual = i => i.video ? (i.duration ? i.file.size / i.duration : 0) : i.file.size / Math.max(1, i.w * i.h);
+const qcmp = (a, b) => { const x = qual(a), y = qual(b); return Math.abs(x - y) <= .02 * Math.max(x, y) ? 0 : y - x; };
+const why = (g, b) => { const o = g.filter(x => x !== b); if (o.some(x => x.w * x.h !== b.w * b.h)) return 'mayor resolución'; if (o.some(x => qcmp(b, x) !== 0)) return 'mayor calidad (más datos por segundo)'; if (o.some(x => x.file.size !== b.file.size)) return 'más pesado'; if (o.some(x => x.file.lastModified !== b.file.lastModified)) return 'más antiguo'; return 'son idénticos'; };
+const best = g => g.slice().sort((a, b) => b.w * b.h - a.w * a.h || qcmp(a, b) || b.file.size - a.file.size || a.file.lastModified - b.file.lastModified)[0];
+const surplus = onlyExact => live().filter(x => !onlyExact || x.exact).flatMap(({ g }) => { const b = best(g); return g.filter(i => i !== b); });
 async function bulkExact() { const l = surplus(true); if (!l.length) { status.textContent = 'No hay duplicados exactos que quitar.'; return; } await removeMany(l, l.length + ' archivos sobrantes de los duplicados exactos (se conserva el mejor de cada grupo)'); }
 async function copyList() { const l = surplus(false).map(i => i.file.webkitRelativePath || i.file.name).join('\n'); try { await navigator.clipboard.writeText(l); status.textContent = 'Lista copiada: son los archivos que sobran (se conserva el sugerido de cada grupo). Bórralos desde tu gestor de archivos.'; } catch (_) { prompt('Copia esta lista de archivos sobrantes:', l); } }
+async function fpsOf(it) {
+  if (it.fps != null) return it.fps;
+  const v = h('video', { muted: true, playsInline: true, preload: 'auto' }), url = URL.createObjectURL(it.file);
+  try {
+    if (!v.requestVideoFrameCallback) return it.fps = 0;
+    v.src = url; await wait(v, 'loadeddata'); const ts = [];
+    await new Promise(res => { const t = setTimeout(res, 3000), tick = (_, m) => { ts.push(m.mediaTime); if (ts.length >= 40) { clearTimeout(t); res(); } else v.requestVideoFrameCallback(tick); }; v.requestVideoFrameCallback(tick); v.play().catch(res); });
+    v.pause(); const d = ts.slice(1).map((x, i) => x - ts[i]).filter(x => x > 0).sort((a, b) => a - b);
+    return it.fps = d.length >= 5 ? Math.round(100 / d[d.length >> 1]) / 100 : 0;
+  } catch (_) { return it.fps = 0; } finally { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
+}
+const fpsText = i => !i.video ? '—' : i.fps == null ? 'Calculando…' : i.fps ? i.fps + ' fps' : 'No disponible en este navegador';
 const fmtT = t => { t = Math.round(t); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
 const likeness = (a, b) => { let n = 0, sum = 0; a.hashes.forEach((x, i) => { const y = b.hashes[i]; if (x && y) { n++; sum += x.filter((v, k) => v !== y[k]).length; } }); return n ? Math.round((1 - sum / n / 64) * 100) + ' %' : '—'; };
 function compare(g) {
-  clearStage(); const L = g.filter(i => items.includes(i)).slice(0, 4); if (L.length < 2) return;
-  const rows = [['Archivo', i => i.file.webkitRelativePath || i.file.name, 0], ['Tamaño', i => (i.file.size / 1e6).toFixed(2) + ' MB'], ['Duración', i => i.video ? fmtT(i.duration) + ' (' + i.duration.toFixed(1) + ' s)' : '—'], ['Resolución', i => i.w + '×' + i.h], ['Formato', i => ((i.file.name.match(/\.([^.]+)$/) || [, ''])[1] || '?').toUpperCase() + (i.file.type ? ' · ' + i.file.type : '')], ['Velocidad de datos', i => i.video && i.duration ? Math.round(i.file.size * 8 / i.duration / 1000) + ' kbps' : '—'], ['Modificado', i => new Date(i.file.lastModified).toLocaleString(), 0], ['Parecido visual con el 1.º', (i, k) => k ? likeness(L[0], i) : '—', 0]];
-  const vals = rows.map(([, fn]) => L.map((it, k) => fn(it, k))), vids = [];
+  clearStage(); const L = g.filter(i => items.includes(i)).slice(0, 4); if (L.length < 2) return; stageFn = () => compare(g);
+  const rows = [['Archivo', i => i.file.webkitRelativePath || i.file.name, 0], ['Tamaño', i => fmtSize(i.file.size)], ['Duración', i => i.video ? fmtDur(i.duration) : '—'], ['Resolución', i => i.w + '×' + i.h], ['Fotogramas por segundo', fpsText], ['Formato', i => ((i.file.name.match(/\.([^.]+)$/) || [, ''])[1] || '?').toUpperCase() + (i.file.type ? ' · ' + i.file.type : '')], ['Velocidad de datos', i => i.video && i.duration ? fmtRate(i.file.size * 8 / i.duration) : '—'], ['Modificado', i => fmtDate(i.file.lastModified), 0], ['Parecido visual con el 1.º', (i, k) => k ? likeness(L[0], i) : '—', 0]];
+  const vals = rows.map(([, fn]) => L.map((it, k) => fn(it, k))), vids = [], fpsTd = [];
   const cols = L.map((it, k) => {
     const m = h(it.video ? 'video' : 'img', { src: URL.createObjectURL(it.file), controls: true, muted: true, alt: it.file.name, preload: 'metadata' }); if (it.video) vids.push(m);
-    return h('div', { className: 'mm-col' }, m, h('table', {}, ...rows.map(([lab, , mark], r) => h('tr', {}, h('th', { textContent: lab }), h('td', { textContent: vals[r][k], className: mark !== 0 && new Set(vals[r]).size > 1 ? 'mm-diff' : '' })))),
+    return h('div', { className: 'mm-col' }, m, h('table', {}, ...rows.map(([lab, , mark], r) => h('tr', {}, h('th', { textContent: lab }), ((td) => { if (r === 4) fpsTd[k] = td; return td; })(h('td', { textContent: vals[r][k], className: r !== 4 && mark !== 0 && new Set(vals[r]).size > 1 ? 'mm-diff' : '' }))))),
       btn('Conservar este y quitar los demás', async () => { if (await removeMany(L.filter(x => x !== it), (L.length - 1) + ' archivos de esta comparación')) clearStage(); }), btn('Quitar este', async () => { if (await drop(it)) clearStage(); }));
   });
   const move = p => vids.forEach(v => { if (v.duration) v.currentTime = v.duration * p / 100; });
@@ -82,35 +115,40 @@ function compare(g) {
   const ctl = vids.length ? h('div', { className: 'mm-cctl' }, h('div', { className: 'btns' }, btn('▶ Todos', () => vids.forEach(v => v.play().catch(() => {}))), btn('⏸ Todos', () => vids.forEach(v => v.pause())), ...[10, 30, 50, 70, 90].map(p => btn(p + ' %', () => { move(p); slider.value = p; }))), slider, h('small', { textContent: 'La posición es proporcional a la duración de cada video. Empiezan sin sonido; activa el de uno solo.' })) : '';
   stage.append(h('div', { className: 'mm-cmp' }, h('div', { className: 'mm-top' }, h('strong', { textContent: 'Comparar ' + L.length + ' archivos · las diferencias aparecen resaltadas' }), btn('Cerrar comparación', clearStage)), ctl, h('div', { className: 'mm-cols' }, ...cols), g.length > 4 ? h('small', { textContent: 'Se comparan los primeros 4 del grupo.' }) : ''));
   stage.scrollIntoView({ block: 'nearest' });
+  (async () => { for (let k = 0; k < L.length; k++) { if (!L[k].video) continue; await fpsOf(L[k]); if (!stage.isConnected || !fpsTd[k] || !fpsTd[k].isConnected) return; fpsTd[k].textContent = fpsText(L[k]); } const t = L.map(fpsText), d = L.some(i => i.video) && new Set(t).size > 1; fpsTd.forEach(td => { if (td.isConnected) td.className = d ? 'mm-diff' : ''; }); })();
 }
-const card = (it, list, tag) => h('div', { className: 'mm-item' }, h('button', { type: 'button', className: 'mm-card', onclick: () => open(list, list.indexOf(it)) }, h('img', { src: it.thumb, alt: '' }), h('span', { textContent: (it.file.webkitRelativePath || it.file.name) }), h('small', { textContent: info(it) }), ...(tag ? [h('small', { className: 'mm-tag', textContent: '★ Sugerido para conservar' })] : [])), h('button', { type: 'button', className: 'btn mm-del', textContent: '✕', title: 'Quitar de Mis archivos', 'aria-label': 'Quitar ' + it.file.name + ' de Mis archivos', onclick: () => drop(it) }));
-function clearStage() { for (const v of stage.querySelectorAll('video,img')) { v.pause?.(); if (v.src.startsWith('blob:')) URL.revokeObjectURL(v.src); } stage.replaceChildren(); }
+const card = (it, list, tag) => h('div', { className: 'mm-item' }, h('button', { type: 'button', className: 'mm-card', onclick: () => open(list, list.indexOf(it)) }, h('img', { src: it.thumb, alt: '' }), h('span', { textContent: (it.file.webkitRelativePath || it.file.name) }), h('small', { textContent: info(it) }), ...(tag ? [h('small', { className: 'mm-tag', textContent: '★ Sugerido: ' + tag })] : [])), h('button', { type: 'button', className: 'btn mm-del', textContent: '✕', title: 'Quitar de Mis archivos', 'aria-label': 'Quitar ' + it.file.name + ' de Mis archivos', onclick: () => drop(it) }));
+function clearStage() { stageFn = null; for (const v of stage.querySelectorAll('video,img')) { v.pause?.(); if (v.src.startsWith('blob:')) URL.revokeObjectURL(v.src); } stage.replaceChildren(); }
 function open(list, i) {
-  clearStage(); shown = list; at = (i + list.length) % list.length; const it = list[at];
+  clearStage(); shown = list; at = (i + list.length) % list.length; const it = list[at]; stageFn = () => open(list, at);
   stage.append(h(it.video ? 'video' : 'img', { src: URL.createObjectURL(it.file), controls: true, alt: it.file.name }), h('div', { className: 'btns' }, btn('◀', () => open(list, at - 1)), h('span', { textContent: (at + 1) + '/' + list.length + ' · ' + it.file.name + ' · ' + info(it) }), btn('▶', () => open(list, at + 1)), btn('Quitar de Mis archivos', () => drop(it)), btn('Cerrar vista', clearStage)));
   stage.scrollIntoView({ block: 'nearest' });
 }
-let dups = null, dupsFor = '', view = 'list';
+let dups = null, dupsSet = new Set(), view = 'list';
+const isReady = () => !!dups && items.every(i => dupsSet.has(i));
+const live = () => { const a = new Set(items); return (dups || []).map(({ exact, g }) => ({ exact, g: g.filter(i => a.has(i)) })).filter(x => x.g.length > 1); };
 const sig = () => items.map(i => i.id).join(',');
-const pass = i => { const q = text.value.toLowerCase(); return (!kind.value || (kind.value === 'v') === i.video) && (!min.value || i.duration >= +min.value) && (!max.value || i.duration <= +max.value) && (!mb.value || i.file.size >= mb.value * 1e6) && (!height.value || i.h >= +height.value) && (i.file.name + ' ' + i.file.type).toLowerCase().includes(q); };
-const order = (a, b) => sort.value === 'name' ? a.file.name.localeCompare(b.file.name) : sort.value === 'size' ? b.file.size - a.file.size : b[sort.value] - a[sort.value];
+const pass = i => { const q = text.value.toLowerCase(); return (!kind.value || (kind.value === 'v') === i.video) && (!min.value || i.duration >= +min.value * durUnit()[1]) && (!max.value || i.duration <= +max.value * durUnit()[1]) && (!mb.value || i.file.size >= mb.value * sizeUnit()[1]) && (!height.value || i.h >= +height.value) && (i.file.name + ' ' + i.file.type).toLowerCase().includes(q); };
+let desc = false;
+const sortKey = { name: i => i.file.name, size: i => i.file.size, duration: i => i.duration, h: i => i.w * i.h, rate: qual, date: i => i.file.lastModified, count: i => i.file.name };
+const order = (a, b) => { const k = sortKey[sort.value] || sortKey.name, x = k(a), y = k(b), c = typeof x === 'string' ? x.localeCompare(y, undefined, { numeric: true }) : x - y; return desc ? -c : c; };
+const dirLabel = () => sort.value === 'name' || sort.value === 'count' && false ? (desc ? 'Z → A' : 'A → Z') : desc ? 'Mayor → menor' : 'Menor → mayor';
 function draw() {
-  const ready = !!dups && dupsFor === sig(); if (view === 'dups' && (!ready || !dups.length)) view = 'list'; const dv = view === 'dups';
+  const ready = isReady(), L = live(); if (view === 'dups' && (!ready || !L.length)) view = 'list'; const dv = view === 'dups';
   banner.hidden = !dv; let n;
   if (dv) {
-    const alive = new Set(items), groups = dups.map(({ exact, g }) => ({ exact, g: g.filter(i => alive.has(i) && pass(i)).sort(order) })).filter(x => x.g.length > 1);
-    grid.replaceChildren(...groups.flatMap(({ exact, g }) => { const b = best(g); return [h('h3', { textContent: (exact ? 'Duplicados exactos (mismos bytes)' : 'Posibles coincidencias (revísalas)') + ': ' + g.length }), h('div', { className: 'mm-gact' }, btn('Comparar', () => compare(g), 'btn primary'), btn('Quitar los demás y conservar el sugerido', () => removeMany(g.filter(i => i !== b), (g.length - 1) + ' archivos de este grupo'))), ...g.map(i => card(i, g, i === b))]; })); n = groups.length;
+    const groups = L.map(({ exact, g }) => ({ exact, g: g.filter(pass).sort(order) })).filter(x => x.g.length > 1).sort((A, B) => (B.exact - A.exact) || (sort.value === 'count' ? (desc ? B.g.length - A.g.length : A.g.length - B.g.length) : order(A.g[0], B.g[0])));
+    grid.replaceChildren(...groups.flatMap(({ exact, g }) => { const b = best(g); return [h('h3', { textContent: (exact ? 'Duplicados exactos (mismos bytes)' : 'Posibles coincidencias (revísalas)') + ': ' + g.length }), h('div', { className: 'mm-gact' }, btn('Comparar', () => compare(g), 'btn primary'), btn('Quitar los demás y conservar el sugerido', () => removeMany(g.filter(i => i !== b), (g.length - 1) + ' archivos de este grupo'))), ...g.map(i => card(i, g, i === b && why(g, b)))]; })); n = groups.length;
   } else { const list = items.filter(pass).sort(order); grid.replaceChildren(...list.map(i => card(i, list))); n = list.length; }
   empty.hidden = !!items.length || busy; empty.textContent = scope === 'sel' ? 'No hay imágenes ni videos seleccionados. Marca archivos en la lista o cambia a «Todos».' : 'No hay imágenes ni videos en «Mis archivos».';
-  if (!busy) status.textContent = dv ? (n ? n + ' grupos con los filtros actuales' : 'No hay duplicados con los filtros actuales') : n + ' de ' + items.length + ' archivos' + (ready ? ' · ' + dups.length + ' grupos de duplicados' : '') + (items.length && !n ? ' · Ningún archivo coincide con los filtros' : '');
+  if (!busy) status.textContent = dv ? (n ? n + ' grupos con los filtros actuales' : 'No hay duplicados con los filtros actuales') : n + ' de ' + items.length + ' archivos' + (ready ? ' · ' + L.length + ' grupos de duplicados' : '') + (items.length && !n ? ' · Ningún archivo coincide con los filtros' : '');
 }
 const media = f => /^(image|video)\//.test(f.type) || /\.(mkv|mov|m4v|avif|heic)$/i.test(f.name);
-let scope = 'all', again = false;
+let scope = 'all', again = false, syncing = false;
 const want = () => { const W = Visor.workspace, all = W.entries.filter(e => media(e.file)); return scope === 'sel' ? all.filter(e => W.isSelected(e.id)) : all; };
 async function sync() {
-  if (busy) { again = true; return; }
-  setBusy(true); stop = false; let bad = 0, n = 0;
-  const wasReady = !!dups && dupsFor === sig(), old = new Set(items);
+  if (syncing) { again = true; return; }
+  syncing = true; setBusy(true); stop = false; let bad = 0, n = 0;
   const w = want(), ids = new Set(Visor.workspace.entries.map(e => e.id)); for (const k of [...cache.keys()]) if (!ids.has(k)) cache.delete(k);
   const rebuild = () => { items = w.map(e => cache.get(e.id)).filter(Boolean); };
   const todo = w.filter(e => !cache.has(e.id)); rebuild();
@@ -124,55 +162,68 @@ async function sync() {
     } catch (_) { bad++; }
     if (n % 4 === 0) { rebuild(); busy = false; draw(); busy = true; }
   }
-  rebuild(); if (wasReady && items.every(i => old.has(i))) { const live = new Set(items); dups = dups.map(({ exact, g }) => ({ exact, g: g.filter(i => live.has(i)) })).filter(x => x.g.length > 1); dupsFor = sig(); }
+  rebuild();
   setBusy(false); draw(); arm();
   if (bad) status.textContent += ' · ' + bad + ' no compatibles con este navegador';
+  syncing = false;
   if (again) { again = false; sync(); }
 }
 async function computeDups(auto) {
-  if (busy) return; const key = sig();
-  if (items.length < 2) { dups = []; dupsFor = key; return; }
+  if (busy) return; const snap = items.slice();
+  if (snap.length < 2) { dups = []; dupsSet = new Set(snap); return; }
   setBusy(true); stop = false; const groups = [], used = new Set();
   try {
-    for (const exact of [true, false]) for (let i = 0; i < items.length && !stop; i++) {
-      const a = items[i]; if (used.has(a)) continue;
-      status.textContent = (auto ? 'Buscando duplicados en segundo plano… ' : exact ? 'Comparando bytes ' : 'Comparando fotogramas ') + (i + 1) + ' de ' + items.length;
+    for (const exact of [true, false]) for (let i = 0; i < snap.length && !stop; i++) {
+      const a = snap[i]; if (used.has(a)) continue;
+      status.textContent = (auto ? 'Buscando duplicados en segundo plano… ' : exact ? 'Comparando bytes ' : 'Comparando fotogramas ') + (i + 1) + ' de ' + snap.length;
       const g = [a];
-      for (const b of items.slice(i + 1)) if (!used.has(b) && (exact ? await same(a.file, b.file) : similar(a, b))) g.push(b);
+      for (const b of snap.slice(i + 1)) if (!used.has(b) && (exact ? await same(a.file, b.file) : similar(a, b))) g.push(b);
       if (g.length > 1) { g.forEach(x => used.add(x)); groups.push({ exact, g }); }
       await new Promise(r => setTimeout(r));
     }
-    if (!stop) { dups = groups; dupsFor = key; }
+    if (!stop) { dups = groups; dupsSet = new Set(snap); }
   } catch (e) { status.textContent = 'No se pudo comparar: ' + e.message; }
   setBusy(false);
 }
 async function duplicates() {
   if (busy) return;
-  if (!dups || dupsFor !== sig()) await computeDups(false);
-  if (dups && dupsFor === sig()) { view = 'dups'; draw(); ui(); } else { draw(); ui(); }
+  if (!isReady()) await computeDups(false);
+  if (isReady()) { view = 'dups'; draw(); ui(); } else { draw(); ui(); }
 }
 const f = (label, ...c) => h('label', { className: 'mm-f' }, h('span', { textContent: label }), ...c);
+const durLbl = h('span'), sizeLbl = h('span');
 const seg = (a, b, key) => h('div', { className: 'mm-seg', role: 'group' }, ...[a, b].map(([v, t]) => { const x = btn(t, () => { scope = v; ui(); sync(); }); x.dataset.v = v; return x; }));
 const scopeSeg = seg(['sel', 'Seleccionados'], ['all', 'Todos'], 'scope');
-const stopBtn = btn('Detener', () => { stop = true; }), dupBtn = btn('Buscar duplicados', duplicates), clearF = btn('Limpiar filtros', () => { for (const c of [kind, sort, min, max, mb, height, text]) c.value = c.defaultValue ?? c.options?.[0]?.value ?? ''; kind.value = ''; sort.value = 'name'; draw(); });
-const filters = h('details', { className: 'mm-filters', open: true }, h('summary', { textContent: 'Filtros y orden' }), h('div', { className: 'mm-fgrid' }, f('Tipo', kind), f('Ordenar', sort), f('Duración (segundos)', h('div', { className: 'mm-pair' }, min, h('span', { textContent: '–', 'aria-hidden': 'true' }), max)), f('Tamaño mínimo (MB)', mb), f('Alto mínimo (px)', height), f('Buscar', text)), clearF);
+const dirBtn = btn(dirLabel(), () => { desc = !desc; dirBtn.textContent = dirLabel(); draw(); }); dirBtn.title = 'Cambiar el sentido del orden';
+sort.addEventListener('input', () => { desc = sort.value !== 'name'; dirBtn.textContent = dirLabel(); });
+const sortWrap = h('div', { className: 'mm-sort' }, h('span', { textContent: 'Ordenar por' }), sort, dirBtn);
+const stopBtn = btn('Detener', () => { stop = true; }), dupBtn = btn('Buscar duplicados', duplicates), clearF = btn('Limpiar filtros', () => { for (const c of [min, max, mb, height, text]) c.value = ''; kind.value = ''; draw(); });
+const filters = h('details', { className: 'mm-filters', open: true }, h('summary', { textContent: 'Filtros y orden' }), h('div', { className: 'mm-fgrid' }, f('Tipo', kind), h('label', { className: 'mm-f' }, durLbl, h('div', { className: 'mm-pair' }, min, h('span', { textContent: '–', 'aria-hidden': 'true' }), max)), h('label', { className: 'mm-f' }, sizeLbl, mb), f('Alto mínimo (px)', height), f('Buscar', text)), clearF);
 const autoBox = h('input', { type: 'checkbox', checked: true, onchange: () => { try { localStorage.setItem('sr-mm-auto', autoBox.checked ? '1' : '0'); } catch (_) {} arm(); } });
 try { autoBox.checked = localStorage.getItem('sr-mm-auto') !== '0'; } catch (_) {}
 const keepBox = h('input', { type: 'checkbox', checked: keep(), onchange: () => { try { localStorage.setItem(KEEP, keepBox.checked ? '1' : '0'); } catch (_) {} stats(); } });
 const saved = h('p', { className: 'help' });
 async function stats() { try { const all = await idb('readonly', s => s.getAll()); saved.textContent = all.length ? all.length + ' análisis guardados (≈ ' + Math.max(1, Math.round(all.reduce((a, r) => a + (r.thumb ? r.thumb.length : 0) + 200, 0) / 1024)) + ' KB).' : 'No hay análisis guardados.'; } catch (_) { saved.textContent = ''; } }
-const memory = h('details', { className: 'mm-filters' }, h('summary', { textContent: 'Opciones y memoria' }), h('label', {}, autoBox, ' Buscar duplicados automáticamente tras 5 segundos sin tocar nada'), h('p', { className: 'help', textContent: 'Mientras no cierres la aplicación, lo ya analizado se conserva aunque cambies de pantalla. Si lo activas, también se guarda en este dispositivo (miniaturas y huellas, unos 8 KB por archivo) para no volver a analizar los mismos archivos; no guarda los archivos.' }), h('label', {}, keepBox, ' Recordar análisis en este dispositivo'), saved, btn('Borrar análisis guardados', async () => { if (confirm('¿Borrar todos los análisis guardados? Se volverán a calcular cuando hagan falta.')) { await idb('readwrite', s => s.clear()).catch(() => {}); stats(); } }));
+const fsel = (key, label, list, after) => { const x = opt(label, list); x.value = fmt[key]; x.addEventListener('change', () => { fmt[key] = x.value; try { localStorage.setItem(FMT, JSON.stringify(fmt)); } catch (_) {} if (after) after(); applyFmt(); }); return x; };
+const resetUnits = () => { min.value = max.value = mb.value = ''; };
+const fmtGrid = h('div', { className: 'mm-fgrid' },
+  f('Duración', fsel('dur', 'Formato de duración', [['auto', 'Automático (1:05 · 1:02:03)'], ['text', 'Texto (1 h 2 min 3 s)'], ['sec', 'Segundos'], ['min', 'Minutos'], ['hours', 'Horas']], resetUnits)),
+  f('Tamaño', fsel('size', 'Formato de tamaño', [['auto', 'Automático (KB, MB, GB)'], ['mb', 'Megabytes'], ['gb', 'Gigabytes']], resetUnits)),
+  f('Fecha', fsel('date', 'Formato de fecha', [['local', 'Del sistema'], ['iso', 'Año-mes-día']])),
+  f('Velocidad de datos', fsel('rate', 'Unidad de velocidad', [['kbps', 'kbps'], ['mbps', 'Mbps']])));
+function applyFmt() { durLbl.textContent = 'Duración (' + durUnit()[0] + ')'; sizeLbl.textContent = 'Tamaño mínimo (' + sizeUnit()[0] + ')'; draw(); if (stageFn) stageFn(); }
+const memory = h('details', { className: 'mm-filters' }, h('summary', { textContent: 'Opciones y memoria' }), h('p', { className: 'help', textContent: 'Cómo se muestran los datos (los filtros usan las mismas unidades):' }), fmtGrid, h('label', {}, autoBox, ' Buscar duplicados automáticamente tras 5 segundos sin tocar nada'), h('p', { className: 'help', textContent: 'Mientras no cierres la aplicación, lo ya analizado se conserva aunque cambies de pantalla. Si lo activas, también se guarda en este dispositivo (miniaturas y huellas, unos 8 KB por archivo) para no volver a analizar los mismos archivos; no guarda los archivos.' }), h('label', {}, keepBox, ' Recordar análisis en este dispositivo'), saved, btn('Borrar análisis guardados', async () => { if (confirm('¿Borrar todos los análisis guardados? Se volverán a calcular cuando hagan falta.')) { await idb('readwrite', s => s.clear()).catch(() => {}); stats(); } }));
 const banner = h('div', { className: 'alert warn mm-banner', hidden: true }, 'Mostrando solo duplicados. ', btn('Ver todos', () => { view = 'list'; draw(); ui(); }), btn('Quitar sobrantes exactos', bulkExact), btn('Copiar lista de sobrantes', copyList), h('small', { textContent: 'Quitar solo los saca de esta lista: para borrarlos de tu celular o carpeta hazlo desde tu gestor de archivos (usa «Copiar lista»).' }));
 const empty = h('p', { className: 'help', hidden: true });
 function ui() {
-  stopBtn.hidden = !busy; dupBtn.disabled = busy || items.length < 2 || (!!dups && dupsFor === sig() && !dups.length);
-  const ready = !!dups && dupsFor === sig(); dupBtn.textContent = busy ? 'Trabajando…' : ready ? (dups.length ? 'Ver duplicados (' + dups.length + ')' : 'Sin duplicados') : 'Buscar duplicados'; dupBtn.title = busy ? 'Espera a que termine o pulsa Detener' : items.length < 2 ? 'Hacen falta al menos dos archivos' : '';
+  stopBtn.hidden = !busy; dupBtn.disabled = busy || items.length < 2 || (isReady() && !live().length);
+  const ready = isReady(), L = live(); dupBtn.textContent = busy ? 'Trabajando…' : ready ? (L.length ? 'Ver duplicados (' + L.length + ')' : 'Sin duplicados') : 'Buscar duplicados'; dupBtn.title = busy ? 'Espera a que termine o pulsa Detener' : items.length < 2 ? 'Hacen falta al menos dos archivos' : '';
   for (const b of scopeSeg.children) b.setAttribute('aria-pressed', String(b.dataset.v === scope));
 }
-dlg.append(h('div', { className: 'mm-top' }, h('h2', { textContent: 'Visor multimedia' }), btn('✕', () => dlg.close())), h('p', { className: 'help', textContent: 'Muestra las imágenes y videos de «Mis archivos». Añádelos con «Añadir archivos» como siempre.' }), h('div', { className: 'btns mm-bar' }, scopeSeg, dupBtn, stopBtn), filters, memory, banner, status, empty, stage, grid);
+dlg.append(h('div', { className: 'mm-top' }, h('h2', { textContent: 'Visor multimedia' }), btn('✕', () => dlg.close())), h('p', { className: 'help', textContent: 'Muestra las imágenes y videos de «Mis archivos». Añádelos con «Añadir archivos» como siempre.' }), h('div', { className: 'btns mm-bar' }, scopeSeg, dupBtn, stopBtn, sortWrap), filters, memory, banner, status, empty, stage, grid);
 for (const c of [kind, sort, min, max, mb, height, text]) c.addEventListener('input', () => draw());
 let idle;
-function arm() { clearTimeout(idle); if (!dlg.open || !autoBox.checked) return; idle = setTimeout(async () => { if (!dlg.open) return; if (busy) return arm(); if (items.length > 1 && dupsFor !== sig()) { await computeDups(true); draw(); ui(); } }, 5000); }
+function arm() { clearTimeout(idle); if (!dlg.open || !autoBox.checked) return; idle = setTimeout(async () => { if (!dlg.open) return; if (busy) return arm(); if (items.length > 1 && !isReady()) { await computeDups(true); draw(); ui(); } }, 5000); }
 for (const ev of ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart']) dlg.addEventListener(ev, arm, true);
 dlg.addEventListener('close', () => { stop = true; clearTimeout(idle); clearStage(); });
 dlg.addEventListener('keydown', e => { if (stage.firstChild && !e.target.matches('input,select,video') && /^Arrow(Left|Right)$/.test(e.key)) open(shown, at + (e.key === 'ArrowLeft' ? -1 : 1)); });
@@ -180,5 +231,5 @@ Visor.on('change', () => { if (dlg.open) sync(); });
 document.body.append(dlg);
 const ref = document.querySelector('#pj-open') || document.querySelector('header button');
 const entry = h('button', { type: 'button', className: ref ? ref.className : 'btn', textContent: '▶ Visor', title: 'Ver imágenes y videos de Mis archivos', onclick: () => { scope = Visor.workspace.entries.some(e => media(e.file) && Visor.workspace.isSelected(e.id)) ? 'sel' : 'all'; ui(); dlg.showModal(); sync(); } }); entry.setAttribute('aria-label', 'Visor multimedia');
-(ref ? ref.parentNode : document.body).append(entry); ui(); stats();
+(ref ? ref.parentNode : document.body).append(entry); ui(); stats(); applyFmt();
 })();
