@@ -1169,6 +1169,18 @@ dialog::backdrop{background:rgba(10,16,13,.5);backdrop-filter:blur(3px)}
 .qline:focus-visible{outline:2px solid #4af}
 .mm-line::after{left:0!important;transform:translate(var(--kt,-50%),-50%)!important}
 .mm-full{overflow:hidden}
+/* Vista de un archivo en el visor */
+.mm-vinfo{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;margin:6px 0}
+.mm-vinfo span{min-width:0;overflow-wrap:anywhere;font-size:.9rem}
+.mm-nav{display:grid;grid-template-columns:auto 1fr auto;gap:6px;margin-bottom:8px}
+/* «Quitar» del comparador: esquina superior derecha de su recuadro */
+.qslot{position:relative}
+.qslot>.linkbtn{position:absolute;top:8px;right:10px;z-index:2}
+.qslot .drop-title{padding-right:5.5rem}
+/* Encabezado: siempre del ancho de la pantalla (no del contenido) y sin desbordarse */
+header{flex-wrap:wrap;row-gap:6px}
+@media(min-width:700px){header{margin-inline:calc(50% - 50vw);padding-inline:max(20px,calc(50vw - 600px))}html{overflow-x:clip}}
+@media(max-width:760px){header .hd-t{display:none}header .hd-btn{padding:0 10px;min-width:40px;justify-content:center}#pwa-install{padding:0 10px}}
 </style>
 </head>
 <body>
@@ -7811,9 +7823,9 @@ window.__batch = { add: fs => add(fs), set: fs => {
   for (let i = items.length - 1; i >= 0; i--) if (!fs.length || (!keep.has(k(items[i].file)) && !(items[i].out && !saved))) items.splice(i, 1);
   if (!fs.length) saved = true;
   bmsg.replaceChildren(); add(fs);
-}, guard: () => {
+}, guard: async () => {
   if (running) return false;
-  if (unsaved() && !confirm('Hay archivos limpios que aún no has descargado. Si continúas se perderán. ¿Descartarlos?')) return false;
+  if (unsaved() && !await window.Visor.ui.confirm('Hay archivos limpios que aún no has descargado. Si continúas se perderán. ¿Descartarlos?')) return false;
   saved = true; return true;
 } };
 addEventListener('beforeunload', e => { if (running || unsaved()) { e.preventDefault(); e.returnValue = ''; } });
@@ -7833,7 +7845,7 @@ async function send() {
   try { if ((await deliver()) === false) return false; saved = true; return true; }
   catch (e) { console.error(e); bmsg.append(h('p', { class: 'alert err' }, 'No pude preparar la descarga: ' + e.message + '. Los resultados siguen aquí.')); return false; }
 }
-clearBtn.addEventListener('click', () => { if (!window.__batch.guard()) return; items.length = 0; bmsg.replaceChildren(); draw(); });
+clearBtn.addEventListener('click', async () => { if (!(await window.__batch.guard())) return; items.length = 0; bmsg.replaceChildren(); draw(); });
 
 const LABEL = { wait: 'En espera', busy: 'Limpiando…', ok: 'Limpio', skip: 'Sin cambios', err: 'No se pudo' };
 function draw() {
@@ -8208,7 +8220,7 @@ window.Visor = (() => {
   $('#sh-add').addEventListener('click', () => $('#file').click());
   $('#sh-all').addEventListener('click', () => { const es = V.workspace.entries; if (V.workspace.selected().length === es.length) V.workspace.select([]); else V.workspace.selectAll(); });
   $('#sh-clear').addEventListener('click', async () => {
-    if (!window.__batch.guard() || !(await canLeave())) return;
+    if (!(await window.__batch.guard()) || !(await canLeave())) return;
     if (!(await window.Visor.projects.guardClear())) return;
     open = null;   // ya se preguntó: no volver a preguntar al cerrar
     V.workspace.clear(); resetEngines(); close(true);
@@ -8705,7 +8717,7 @@ window.Visor = (() => {
       }));
       if (navigator.storage && navigator.storage.estimate) { try { const q = await navigator.storage.estimate(); const aut = allRecs.filter(r => r.auto), au = aut.reduce((a, r) => a + (r.bytes || 0), 0), pj = recs.reduce((a, r) => a + (r.bytes || 0), 0), other = Math.max(0, (q.usage || 0) - au - pj);
           usage.textContent = 'Espacio del navegador usado: ' + size(q.usage || 0) + (q.quota ? ' de unos ' + size(q.quota) : '') + '. Proyectos guardados: ' + size(pj) + ' · copias automáticas de recuperación: ' + size(au) + ' · otros (la propia aplicación y los análisis del visor): ' + size(other) + '.' + (q.quota && q.usage / q.quota > .85 ? ' ⚠ Queda poco espacio: puede que no se puedan guardar ni abrir proyectos pesados. Borra los que no necesites.' : '');
-          if (aut.length) usage.append(' ', t('button', { type: 'button', class: 'btn sm', text: 'Borrar copias automáticas', onclick: async () => { if (!confirm('Se borrarán las copias automáticas de recuperación (no tus proyectos). Si luego se cierra una pestaña por error, no podrás recuperar ese trabajo. ¿Continuar?')) return; for (const r of aut) await dbDel(r.id).catch(() => {}); say('Copias automáticas borradas.'); fill(); } })); } catch (_) { /* sin dato */ } }
+          if (aut.length) usage.append(' ', t('button', { type: 'button', class: 'btn sm', text: 'Borrar copias automáticas', onclick: async () => { if (!await window.Visor.ui.confirm('Se borrarán las copias automáticas de recuperación (no tus proyectos). Si luego se cierra una pestaña por error, no podrás recuperar ese trabajo. ¿Continuar?')) return; for (const r of aut) await dbDel(r.id).catch(() => {}); say('Copias automáticas borradas.'); fill(); } })); } catch (_) { /* sin dato */ } }
     }
     const autoRows = t('details', { class: 'pj-adv' }, t('summary', { text: 'Copias de seguridad automáticas' }),
       t('div', { class: 'cfg-row' }, draft, t('label', { htmlFor: 'pj-draft' }, t('b', { text: 'Copia automática de seguridad' }), t('small', { text: 'Guarda sola, en este navegador, lo que tienes abierto (con tus ediciones y la referencia) por si el PC se reinicia o se cierra la pestaña. Al volver a abrir la app te ofrece recuperarlo.' }))),
@@ -8837,7 +8849,6 @@ window.Visor = (() => {
 (function () {
 'use strict';
 const dirty = new WeakSet();
-const mayClose = d => !dirty.has(d) || confirm('Hay datos escritos sin guardar. ¿Cerrar y descartarlos?');
 document.addEventListener('input', e => {
   const d = e.target.closest && e.target.closest('dialog');
   if (d && e.target.matches('textarea, input:not([type]), input[type=text], input[type=password]')) dirty.add(d);
@@ -8853,7 +8864,11 @@ document.addEventListener('click', e => {
   const ev = new Event('cancel', { cancelable: true });
   if (d.dispatchEvent(ev)) d.close();
 }, true);
-document.addEventListener('cancel', e => { if (e.target instanceof HTMLDialogElement && !mayClose(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+document.addEventListener('cancel', e => {
+  const d = e.target; if (!(d instanceof HTMLDialogElement) || !dirty.has(d)) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  window.Visor.ui.confirm('Hay datos escritos sin guardar. ¿Cerrar y descartarlos?', { ok: 'Descartar y cerrar', cancel: 'Seguir editando', danger: true }).then(ok => { if (ok) { dirty.delete(d); d.close(); } });
+}, true);
 })();
 </script>
 <script>/* PWA: registro del service worker (solo en https/http, no en file://), botón «Instalar app» y aviso de actualización. */
@@ -8949,7 +8964,7 @@ function thumb(src, w, ht) { const k = 160 / Math.max(w, ht), c = h('canvas', { 
    comparten instantes (el de 6 min y el de 12 min coinciden en cada múltiplo de 20 s). Más 8 s de inicio (cada 1 s) y 6 del final. */
 const HEAD = [0, 1, 2, 3, 4, 5, 6, 7], gridStep = d => d <= 200 ? 5 : d <= 400 ? 10 : d <= 800 ? 20 : d <= 1600 ? 40 : 80;
 async function sampleVideo(el, it) {
-  const at = async t => { if (Math.abs(el.currentTime - t) > .001) { const sk = wait(el, 'seeked'); el.currentTime = t; await sk; } return sigOf(el); };
+  const at = async t => { if (stop) throw new Error('stop'); if (Math.abs(el.currentTime - t) > .001) { const sk = wait(el, 'seeked'); el.currentTime = t; await sk; } return sigOf(el); };
   const D = it.duration, st = gridStep(D), times = new Set(HEAD.filter(t => t < D - .2));
   for (let t = st; t < D - .2; t += st) times.add(t);
   for (const t of [...times].sort((a, b) => a - b)) { it.s.push({ t, f: await at(t) }); if (t === 0) it.thumb = thumb(el, it.w, it.h); }
@@ -9013,9 +9028,9 @@ const min = num('mín.', 'Duración mínima en segundos'), max = num('máx.', 'D
 const info = it => it.w + '×' + it.h + ' · ' + fmtSize(it.file.size) + (it.video ? ' · ' + fmtDur(it.duration) : '');
 async function removeMany(list, what) {
   const W = Visor.workspace, es = list.map(it => W.entries.find(x => x.id === it.id)).filter(Boolean); if (!es.length) return false;
-  if (!confirm('¿Quitar ' + what + ' de «Mis archivos»? Los archivos originales de tu equipo o celular NO se borran: tendrás que eliminarlos tú desde tu gestor de archivos.')) return false;
+  if (!await window.Visor.ui.confirm('¿Quitar ' + what + ' de «Mis archivos»? Los archivos originales de tu equipo o celular NO se borran: tendrás que eliminarlos tú desde tu gestor de archivos.')) return false;
   const pid = Visor.projects.activeId();
-  if (pid && confirm('¿Quitar también del proyecto guardado que tienes abierto? Libera espacio en el navegador y no se puede deshacer.')) { try { await Visor.projects.removeItems(pid, es.map(e => e.name)); } catch (err) { alert('No pude quitarlo del proyecto: ' + err.message); return false; } }
+  if (pid && await window.Visor.ui.confirm('¿Quitar también del proyecto guardado que tienes abierto? Libera espacio en el navegador y no se puede deshacer.')) { try { await Visor.projects.removeItems(pid, es.map(e => e.name)); } catch (err) { await window.Visor.ui.alert('No pude quitarlo del proyecto: ' + err.message); return false; } }
   es.forEach(e => W.remove(e.id)); return true;
 }
 const drop = it => removeMany([it], '«' + it.file.name + '»');
@@ -9026,7 +9041,7 @@ const why = (g, b) => { const o = g.filter(x => x !== b); if (o.some(x => x.w * 
 const best = g => g.slice().sort((a, b) => b.w * b.h - a.w * a.h || qcmp(a, b) || b.file.size - a.file.size || dcmp(a, b) || a.file.name.localeCompare(b.file.name))[0];
 const surplus = onlyExact => live().filter(x => !onlyExact || x.exact).flatMap(({ g }) => { const b = best(g); return g.filter(i => i !== b); });
 async function bulkExact() { const l = surplus(true); if (!l.length) { status.textContent = 'No hay duplicados exactos que quitar.'; return; } await removeMany(l, l.length + ' archivos sobrantes de los duplicados exactos (se conserva el mejor de cada grupo)'); }
-async function copyList() { const l = surplus(false).map(i => i.file.webkitRelativePath || i.file.name).join('\n'); try { await navigator.clipboard.writeText(l); status.textContent = 'Lista copiada: son los archivos que sobran (se conserva el sugerido de cada grupo). Bórralos desde tu gestor de archivos.'; } catch (_) { prompt('Copia esta lista de archivos sobrantes:', l); } }
+async function copyList() { const l = surplus(false).map(i => i.file.webkitRelativePath || i.file.name).join('\n'); try { await navigator.clipboard.writeText(l); status.textContent = 'Lista copiada: son los archivos que sobran (se conserva el sugerido de cada grupo). Bórralos desde tu gestor de archivos.'; } catch (_) { await window.Visor.ui.prompt('Copia esta lista de archivos sobrantes (selecciónala y cópiala):', { value: l, ok: 'Cerrar' }); } }
 async function fpsOf(it) {
   if (it.fps != null) return it.fps;
   const v = h('video', { muted: true, playsInline: true, preload: 'auto' }), url = URL.createObjectURL(it.file);
@@ -9141,7 +9156,7 @@ const card = (it, list, tag) => h('div', { className: 'mm-item' }, h('button', {
 function clearStage() { stageFn = null; for (const v of stage.querySelectorAll('video,img')) { v.pause?.(); if (v.src.startsWith('blob:')) URL.revokeObjectURL(v.src); } stage.replaceChildren(); }
 function open(list, i) {
   clearStage(); shown = list; at = (i + list.length) % list.length; const it = list[at]; stageFn = () => open(list, at);
-  stage.append(h(it.video ? 'video' : 'img', { src: URL.createObjectURL(it.file), controls: true, alt: it.file.name }), h('div', { className: 'btns' }, btn('◀', () => open(list, at - 1)), h('span', { textContent: (at + 1) + '/' + list.length + ' · ' + it.file.name + ' · ' + info(it) }), btn('▶', () => open(list, at + 1)), btn('Quitar de Mis archivos', () => drop(it)), btn('Cerrar vista', clearStage)));
+  stage.append(h(it.video ? 'video' : 'img', { src: URL.createObjectURL(it.file), controls: true, alt: it.file.name }), h('div', { className: 'mm-vinfo' }, h('span', { textContent: (at + 1) + '/' + list.length + ' · ' + it.file.name + ' · ' + info(it) }), btn('✕ Cerrar', clearStage)), h('div', { className: 'mm-nav' }, btn('◀', () => open(list, at - 1)), btn('Quitar de Mis archivos', () => drop(it)), btn('▶', () => open(list, at + 1))));
   stage.scrollIntoView({ block: 'nearest' });
 }
 let dups = null, dupsSet = new Set(), view = 'list';
@@ -9153,15 +9168,15 @@ let desc = false;
 const sortKey = { name: i => i.file.name, size: i => i.file.size, duration: i => i.duration, h: i => i.w * i.h, rate: qual, date: i => i.file.lastModified, count: i => i.file.name };
 const order = (a, b) => { const k = sortKey[sort.value] || sortKey.name, x = k(a), y = k(b), c = typeof x === 'string' ? x.localeCompare(y, undefined, { numeric: true }) : x - y; return desc ? -c : c; };
 const dirLabel = () => sort.value === 'name' || sort.value === 'count' && false ? (desc ? 'Z → A' : 'A → Z') : desc ? 'Mayor → menor' : 'Menor → mayor';
-function draw() {
+function draw(quiet) {
   const ready = isReady(), L = live(); if (view === 'dups' && (!ready || !L.length)) view = 'list'; const dv = view === 'dups';
   banner.hidden = !dv; let n;
   if (dv) {
     const groups = L.map(({ exact, g }) => ({ exact, g: g.filter(pass).sort(order) })).filter(x => x.g.length > 1).sort((A, B) => (sort.value === 'count' ? (desc ? B.g.length - A.g.length : A.g.length - B.g.length) : order(A.g[0], B.g[0])) || (B.exact - A.exact));
     grid.replaceChildren(...groups.flatMap(({ exact, g }) => { const b = best(g); return [h('h3', { textContent: (exact ? 'Duplicados exactos (mismos bytes)' : 'Posibles coincidencias (revísalas)') + ': ' + g.length }), h('div', { className: 'mm-gact' }, btn('Comparar', () => compare(g), 'btn primary'), btn('Quitar los demás y conservar el sugerido', () => removeMany(g.filter(i => i !== b), (g.length - 1) + ' archivos de este grupo'))), ...g.map(i => card(i, g, i === b && why(g, b)))]; })); n = groups.length;
   } else { const list = items.filter(pass).sort(order); grid.replaceChildren(...list.map(i => card(i, list))); n = list.length; }
-  empty.hidden = !!items.length || busy; empty.textContent = scope === 'sel' ? 'No hay imágenes ni videos seleccionados. Marca archivos en la lista o cambia a «Todos».' : 'No hay imágenes ni videos en «Mis archivos».';
-  if (!busy) status.textContent = dv ? (n ? n + ' grupos con los filtros actuales' : 'No hay duplicados con los filtros actuales') : n + ' de ' + items.length + ' archivos' + (ready ? ' · ' + L.length + ' grupos de duplicados' : '') + (items.length && !n ? ' · Ningún archivo coincide con los filtros' : '');
+  empty.hidden = !!items.length || busy || syncing; empty.textContent = scope === 'sel' ? 'No hay imágenes ni videos seleccionados. Marca archivos en la lista o cambia a «Todos».' : 'No hay imágenes ni videos en «Mis archivos».';
+  if (!quiet && !busy && !syncing) status.textContent = dv ? (n ? n + ' grupos con los filtros actuales' : 'No hay duplicados con los filtros actuales') : n + ' de ' + items.length + ' archivos' + (ready ? ' · ' + L.length + ' grupos de duplicados' : '') + (items.length && !n ? ' · Ningún archivo coincide con los filtros' : '');
 }
 const media = f => /^(image|video)\//.test(f.type) || /\.(mkv|mov|m4v|avif|heic)$/i.test(f.name);
 let scope = 'all', again = false, syncing = false;
@@ -9180,10 +9195,10 @@ async function sync() {
       if (r && r.v !== 3) r = null;
       if (!r) { r = await probe(e.file); if (keep()) idb('readwrite', s => s.put({ video: r.video, duration: r.duration, w: r.w, h: r.h, s: r.s, e: r.e, v: r.v, thumb: r.thumb }, keyOf(e))).then(stats).catch(() => {}); }
       cache.set(e.id, Object.assign(r, { file: e.file, id: e.id }));
-    } catch (_) { bad++; }
-    if (n % 4 === 0) { rebuild(); busy = false; draw(); busy = true; }
+    } catch (err) { if (err.message !== 'stop') bad++; }
+    if (n % 4 === 0) { rebuild(); draw(true); }
   }
-  rebuild();
+  rebuild(); syncing = false;
   setBusy(false); draw(); arm();
   if (bad) status.textContent += ' · ' + bad + ' no compatibles con este navegador';
   syncing = false;
@@ -9218,7 +9233,7 @@ const scopeSeg = seg(['sel', 'Seleccionados'], ['all', 'Todos'], 'scope');
 const dirBtn = btn(dirLabel(), () => { desc = !desc; dirBtn.textContent = dirLabel(); draw(); }); dirBtn.title = 'Cambiar el sentido del orden';
 sort.addEventListener('input', () => { desc = sort.value !== 'name'; dirBtn.textContent = dirLabel(); });
 const sortWrap = h('div', { className: 'mm-sort' }, h('span', { textContent: 'Ordenar por' }), sort, dirBtn);
-const stopBtn = btn('Detener', () => { stop = true; }), dupBtn = btn('Buscar duplicados', duplicates), clearF = btn('Limpiar filtros', () => { for (const c of [min, max, mb, height, text]) c.value = ''; kind.value = ''; draw(); });
+const stopBtn = btn('Detener', () => { stop = true; stopBtn.disabled = true; status.textContent = 'Deteniendo…'; }), dupBtn = btn('Buscar duplicados', duplicates), clearF = btn('Limpiar filtros', () => { for (const c of [min, max, mb, height, text]) c.value = ''; kind.value = ''; draw(); });
 const filters = h('details', { className: 'mm-filters', open: true }, h('summary', { textContent: 'Filtros y orden' }), h('div', { className: 'mm-fgrid' }, f('Tipo', kind), h('label', { className: 'mm-f' }, durLbl, h('div', { className: 'mm-pair' }, min, h('span', { textContent: '–', 'aria-hidden': 'true' }), max)), h('label', { className: 'mm-f' }, sizeLbl, mb), f('Alto mínimo (px)', height), f('Buscar', text)), clearF);
 const autoBox = h('input', { type: 'checkbox', checked: true, onchange: () => { try { localStorage.setItem('sr-mm-auto', autoBox.checked ? '1' : '0'); } catch (_) {} arm(); } });
 try { autoBox.checked = localStorage.getItem('sr-mm-auto') !== '0'; } catch (_) {}
@@ -9236,11 +9251,11 @@ const fmtGrid = h('div', { className: 'mm-fgrid' },
   f('Fecha', fsel('date', 'Formato de fecha', [['local', 'Del sistema'], ['iso', 'Año-mes-día']])),
   f('Velocidad de datos', fsel('rate', 'Unidad de velocidad', [['kbps', 'kbps'], ['mbps', 'Mbps']])));
 function applyFmt() { durLbl.textContent = 'Duración (' + durUnit()[0] + ')'; sizeLbl.textContent = 'Tamaño mínimo (' + sizeUnit()[0] + ')'; draw(); if (stageFn) stageFn(); }
-const memory = h('details', { className: 'mm-filters' }, h('summary', { textContent: 'Opciones y memoria' }), h('p', { className: 'help', textContent: 'Cómo se muestran los datos (los filtros usan las mismas unidades):' }), fmtGrid, h('label', {}, autoBox, ' Buscar duplicados automáticamente tras 5 segundos sin tocar nada'), h('label', {}, bgBox, ' Analizar los archivos en segundo plano en cuanto los añades (así el visor ya los tiene analizados; gasta batería y procesador)'), h('p', { className: 'help', textContent: 'Mientras no cierres la aplicación, lo ya analizado se conserva aunque cambies de pantalla. Si lo activas, también se guarda en este dispositivo (miniaturas y huellas, unos 8 KB por archivo) para no volver a analizar los mismos archivos; no guarda los archivos.' }), h('label', {}, keepBox, ' Recordar análisis en este dispositivo'), saved, btn('Borrar análisis guardados', async () => { if (confirm('¿Borrar todos los análisis guardados? Se volverán a calcular cuando hagan falta.')) { await idb('readwrite', s => s.clear()).catch(() => {}); stats(); } }));
+const memory = h('details', { className: 'mm-filters' }, h('summary', { textContent: 'Opciones y memoria' }), h('p', { className: 'help', textContent: 'Cómo se muestran los datos (los filtros usan las mismas unidades):' }), fmtGrid, h('label', {}, autoBox, ' Buscar duplicados automáticamente tras 5 segundos sin tocar nada'), h('label', {}, bgBox, ' Analizar los archivos en segundo plano en cuanto los añades (así el visor ya los tiene analizados; gasta batería y procesador)'), h('p', { className: 'help', textContent: 'Mientras no cierres la aplicación, lo ya analizado se conserva aunque cambies de pantalla. Si lo activas, también se guarda en este dispositivo (miniaturas y huellas, unos 8 KB por archivo) para no volver a analizar los mismos archivos; no guarda los archivos.' }), h('label', {}, keepBox, ' Recordar análisis en este dispositivo'), saved, btn('Borrar análisis guardados', async () => { if (await window.Visor.ui.confirm('¿Borrar todos los análisis guardados? Se volverán a calcular cuando hagan falta.')) { await idb('readwrite', s => s.clear()).catch(() => {}); stats(); } }));
 const banner = h('div', { className: 'alert warn mm-banner', hidden: true }, 'Mostrando solo duplicados. ', btn('Ver todos', () => { view = 'list'; draw(); ui(); }), btn('Quitar sobrantes exactos', bulkExact), btn('Copiar lista de sobrantes', copyList), h('small', { textContent: 'Quitar solo los saca de esta lista: para borrarlos de tu celular o carpeta hazlo desde tu gestor de archivos (usa «Copiar lista»).' }));
 const empty = h('p', { className: 'help', hidden: true });
 function ui() {
-  stopBtn.hidden = !busy; dupBtn.disabled = busy || items.length < 2 || (isReady() && !live().length);
+  stopBtn.hidden = !busy; if (!busy) stopBtn.disabled = false; dupBtn.disabled = busy || items.length < 2 || (isReady() && !live().length);
   const ready = isReady(), L = live(); dupBtn.textContent = busy ? 'Trabajando…' : ready ? (L.length ? 'Ver duplicados (' + L.length + ')' : 'Sin duplicados') : 'Buscar duplicados'; dupBtn.title = busy ? 'Espera a que termine o pulsa Detener' : items.length < 2 ? 'Hacen falta al menos dos archivos' : '';
   for (const b of scopeSeg.children) b.setAttribute('aria-pressed', String(b.dataset.v === scope));
 }
@@ -9254,7 +9269,7 @@ dlg.addEventListener('keydown', e => { if (stage.firstChild && !e.target.matches
 Visor.on('change', () => { if (dlg.open) sync(); else if (bgBox.checked) bgSync(); });
 document.body.append(dlg);
 const ref = document.querySelector('#pj-open') || document.querySelector('header button');
-const entry = h('button', { type: 'button', className: ref ? ref.className : 'btn', textContent: '▶ Visor', title: 'Ver imágenes y videos de Mis archivos', onclick: () => { scope = Visor.workspace.entries.some(e => media(e.file) && Visor.workspace.isSelected(e.id)) ? 'sel' : 'all'; ui(); dlg.showModal(); sync(); } }); entry.setAttribute('aria-label', 'Visor multimedia');
+const entry = h('button', { type: 'button', className: ref ? ref.className : 'btn', title: 'Ver imágenes y videos de Mis archivos', onclick: () => { scope = Visor.workspace.entries.some(e => media(e.file) && Visor.workspace.isSelected(e.id)) ? 'sel' : 'all'; ui(); dlg.showModal(); sync(); } }); entry.setAttribute('aria-label', 'Visor multimedia'); entry.append(h('span', { textContent: '▶', 'aria-hidden': 'true' }), h('span', { className: 'hd-t', textContent: ' Visor' }));
 (ref ? ref.parentNode : document.body).append(entry); ui(); stats(); applyFmt();
 })();
 </script>
@@ -9262,6 +9277,7 @@ const entry = h('button', { type: 'button', className: ref ? ref.className : 'bt
 (function () {
 'use strict';
 const V = window.Visor;
+V.ui.alert = t => V.ui.confirm(t, { ok: 'Entendido', cancel: 'Cerrar' }).then(() => {});
 const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const btn = (text, onclick, cls = 'btn') => h('button', { type: 'button', className: cls, textContent: text, onclick });
 function ask(build) {
@@ -9284,8 +9300,8 @@ V.projects.guardClear = async () => {
     const run = fn => async () => { try { await fn(); end(true); } catch (e) { msg.hidden = false; msg.textContent = 'No pude completar la acción: ' + e.message + '. Nada se ha vaciado.'; } };
     return [h('h2', { textContent: 'Vaciar «Mis archivos»' }), h('p', { textContent: 'Los archivos y las ediciones se perderán, salvo que los guardes en un proyecto.' }),
       h('div', { className: 'btns' },
-        btn(active ? 'Guardar proyecto y vaciar' : 'Guardar como proyecto y vaciar', run(async () => { const name = active ? null : prompt('Nombre del proyecto', 'Proyecto'); if (!active && name === null) throw new Error('guardado cancelado'); await V.projects.save(name || undefined, null, active || undefined); }), 'btn primary'),
-        active ? btn('Eliminar proyecto y vaciar', run(async () => { if (!confirm('¿Eliminar el proyecto guardado? No se puede deshacer.')) throw new Error('eliminación cancelada'); await V.projects.remove(active); V.projects.clearActive(); })) : '',
+        btn(active ? 'Guardar proyecto y vaciar' : 'Guardar como proyecto y vaciar', run(async () => { const name = active ? null : await window.Visor.ui.prompt('Nombre del proyecto', { value: 'Proyecto', ok: 'Guardar' }); if (!active && name === null) throw new Error('guardado cancelado'); await V.projects.save(name || undefined, null, active || undefined); }), 'btn primary'),
+        active ? btn('Eliminar proyecto y vaciar', run(async () => { if (!await window.Visor.ui.confirm('¿Eliminar el proyecto guardado? No se puede deshacer.')) throw new Error('eliminación cancelada'); await V.projects.remove(active); V.projects.clearActive(); })) : '',
         btn('Vaciar sin guardar', () => end(true)), btn('Cancelar', () => end(false)))];
   }) === true;
 };
@@ -9313,15 +9329,15 @@ async function link(e) {
   try {
     const [handle] = await showOpenFilePicker({ multiple: false });
     const f = await handle.getFile();
-    if (f.name !== e.name && !confirm('El archivo elegido se llama «' + f.name + '», no «' + e.name + '». ¿Vincularlo igualmente?')) return;
-    if ((f.size !== e.file.size || f.lastModified !== e.file.lastModified) && !confirm('Ese archivo no coincide con el que cargaste (tamaño o fecha distintos). ¿Vincularlo igualmente?')) return;
+    if (f.name !== e.name && !await window.Visor.ui.confirm('El archivo elegido se llama «' + f.name + '», no «' + e.name + '». ¿Vincularlo igualmente?')) return;
+    if ((f.size !== e.file.size || f.lastModified !== e.file.lastModified) && !await window.Visor.ui.confirm('Ese archivo no coincide con el que cargaste (tamaño o fecha distintos). ¿Vincularlo igualmente?')) return;
     if ((await handle.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('permiso denegado');
     links.set(e.id, { handle, lm: f.lastModified, on: true, prev: null, noask: false });
-  } catch (err) { if (err.name !== 'AbortError') alert('No pude vincular el archivo: ' + err.message); }
+  } catch (err) { if (err.name !== 'AbortError') await window.Visor.ui.alert('No pude vincular el archivo: ' + err.message); }
 }
 async function restore(L) {
-  if (!L.prev || !confirm('Se volverá a escribir la versión anterior de «' + L.handle.name + '». ¿Continuar?')) return;
-  try { await write(L.handle, L.prev); L.lm = (await L.handle.getFile()).lastModified; L.prev = null; toast('Versión anterior restaurada.'); } catch (e) { alert('No pude restaurar: ' + e.message); }
+  if (!L.prev || !await window.Visor.ui.confirm('Se volverá a escribir la versión anterior de «' + L.handle.name + '». ¿Continuar?')) return;
+  try { await write(L.handle, L.prev); L.lm = (await L.handle.getFile()).lastModified; L.prev = null; toast('Versión anterior restaurada.'); } catch (e) { await window.Visor.ui.alert('No pude restaurar: ' + e.message); }
 }
 V.save = async function (blob, name, o = {}) {
   const e = o.src && entryOf(o.src), L = e && links.get(e.id);
@@ -9331,9 +9347,9 @@ V.save = async function (blob, name, o = {}) {
   if (choice === 'copy') return orig.apply(this, arguments);
   try {
     const cur = await L.handle.getFile();
-    if (cur.lastModified !== L.lm && !confirm('«' + cur.name + '» cambió en el disco desde que lo vinculaste. Si sobrescribes, perderás esos cambios. ¿Sobrescribir?')) throw new Error('Guardado cancelado.');
+    if (cur.lastModified !== L.lm && !await window.Visor.ui.confirm('«' + cur.name + '» cambió en el disco desde que lo vinculaste. Si sobrescribes, perderás esos cambios. ¿Sobrescribir?')) throw new Error('Guardado cancelado.');
     const big = cur.size > 150e6;
-    if (big && !confirm('El archivo es muy grande: no podré guardar una copia para deshacer. ¿Sobrescribir igualmente?')) throw new Error('Guardado cancelado.');
+    if (big && !await window.Visor.ui.confirm('El archivo es muy grande: no podré guardar una copia para deshacer. ¿Sobrescribir igualmente?')) throw new Error('Guardado cancelado.');
     const prev = big ? null : new Uint8Array(await cur.arrayBuffer());
     await write(L.handle, blob);
     L.prev = prev; L.lm = (await L.handle.getFile()).lastModified;
@@ -9352,7 +9368,8 @@ function render() {
 }
 document.body.append(dlg);
 const ref = document.querySelector('#pj-open') || document.querySelector('header button');
-const entry = h('button', { type: 'button', className: ref ? ref.className : 'btn', textContent: '✎ Directa', title: 'Guardar sobre el archivo original', onclick: () => { render(); dlg.showModal(); } });
+const entry = h('button', { type: 'button', className: ref ? ref.className : 'btn', title: 'Guardar sobre el archivo original', onclick: () => { render(); dlg.showModal(); } });
+entry.setAttribute('aria-label', 'Edición directa'); entry.append(h('span', { textContent: '✎', 'aria-hidden': 'true' }), h('span', { className: 'hd-t', textContent: ' Directa' }));
 (ref ? ref.parentNode : document.body).append(entry);
 })();
 </script>

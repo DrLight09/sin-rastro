@@ -77,3 +77,15 @@
 .qline:focus-visible{outline:2px solid #4af}
 .mm-line::after{left:0!important;transform:translate(var(--kt,-50%),-50%)!important}
 .mm-full{overflow:hidden}
+/* Vista de un archivo en el visor */
+.mm-vinfo{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;margin:6px 0}
+.mm-vinfo span{min-width:0;overflow-wrap:anywhere;font-size:.9rem}
+.mm-nav{display:grid;grid-template-columns:auto 1fr auto;gap:6px;margin-bottom:8px}
+/* «Quitar» del comparador: esquina superior derecha de su recuadro */
+.qslot{position:relative}
+.qslot>.linkbtn{position:absolute;top:8px;right:10px;z-index:2}
+.qslot .drop-title{padding-right:5.5rem}
+/* Encabezado: siempre del ancho de la pantalla (no del contenido) y sin desbordarse */
+header{flex-wrap:wrap;row-gap:6px}
+@media(min-width:700px){header{margin-inline:calc(50% - 50vw);padding-inline:max(20px,calc(50vw - 600px))}html{overflow-x:clip}}
+@media(max-width:760px){header .hd-t{display:none}header .hd-btn{padding:0 10px;min-width:40px;justify-content:center}#pwa-install{padding:0 10px}}

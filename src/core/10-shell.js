@@ -176,7 +176,7 @@
   $('#sh-add').addEventListener('click', () => $('#file').click());
   $('#sh-all').addEventListener('click', () => { const es = V.workspace.entries; if (V.workspace.selected().length === es.length) V.workspace.select([]); else V.workspace.selectAll(); });
   $('#sh-clear').addEventListener('click', async () => {
-    if (!window.__batch.guard() || !(await canLeave())) return;
+    if (!(await window.__batch.guard()) || !(await canLeave())) return;
     if (!(await window.Visor.projects.guardClear())) return;
     open = null;   // ya se preguntó: no volver a preguntar al cerrar
     V.workspace.clear(); resetEngines(); close(true);

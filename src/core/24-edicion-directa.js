@@ -20,15 +20,15 @@ async function link(e) {
   try {
     const [handle] = await showOpenFilePicker({ multiple: false });
     const f = await handle.getFile();
-    if (f.name !== e.name && !confirm('El archivo elegido se llama «' + f.name + '», no «' + e.name + '». ¿Vincularlo igualmente?')) return;
-    if ((f.size !== e.file.size || f.lastModified !== e.file.lastModified) && !confirm('Ese archivo no coincide con el que cargaste (tamaño o fecha distintos). ¿Vincularlo igualmente?')) return;
+    if (f.name !== e.name && !await window.Visor.ui.confirm('El archivo elegido se llama «' + f.name + '», no «' + e.name + '». ¿Vincularlo igualmente?')) return;
+    if ((f.size !== e.file.size || f.lastModified !== e.file.lastModified) && !await window.Visor.ui.confirm('Ese archivo no coincide con el que cargaste (tamaño o fecha distintos). ¿Vincularlo igualmente?')) return;
     if ((await handle.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('permiso denegado');
     links.set(e.id, { handle, lm: f.lastModified, on: true, prev: null, noask: false });
-  } catch (err) { if (err.name !== 'AbortError') alert('No pude vincular el archivo: ' + err.message); }
+  } catch (err) { if (err.name !== 'AbortError') await window.Visor.ui.alert('No pude vincular el archivo: ' + err.message); }
 }
 async function restore(L) {
-  if (!L.prev || !confirm('Se volverá a escribir la versión anterior de «' + L.handle.name + '». ¿Continuar?')) return;
-  try { await write(L.handle, L.prev); L.lm = (await L.handle.getFile()).lastModified; L.prev = null; toast('Versión anterior restaurada.'); } catch (e) { alert('No pude restaurar: ' + e.message); }
+  if (!L.prev || !await window.Visor.ui.confirm('Se volverá a escribir la versión anterior de «' + L.handle.name + '». ¿Continuar?')) return;
+  try { await write(L.handle, L.prev); L.lm = (await L.handle.getFile()).lastModified; L.prev = null; toast('Versión anterior restaurada.'); } catch (e) { await window.Visor.ui.alert('No pude restaurar: ' + e.message); }
 }
 V.save = async function (blob, name, o = {}) {
   const e = o.src && entryOf(o.src), L = e && links.get(e.id);
@@ -38,9 +38,9 @@ V.save = async function (blob, name, o = {}) {
   if (choice === 'copy') return orig.apply(this, arguments);
   try {
     const cur = await L.handle.getFile();
-    if (cur.lastModified !== L.lm && !confirm('«' + cur.name + '» cambió en el disco desde que lo vinculaste. Si sobrescribes, perderás esos cambios. ¿Sobrescribir?')) throw new Error('Guardado cancelado.');
+    if (cur.lastModified !== L.lm && !await window.Visor.ui.confirm('«' + cur.name + '» cambió en el disco desde que lo vinculaste. Si sobrescribes, perderás esos cambios. ¿Sobrescribir?')) throw new Error('Guardado cancelado.');
     const big = cur.size > 150e6;
-    if (big && !confirm('El archivo es muy grande: no podré guardar una copia para deshacer. ¿Sobrescribir igualmente?')) throw new Error('Guardado cancelado.');
+    if (big && !await window.Visor.ui.confirm('El archivo es muy grande: no podré guardar una copia para deshacer. ¿Sobrescribir igualmente?')) throw new Error('Guardado cancelado.');
     const prev = big ? null : new Uint8Array(await cur.arrayBuffer());
     await write(L.handle, blob);
     L.prev = prev; L.lm = (await L.handle.getFile()).lastModified;
@@ -59,6 +59,7 @@ function render() {
 }
 document.body.append(dlg);
 const ref = document.querySelector('#pj-open') || document.querySelector('header button');
-const entry = h('button', { type: 'button', className: ref ? ref.className : 'btn', textContent: '✎ Directa', title: 'Guardar sobre el archivo original', onclick: () => { render(); dlg.showModal(); } });
+const entry = h('button', { type: 'button', className: ref ? ref.className : 'btn', title: 'Guardar sobre el archivo original', onclick: () => { render(); dlg.showModal(); } });
+entry.setAttribute('aria-label', 'Edición directa'); entry.append(h('span', { textContent: '✎', 'aria-hidden': 'true' }), h('span', { className: 'hd-t', textContent: ' Directa' }));
 (ref ? ref.parentNode : document.body).append(entry);
 })();

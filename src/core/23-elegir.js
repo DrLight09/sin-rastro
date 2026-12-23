@@ -2,6 +2,7 @@
 (function () {
 'use strict';
 const V = window.Visor;
+V.ui.alert = t => V.ui.confirm(t, { ok: 'Entendido', cancel: 'Cerrar' }).then(() => {});
 const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const btn = (text, onclick, cls = 'btn') => h('button', { type: 'button', className: cls, textContent: text, onclick });
 function ask(build) {
@@ -24,8 +25,8 @@ V.projects.guardClear = async () => {
     const run = fn => async () => { try { await fn(); end(true); } catch (e) { msg.hidden = false; msg.textContent = 'No pude completar la acción: ' + e.message + '. Nada se ha vaciado.'; } };
     return [h('h2', { textContent: 'Vaciar «Mis archivos»' }), h('p', { textContent: 'Los archivos y las ediciones se perderán, salvo que los guardes en un proyecto.' }),
       h('div', { className: 'btns' },
-        btn(active ? 'Guardar proyecto y vaciar' : 'Guardar como proyecto y vaciar', run(async () => { const name = active ? null : prompt('Nombre del proyecto', 'Proyecto'); if (!active && name === null) throw new Error('guardado cancelado'); await V.projects.save(name || undefined, null, active || undefined); }), 'btn primary'),
-        active ? btn('Eliminar proyecto y vaciar', run(async () => { if (!confirm('¿Eliminar el proyecto guardado? No se puede deshacer.')) throw new Error('eliminación cancelada'); await V.projects.remove(active); V.projects.clearActive(); })) : '',
+        btn(active ? 'Guardar proyecto y vaciar' : 'Guardar como proyecto y vaciar', run(async () => { const name = active ? null : await window.Visor.ui.prompt('Nombre del proyecto', { value: 'Proyecto', ok: 'Guardar' }); if (!active && name === null) throw new Error('guardado cancelado'); await V.projects.save(name || undefined, null, active || undefined); }), 'btn primary'),
+        active ? btn('Eliminar proyecto y vaciar', run(async () => { if (!await window.Visor.ui.confirm('¿Eliminar el proyecto guardado? No se puede deshacer.')) throw new Error('eliminación cancelada'); await V.projects.remove(active); V.projects.clearActive(); })) : '',
         btn('Vaciar sin guardar', () => end(true)), btn('Cancelar', () => end(false)))];
   }) === true;
 };

@@ -39,9 +39,9 @@ window.__batch = { add: fs => add(fs), set: fs => {
   for (let i = items.length - 1; i >= 0; i--) if (!fs.length || (!keep.has(k(items[i].file)) && !(items[i].out && !saved))) items.splice(i, 1);
   if (!fs.length) saved = true;
   bmsg.replaceChildren(); add(fs);
-}, guard: () => {
+}, guard: async () => {
   if (running) return false;
-  if (unsaved() && !confirm('Hay archivos limpios que aún no has descargado. Si continúas se perderán. ¿Descartarlos?')) return false;
+  if (unsaved() && !await window.Visor.ui.confirm('Hay archivos limpios que aún no has descargado. Si continúas se perderán. ¿Descartarlos?')) return false;
   saved = true; return true;
 } };
 addEventListener('beforeunload', e => { if (running || unsaved()) { e.preventDefault(); e.returnValue = ''; } });
@@ -61,7 +61,7 @@ async function send() {
   try { if ((await deliver()) === false) return false; saved = true; return true; }
   catch (e) { console.error(e); bmsg.append(h('p', { class: 'alert err' }, 'No pude preparar la descarga: ' + e.message + '. Los resultados siguen aquí.')); return false; }
 }
-clearBtn.addEventListener('click', () => { if (!window.__batch.guard()) return; items.length = 0; bmsg.replaceChildren(); draw(); });
+clearBtn.addEventListener('click', async () => { if (!(await window.__batch.guard())) return; items.length = 0; bmsg.replaceChildren(); draw(); });
 
 const LABEL = { wait: 'En espera', busy: 'Limpiando…', ok: 'Limpio', skip: 'Sin cambios', err: 'No se pudo' };
 function draw() {

@@ -2,7 +2,6 @@
 (function () {
 'use strict';
 const dirty = new WeakSet();
-const mayClose = d => !dirty.has(d) || confirm('Hay datos escritos sin guardar. ¿Cerrar y descartarlos?');
 document.addEventListener('input', e => {
   const d = e.target.closest && e.target.closest('dialog');
   if (d && e.target.matches('textarea, input:not([type]), input[type=text], input[type=password]')) dirty.add(d);
@@ -18,5 +17,9 @@ document.addEventListener('click', e => {
   const ev = new Event('cancel', { cancelable: true });
   if (d.dispatchEvent(ev)) d.close();
 }, true);
-document.addEventListener('cancel', e => { if (e.target instanceof HTMLDialogElement && !mayClose(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+document.addEventListener('cancel', e => {
+  const d = e.target; if (!(d instanceof HTMLDialogElement) || !dirty.has(d)) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  window.Visor.ui.confirm('Hay datos escritos sin guardar. ¿Cerrar y descartarlos?', { ok: 'Descartar y cerrar', cancel: 'Seguir editando', danger: true }).then(ok => { if (ok) { dirty.delete(d); d.close(); } });
+}, true);
 })();
