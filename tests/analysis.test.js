@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { signatureOfPixels, ncc } from '../src/features/visor/analysis/signature.js';
+import { matchPair } from '../src/features/visor/analysis/match.js';
+import { best, why } from '../src/features/visor/analysis/rank.js';
+import { findDuplicates } from '../src/features/visor/analysis/duplicates.js';
+import { matches, comparator, emptyFilters } from '../src/features/visor/query.js';
+
+const frame = seed => {
+  const px = new Uint8Array(1024);
+  let x = seed;
+  for (let i = 0; i < 256; i++) { x = (x * 1103515245 + 12345) % 2147483648; px.fill(x >> 16 & 255, i * 4, i * 4 + 3); }
+  return signatureOfPixels(px);
+};
+const video = (name, seeds, extra = {}) => ({
+  video: true, duration: 30, w: 1280, h: 720, e: [], s: seeds.map((s, t) => ({ t, f: frame(s) })),
+  file: new File([name], name, { type: 'video/mp4', lastModified: 0 }), ...extra,
+});
+
+test('un fotograma liso no tiene firma; uno igual correlaciona 1', () => {
+  assert.equal(signatureOfPixels(new Uint8Array(1024)), null);
+  assert.ok(Math.abs(ncc(frame(7), frame(7)) - 1) < 1e-9);
+});
+test('reconoce el mismo video y distingue uno distinto', () => {
+  const a = video('a', [1, 2, 3, 4, 5]);
+  assert.ok(matchPair(a, video('b', [1, 2, 3, 4, 5], { w: 854, h: 480 })));
+  assert.equal(matchPair(a, video('c', [11, 12, 13, 14, 15])), null);
+});
+test('sugiere conservar el de más resolución', () => {
+  const big = video('grande', [1]), small = video('chico', [1], { w: 640, h: 360 });
+  assert.equal(best([small, big]), big);
+  assert.equal(why([small, big], big), 'mayor resolución');
+});
+test('separa duplicados exactos de los que solo se ven iguales, y se puede detener', async () => {
+  const a = video('a', [1, 2, 3, 4, 5]), copy = video('a', [1, 2, 3, 4, 5]), other = video('zz', [1, 2, 3, 4, 5]);
+  assert.deepEqual((await findDuplicates([a, copy])).map(g => g.exact), [true]);
+  assert.deepEqual((await findDuplicates([a, other])).map(g => g.exact), [false]);
+  assert.equal(await findDuplicates([a, copy], { stopped: () => true }), null);
+});
+test('filtra y ordena', () => {
+  const a = video('beta', [1]), b = video('alfa', [1], { duration: 90, h: 360 });
+  assert.equal(matches(a, { ...emptyFilters(), minDur: '1' }), false);
+  assert.equal(matches(b, { ...emptyFilters(), minDur: '1' }), true);
+  assert.equal(matches(a, { ...emptyFilters(), text: ' BET ' }), true);
+  assert.deepEqual([a, b].sort(comparator('name', false)), [b, a]);
+});

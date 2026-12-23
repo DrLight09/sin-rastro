@@ -1102,77 +1102,13 @@ dialog::backdrop{background:rgba(10,16,13,.5);backdrop-filter:blur(3px)}
 .toast{display:flex;gap:6px;padding:8px;border-radius:8px;border-left:6px solid #c62828;background:Canvas;color:CanvasText;box-shadow:0 4px 16px #0006}
 .toast.warn{border-color:#d68100}.toast.ok{border-color:#2e7d32}
 .toast button{background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.mm-dlg{width:min(60rem,96vw);max-width:96vw;max-height:92vh;overflow:auto}
-.mm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
-.mm-grid h3{grid-column:1/-1}
-.mm-card{display:grid;gap:4px;padding:6px;background:none;color:inherit;border:1px solid #8886;border-radius:8px;cursor:pointer;overflow-wrap:anywhere}
-.mm-card img{width:100%;height:100px;object-fit:contain}
-.mm-stage video,.mm-stage img{max-width:100%;max-height:55vh;display:block;margin:auto}
-.mm-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.mm-top h2{margin:0}
-.mm-seg{display:inline-flex}
-.mm-seg .btn{border-radius:0}.mm-seg .btn:first-child{border-radius:8px 0 0 8px}.mm-seg .btn:last-child{border-radius:0 8px 8px 0}
-.mm-seg .btn[aria-pressed=true]{background:CanvasText;color:Canvas}
-.mm-filters{border:1px solid #8886;border-radius:8px;padding:8px;margin:8px 0}
-.mm-filters summary{cursor:pointer;font-weight:600}
-.mm-fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:8px;margin:8px 0}
-.mm-f{display:grid;gap:2px;font-size:.8rem}
-.mm-f input,.mm-f select{width:100%;box-sizing:border-box;min-width:0}
-.mm-item{position:relative}.mm-item .mm-card{width:100%;height:100%;box-sizing:border-box}.mm-del{position:absolute;top:4px;right:4px;min-width:2.2rem;min-height:2.2rem}
-.mm-seg .btn{-webkit-tap-highlight-color:transparent}
 /* Campos del visor */
-.mm-filters input,.mm-filters select{font:inherit;color:inherit;background:transparent;border:1px solid var(--line,#8886);border-radius:10px;padding:.5rem .65rem;min-height:2.5rem;box-sizing:border-box}
-.mm-filters input:focus-visible,.mm-filters select:focus-visible{outline:2px solid currentColor;outline-offset:1px}
-.mm-filters input[type=number]{-moz-appearance:textfield;appearance:textfield}
-.mm-filters input[type=number]::-webkit-inner-spin-button,.mm-filters input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.mm-filters input::placeholder{opacity:.55}
-.mm-f>span{font-weight:600;opacity:.75}
-.mm-pair{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center}
-.mm-banner{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.mm-gact{grid-column:1/-1}.mm-tag{font-weight:600}
-.mm-banner small{flex-basis:100%;opacity:.8}
-.mm-gact{display:flex;gap:6px;flex-wrap:wrap}
-.mm-cmp{border:1px solid #8886;border-radius:10px;padding:8px;margin:8px 0}
-.mm-cctl{display:grid;gap:6px;margin:8px 0}.mm-cctl input[type=range]{width:100%}
-.mm-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:8px}
-.mm-col video,.mm-col img{width:100%;max-height:38vh;object-fit:contain;background:#0003;border-radius:8px}
-.mm-col table{width:100%;font-size:.8rem;border-collapse:collapse;margin:6px 0}
-.mm-col th{text-align:left;font-weight:600;opacity:.7;padding:2px 6px 2px 0;vertical-align:top}
-.mm-col td{overflow-wrap:anywhere}.mm-diff{background:#e6510033;border-radius:4px}
-.mm-col .btn{width:100%;margin-top:4px}
-.mm-sort{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.mm-sort span{font-size:.85rem;opacity:.75}.mm-sort select{font:inherit;color:inherit;background:transparent;border:1px solid var(--line,#8886);border-radius:10px;padding:.45rem .6rem;min-height:2.5rem;max-width:100%}
 /* Comparación a pantalla completa */
-.mm-full{position:fixed;inset:0;margin:0;padding:8px;width:100vw;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;border:0;background:Canvas;color:CanvasText}
-.mm-full[open]{display:flex;flex-direction:column;gap:6px}
-.mm-full [hidden]{display:none!important}
-.mm-full .mm-top{flex-wrap:wrap;gap:8px}
-.mm-ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.mm-ctl input[type=range]{flex:1 1 8rem;min-width:6rem}
-.mm-ctl input[type=text],.mm-ctl select{font:inherit;color:inherit;background:transparent;border:1px solid var(--line,#8886);border-radius:10px;padding:.4rem .6rem;min-height:2.4rem}
-.mm-main{flex:1;min-height:0;display:flex;flex-direction:column}
-.mm-side{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(var(--r),minmax(0,1fr));gap:6px}
-.mm-cell{position:relative;overflow:hidden;background:#000;border-radius:8px;min-height:0}
-.mm-cell video,.mm-cell img{width:100%;height:100%;object-fit:contain;display:block}
-.mm-cap{position:absolute;left:6px;top:6px;background:#000b;color:#fff;font-size:.75rem;padding:2px 6px;border-radius:6px;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
-.mm-capr{left:auto;right:6px}
-.mm-curtain{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#000;border-radius:8px;overflow:hidden}
-.mm-cwrap{position:relative;touch-action:none;cursor:ew-resize}
-.mm-cwrap canvas{position:absolute;inset:0;width:100%;height:100%}
-.mm-line{position:absolute;top:0;bottom:0;width:3px;background:#fff;box-shadow:0 0 4px #000;pointer-events:none}
-.mm-data{max-height:34vh;overflow:auto;border:1px solid #8886;border-radius:8px;padding:6px}
-.mm-data summary{cursor:pointer;font-weight:600}
-@media(max-width:700px){.mm-side{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(var(--rm),minmax(0,1fr))}.mm-cap{max-width:80%}}
-.mm-line{pointer-events:auto;cursor:ew-resize;width:4px}.mm-line::before{content:'';position:absolute;inset:0 -14px}.mm-line::after{content:'↔';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:2.4rem;height:2.4rem;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;box-shadow:0 0 6px #000;font-size:1.1rem}.mm-line:focus-visible{outline:2px solid #4af}
 /* Divisor sobre el video: se agarra por el tirador, no crea barras de desplazamiento */
 .qline{margin-left:-2px;pointer-events:auto;touch-action:none;cursor:ew-resize}
 .qline::after{content:'↔';position:absolute;top:var(--ky,50%);left:0;width:28px;height:28px;transform:translate(var(--kt,-50%),-50%);border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;box-shadow:0 0 6px #000;font-size:.9rem}
 .qline:focus-visible{outline:2px solid #4af}
-.mm-line::after{left:0!important;transform:translate(var(--kt,-50%),-50%)!important}
-.mm-full{overflow:hidden}
 /* Vista de un archivo en el visor */
-.mm-vinfo{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;margin:6px 0}
-.mm-vinfo span{min-width:0;overflow-wrap:anywhere;font-size:.9rem}
-.mm-nav{display:grid;grid-template-columns:auto 1fr auto;gap:6px;margin-bottom:8px}
 /* «Quitar» del comparador: esquina superior derecha de su recuadro */
 .qslot{position:relative}
 .qslot>.linkbtn{position:absolute;top:8px;right:10px;z-index:2}
@@ -1181,6 +1117,139 @@ dialog::backdrop{background:rgba(10,16,13,.5);backdrop-filter:blur(3px)}
 header{flex-wrap:wrap;row-gap:6px}
 @media(min-width:700px){header{margin-inline:calc(50% - 50vw);padding-inline:max(20px,calc(50vw - 600px))}html{overflow-x:clip}}
 @media(max-width:760px){header .hd-t{display:none}header .hd-btn{padding:0 10px;min-width:40px;justify-content:center}#pwa-install{padding:0 10px}}
+.cmpv{display:flex;flex-direction:column;height:100%;min-height:0;background:#0c0f0e;color:#f2f4f3;color-scheme:dark}
+.cmpv-bar{flex:none;display:flex;align-items:center;gap:8px;position:static;margin:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:none}
+.cmpv-space{flex:1}
+.cmpv-seg{display:flex;gap:2px;padding:3px;background:#ffffff14;border-radius:12px}
+.cmpv .cmpv-btn{min-height:38px;padding:0 12px;font:inherit;font-size:.875rem;font-weight:600;color:#f2f4f3;background:#ffffff14;border:0;border-radius:9px;cursor:pointer}
+.cmpv .cmpv-seg .cmpv-btn{background:none}
+.cmpv .cmpv-btn:hover{background:#ffffff2e}
+.cmpv .cmpv-btn[aria-pressed=true]{background:#f2f4f3;color:#0c0f0e}
+.cmpv .cmpv-play{min-width:7.5rem;background:var(--accent);color:var(--on-accent)}
+.cmpv .cmpv-play:hover{background:var(--accent-hover)}
+.cmpv-main{flex:1;min-height:0;display:flex}
+.cmpv-center{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.cmpv-pair{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px 8px}
+.cmpv-select,.cmpv-num{min-height:38px;max-width:100%;min-width:0;padding:0 8px;font:inherit;font-size:.875rem;color:#f2f4f3;background:#1b211f;border:1px solid #ffffff33;border-radius:9px}
+.cmpv-num{width:6rem}
+.cmpv-stage{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.cmpv-layer{position:relative;min-width:0;min-height:0;overflow:hidden;background:#000}
+.cmpv-layer img,.cmpv-layer video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scale(var(--zoom));transform-origin:var(--ox) var(--oy);pointer-events:none}
+.cmpv-tag{position:absolute;left:8px;top:8px;max-width:calc(50% - 16px);padding:2px 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.75rem;background:#000b;border-radius:6px;pointer-events:none}
+.cmpv-fail{position:absolute;inset:40% 16px auto;text-align:center}
+.cmpv-stage[data-mode=side]{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:4px}
+.cmpv-stage[data-mode=side] .cmpv-tag{max-width:calc(100% - 16px)}
+.cmpv-stage[data-mode=curtain] .cmpv-layer,.cmpv-stage[data-mode=flip] .cmpv-layer{position:absolute;inset:0}
+.cmpv-stage[data-mode=curtain] .cmpv-layer.cmpv-over{z-index:1;clip-path:inset(0 0 0 var(--split))}
+.cmpv-stage[data-mode=curtain] .cmpv-over .cmpv-tag{left:auto;right:8px}
+.cmpv-stage[data-mode=curtain]{cursor:ew-resize}
+.cmpv-stage.zoomed{cursor:grab}
+.cmpv-handle{position:absolute;z-index:2;top:0;bottom:0;left:var(--split);width:2px;margin-left:-1px;background:#fff;cursor:ew-resize}
+.cmpv-handle::after{content:'↔';position:absolute;top:50%;left:50%;translate:-50% -50%;display:grid;place-items:center;width:40px;height:40px;color:#111;background:#fff;border-radius:50%;box-shadow:0 1px 8px #000a}
+.cmpv-status{margin:0;padding:4px 12px;min-height:1.6em;text-align:center;font-size:.8125rem;opacity:.8}
+.cmpv-offsets{display:grid;justify-items:center;gap:6px;padding:4px 10px}
+.cmpv-offset{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;font-size:.875rem}
+.cmpv-transport{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:6px 12px calc(env(safe-area-inset-bottom,0px) + 10px)}
+.cmpv-time{flex:1;min-width:12rem;display:flex;align-items:center;gap:8px}
+.cmpv-seek{flex:1;min-width:0;accent-color:var(--accent)}
+.cmpv-clock{font-size:.8125rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cmpv-zoom{display:flex;align-items:center;gap:6px;font-size:.8125rem}
+.cmpv-zoom input{width:6rem;accent-color:var(--accent)}
+.cmpv-panel{width:320px;flex:none;overflow-y:auto;padding:14px 16px;background:#161b19;border-left:1px solid #ffffff1f;font-size:.875rem}
+.cmpv-panel h3{margin:0 0 8px;font-size:1rem}
+.cmpv-diffs{margin:0 0 8px;padding-left:18px}
+.cmpv-like{opacity:.75}
+.cmpv-tablewrap{overflow-x:auto}
+.cmpv-panel table{width:100%;border-collapse:collapse;font-size:.8125rem;font-variant-numeric:tabular-nums}
+.cmpv-panel th,.cmpv-panel td{padding:6px 4px;text-align:left;vertical-align:top;border-bottom:1px solid #ffffff1f}
+.cmpv-panel tbody th{font-weight:400;opacity:.7}
+.cmpv-panel tr.differs td{background:#f0b34a24}
+.cmpv-file{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px}
+.cmpv-file p{grid-column:1/-1;margin:0;overflow-wrap:anywhere}
+.cmpv .cmpv-file .btn:not(.primary){color:#f2f4f3;background:none;border-color:#ffffff55}
+@media(max-width:799px){
+  .cmpv-main{flex-direction:column}
+  .cmpv-panel{width:auto;max-height:48%;border-left:0;border-top:1px solid #ffffff1f}
+  .cmpv-full{display:none}
+  .cmpv-main:has(.cmpv-panel:not([hidden])) .cmpv-offsets{display:none}
+  .cmpv-stage[data-mode=side]:not(.portrait){grid-template-columns:minmax(0,1fr)}
+  .cmpv-time{flex-basis:100%;order:-1}
+  .cmpv .cmpv-btn{padding:0 9px}
+}
+/* Visor a pantalla completa: solo se desplaza el contenido, las barras quedan fijas. */
+.vz{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--bg);color:var(--ink);overflow:hidden}
+.vz::backdrop{background:var(--bg)}
+.vz [hidden]{display:none!important}
+.vz-gallery,.vz-viewer{display:flex;flex-direction:column;height:100%;min-height:0}
+.vz .vz-icon{flex:none;position:relative;display:inline-flex;align-items:center;justify-content:center;width:var(--ctl-h,40px);padding:0}
+.vz-badge{position:absolute;top:-6px;right:-6px;min-width:18px;border-radius:9px;background:var(--accent);color:var(--on-accent);font-size:.7rem;line-height:18px}
+.vz-bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;position:static;margin:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 6px;background:none}
+.vz-title{display:flex;align-items:baseline;gap:8px;margin-right:auto;min-width:0}
+.vz-title h2{margin:0;font-size:1.25rem}
+.vz-count,.vz-meta{color:var(--muted,#667);font-size:.8125rem}
+.vz-tools{display:flex;align-items:center;gap:8px}
+.vz-field{min-width:0;min-height:var(--ctl-h,40px);padding:0 10px;font:inherit;font-size:.9375rem;color:inherit;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-ctl,10px)}
+.vz-search{width:14rem}
+.vz-tabs{display:flex;gap:4px;padding:0 16px;overflow-x:auto;border-bottom:1px solid var(--line-strong)}
+.vz-tab{flex:none;min-height:44px;padding:0 12px;font:inherit;font-weight:600;color:inherit;opacity:.65;background:none;border:0;border-bottom:3px solid transparent;cursor:pointer}
+.vz-tab[aria-pressed=true]{opacity:1;border-bottom-color:var(--accent)}
+.vz-tab:disabled{opacity:.3;cursor:default}
+.vz-chip{flex:none;align-self:center;margin-left:auto;min-height:34px;padding:0 12px;font:inherit;font-size:.8125rem;color:inherit;background:none;border:1px solid var(--line-strong);border-radius:17px;cursor:pointer}
+.vz-chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.vz-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));align-items:end;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line-strong)}
+.vz-label{display:grid;gap:4px;font-size:.8125rem;font-weight:600}
+.vz-status{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 16px;font-size:.875rem}
+.vz .vz-small{min-height:32px}
+.vz-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
+.vz-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,45%),1fr));gap:16px 12px}
+.vz-card{position:relative;min-width:0}
+.vz-thumb{position:relative;display:block;width:100%;aspect-ratio:4/3;padding:0;overflow:hidden;background:#101312;border:0;border-radius:12px;cursor:pointer;-webkit-touch-callout:none;user-select:none}
+.vz-thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.vz-card.on .vz-thumb{outline:3px solid var(--accent);outline-offset:2px}
+.vz-dur{position:absolute;right:6px;bottom:6px;padding:1px 6px;border-radius:6px;background:#000b;color:#fff;font-size:.75rem}
+.vz-check{position:absolute;top:6px;left:6px;display:flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;color:#fff;background:#0008;border:2px solid #fff;border-radius:50%;cursor:pointer}
+.vz-check svg{opacity:0}
+.vz-check[aria-pressed=true]{background:var(--accent)}
+.vz-check[aria-pressed=true] svg{opacity:1;color:var(--on-accent)}
+@media(hover:hover){.vz-check{opacity:0}.vz-card:hover .vz-check,.vz-check:focus-visible,.selecting .vz-check{opacity:1}.vz-check:hover svg{opacity:.7}}
+.vz-name{margin:6px 0 0;font-size:.875rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vz-meta,.vz-suggest{margin:0}
+.vz-suggest{font-size:.8125rem;color:var(--accent);font-weight:600}
+.vz-actions,.vz-grouphead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.vz-group{margin-bottom:28px}
+.vz-grouphead h3{margin:0 auto 0 0;font-size:1rem}
+.vz-empty{display:grid;justify-items:center;gap:8px;padding:15vh 16px;text-align:center}
+.vz-selbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 10px);background:var(--surface);border-top:1px solid var(--line-strong)}
+.vz-selbar strong{margin-right:8px}
+/* un archivo */
+.vz-viewer{background:#0c0f0e;color:#f2f4f3;color-scheme:dark}
+.vz-vbar{flex:none;display:flex;align-items:center;gap:8px;position:static;margin:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:none}
+.vz-vtitle{flex:1;min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vz-dark{flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;color:#fff;background:#ffffff14;border:0;border-radius:50%;cursor:pointer}
+.vz-dark:hover,.vz-dark[aria-pressed=true]{background:#ffffff33}
+.vz-vmain{flex:1;min-height:0;display:flex}
+.vz-stagewrap{position:relative;flex:1;min-width:0;min-height:0}
+.vz-stage{position:absolute;inset:0;display:flex;overflow:auto}
+.vz-stage img,.vz-stage video{margin:auto;max-width:100%;max-height:100%;min-height:0}
+.vz-stage video{width:100%;height:100%}
+.vz-stage img{cursor:zoom-in}
+.vz-stage.actual img{max-width:none;max-height:none;cursor:zoom-out}
+.vz-prev,.vz-next{position:absolute;top:50%;translate:0 -50%;background:#000a}
+.vz-prev{left:8px}.vz-next{right:8px}
+.vz-info{width:320px;flex:none;overflow-y:auto;padding:16px;background:#161b19;border-left:1px solid #ffffff1f}
+.vz-info h3{margin:0 0 12px;font-size:1rem;overflow-wrap:anywhere}
+.vz-info dl{margin:0 0 16px}
+.vz-info dl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #ffffff1f;font-size:.875rem}
+.vz-info dt{opacity:.7}.vz-info dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.vz-info .btn{width:100%;color:#fff;border-color:#ffffff55}
+.vz .vz-info .btn:hover{color:#0c0f0e;background:#fff}
+@media(max-width:799px){.vz-vmain{flex-direction:column}.vz-info{width:auto;max-height:45%;border-left:0;border-top:1px solid #ffffff1f;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}}
+@media(max-width:699px){.vz-tools{width:100%}.vz-search{flex:1;width:auto}.vz-title{margin-right:auto}.vz-tools>select{max-width:8rem}}
+@media(max-width:520px){.vz-tools{flex-wrap:wrap}.vz-search{flex-basis:100%}.vz-tools>select{flex:1;max-width:none}}
+/* opciones */
+.vz-setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:10px;margin-bottom:12px}
+.vz-checkline{display:flex;gap:10px;align-items:flex-start;padding:6px 0}
+.vz-settings .btns{margin-top:12px}
 </style>
 </head>
 <body>
@@ -8016,6 +8085,73 @@ window.Visor = (() => {
   return { ext, on, emit, kinds, workspace, actions, is, all, shell: { ingest() { throw new Error('Visor.shell aún no está listo'); } } };
 })();
 </script>
+<script>(() => {
+  var __defProp = Object.defineProperty;
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+
+  // src/shared/format.js
+  var format_exports = {};
+  __export(format_exports, {
+    GB: () => GB,
+    MB: () => MB,
+    date: () => date,
+    duration: () => duration,
+    durationUnit: () => durationUnit,
+    prefs: () => prefs,
+    rate: () => rate,
+    setPref: () => setPref,
+    size: () => size,
+    sizeUnit: () => sizeUnit
+  });
+  var KEY = "sr-mm-fmt";
+  var prefs = { dur: "auto", size: "auto", date: "local", rate: "kbps" };
+  try {
+    Object.assign(prefs, JSON.parse(localStorage.getItem(KEY) || "{}"));
+  } catch {
+  }
+  function setPref(key, value) {
+    prefs[key] = value;
+    try {
+      localStorage.setItem(KEY, JSON.stringify(prefs));
+    } catch {
+    }
+  }
+  var num = (n, max) => n.toLocaleString("es-CO", { maximumFractionDigits: max });
+  var p2 = (n) => String(n).padStart(2, "0");
+  var MB = 1048576;
+  var GB = 1073741824;
+  function size(bytes, unit = prefs.size) {
+    if (unit === "mb") return num(bytes / MB, 2) + " MB";
+    if (unit === "gb") return num(bytes / GB, 3) + " GB";
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < MB) return num(bytes / 1024, 0) + " KB";
+    return bytes < GB ? num(bytes / MB, 1) + " MB" : num(bytes / GB, 2) + " GB";
+  }
+  function duration(seconds, unit = prefs.dur) {
+    if (!Number.isFinite(seconds)) return "—";
+    if (unit === "sec") return num(seconds, 1) + " s";
+    if (unit === "min") return num(seconds / 60, 2) + " min";
+    if (unit === "hours") return num(seconds / 3600, 3) + " h";
+    const r = Math.round(seconds), hh = Math.floor(r / 3600), mm = Math.floor(r % 3600 / 60), ss = r % 60;
+    if (unit === "text") return [hh && hh + " h", (hh || mm) && mm + " min", ss + " s"].filter(Boolean).join(" ");
+    return hh ? `${hh}:${p2(mm)}:${p2(ss)}` : `${mm}:${p2(ss)}`;
+  }
+  function date(ms) {
+    const d = new Date(ms);
+    if (prefs.date !== "iso") return d.toLocaleString("es-CO");
+    return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  }
+  var rate = (bitsPerSecond) => prefs.rate === "mbps" ? num(bitsPerSecond / 1e6, 2) + " Mbps" : num(bitsPerSecond / 1e3, 0) + " kbps";
+  var durationUnit = () => prefs.dur === "sec" ? ["segundos", 1] : prefs.dur === "hours" ? ["horas", 3600] : ["minutos", 60];
+  var sizeUnit = () => prefs.size === "gb" ? ["GB", GB] : ["MB", MB];
+
+  // src/shared/index.js
+  window.Visor.format = format_exports;
+})();
+</script>
 <script>/* Diálogos propios (en lugar de confirm/prompt/alert del navegador). Devuelven promesas.
    Visor.ui.confirm(texto, { ok, cancel, danger, title }) → true/false · Visor.ui.prompt(texto, { value, ok }) → texto o null */
 (() => {
@@ -8061,7 +8197,7 @@ window.Visor = (() => {
     for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
     return e;
   };
-  const size = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(2) + ' GB';
+  const size = n => V.format.size(n, 'auto');
   const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
   const IC = { metadata: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6', tools: 'M12 3 3 8l9 5 9-5zM3 13l9 5 9-5', quality: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6', batch: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4', hash: 'M4 9h16M4 15h16M10 3 8 21M16 3l-2 18', markdown: 'M3 6h18v12H3zM6 15V9l2.5 3L11 9v6M15 9v6M13 13l2 2 2-2', svg: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', imgedit: 'M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14' };
   const icon = id => { const i = h('i', { class: 'ico', 'aria-hidden': 'true' }); i.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + (IC[id] || 'M5 12h14M12 5l7 7-7 7') + '"/></svg>'; return i; };
@@ -8918,359 +9054,1640 @@ document.body.append(box);
 new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(SEL)); m.addedNodes.forEach(queue); } for (const s of live.keys()) if (!s.isConnected || !s.firstChild) drop(s); }).observe(document.body, { childList: true, subtree: true });
 })();
 </script>
-<script>/* Visor de imágenes y videos, filtros y detección de duplicados (todo en el dispositivo) */
-(function () {
-'use strict';
-const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const btn = (text, onclick) => h('button', { type: 'button', className: 'btn', textContent: text, onclick });
-let nb = 0; const setBusy = b => { nb += b ? 1 : -1; busy = nb > 0; ui(); };
-const FMT = 'sr-mm-fmt', fmt = { dur: 'auto', size: 'auto', date: 'local', rate: 'kbps' };
-try { Object.assign(fmt, JSON.parse(localStorage.getItem(FMT) || '{}')); } catch (_) {}
-const p2 = n => String(n).padStart(2, '0');
-function fmtDur(t) {
-  if (!Number.isFinite(t)) return '—';
-  const r = Math.round(t), hh = Math.floor(r / 3600), mm = Math.floor(r % 3600 / 60), ss = r % 60;
-  if (fmt.dur === 'sec') return Math.round(t * 10) / 10 + ' s';
-  if (fmt.dur === 'min') return (t / 60).toFixed(2) + ' min';
-  if (fmt.dur === 'hours') return (t / 3600).toFixed(3) + ' h';
-  if (fmt.dur === 'text') return [hh && hh + ' h', (hh || mm) && mm + ' min', ss + ' s'].filter(Boolean).join(' ');
-  return hh ? hh + ':' + p2(mm) + ':' + p2(ss) : mm + ':' + p2(ss);
-}
-const fmtSize = b => fmt.size === 'mb' ? (b / 1e6).toFixed(2) + ' MB' : fmt.size === 'gb' ? (b / 1e9).toFixed(3) + ' GB' : b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.round(b / 1e3) + ' KB';
-const fmtDate = ms => { const d = new Date(ms); return fmt.date === 'iso' ? d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) : d.toLocaleString(); };
-const fmtRate = bps => fmt.rate === 'mbps' ? (bps / 1e6).toFixed(2) + ' Mbps' : Math.round(bps / 1e3) + ' kbps';
-const durUnit = () => fmt.dur === 'sec' ? ['segundos', 1] : fmt.dur === 'hours' ? ['horas', 3600] : ['minutos', 60];
-const sizeUnit = () => fmt.size === 'gb' ? ['GB', 1e9] : ['MB', 1e6];
-let stageFn = null;
-const cache = new Map(), KEEP = 'sr-mm-keep', keep = () => { try { return localStorage.getItem(KEEP) === '1'; } catch (_) { return false; } };
-const idb = async (mode, fn) => { const d = await new Promise((ok, no) => { const r = indexedDB.open('sr-mm', 1); r.onupgradeneeded = () => r.result.createObjectStore('a'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); return new Promise((ok, no) => { const tx = d.transaction('a', mode), rq = fn(tx.objectStore('a')); tx.oncomplete = () => { d.close(); ok(rq && rq.result); }; tx.onerror = () => no(tx.error); }); };
-const keyOf = e => e.key || e.name + '|' + e.file.size + '|' + e.file.lastModified;
-let items = [], shown = [], stop = false, busy = false, at = 0;
-const wait = (el, ev) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error('tiempo agotado')), 10000); el.addEventListener(ev, () => { clearTimeout(t); ok(); }, { once: true }); el.addEventListener('error', () => { clearTimeout(t); no(new Error('no se puede leer')); }, { once: true }); });
-const cv = h('canvas', { width: 9, height: 8 }), cx = cv.getContext('2d', { willReadFrequently: true }), c16 = h('canvas', { width: 16, height: 16 }), x16 = c16.getContext('2d', { willReadFrequently: true });
-/* Firma de un fotograma: 16×16 en gris, restando la media y normalizando (la correlación resultante no cambia con brillo ni contraste).
-   Devuelve null si es liso (negro o un solo tono): no aporta información para comparar. */
-function sigOf(src) {
-  x16.drawImage(src, 0, 0, 16, 16); const d = x16.getImageData(0, 0, 16, 16).data, g = new Float32Array(256); let m = 0;
-  for (let i = 0; i < 256; i++) { g[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11; m += g[i]; }
-  m /= 256; let ss = 0, mx = 0; for (let i = 0; i < 256; i++) { g[i] -= m; ss += g[i] * g[i]; mx = Math.max(mx, Math.abs(g[i])); }
-  if (Math.sqrt(ss / 256) < 8) return null;
-  const k = 127 / mx, v = new Int8Array(256); let n = 0; for (let i = 0; i < 256; i++) { v[i] = Math.round(g[i] * k); n += v[i] * v[i]; }
-  return { v, n: Math.sqrt(n) };
-}
-const ncc = (a, b) => { let d = 0; for (let i = 0; i < 256; i++) d += a.v[i] * b.v[i]; return d / (a.n * b.n); };
-function thumb(src, w, ht) { const k = 160 / Math.max(w, ht), c = h('canvas', { width: w * k || 1, height: ht * k || 1 }); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .7); }
-/* Índice temporal: los tiempos son ABSOLUTOS y salen de una cuadrícula de paso 5·2ⁿ s, así dos videos de distinta duración
-   comparten instantes (el de 6 min y el de 12 min coinciden en cada múltiplo de 20 s). Más 8 s de inicio (cada 1 s) y 6 del final. */
-const HEAD = [0, 1, 2, 3, 4, 5, 6, 7], gridStep = d => d <= 200 ? 5 : d <= 400 ? 10 : d <= 800 ? 20 : d <= 1600 ? 40 : 80;
-async function sampleVideo(el, it) {
-  const at = async t => { if (stop) throw new Error('stop'); if (Math.abs(el.currentTime - t) > .001) { const sk = wait(el, 'seeked'); el.currentTime = t; await sk; } return sigOf(el); };
-  const D = it.duration, st = gridStep(D), times = new Set(HEAD.filter(t => t < D - .2));
-  for (let t = st; t < D - .2; t += st) times.add(t);
-  for (const t of [...times].sort((a, b) => a - b)) { it.s.push({ t, f: await at(t) }); if (t === 0) it.thumb = thumb(el, it.w, it.h); }
-  for (let k = 0; k < 6; k++) { let t = D - .5 - k, f = null, tries = 0; while (t > 1 && !(f = await at(t)) && tries++ < 8) t -= 1; it.e.push({ k, t, f }); }
-}
-async function probe(file) {
-  const url = URL.createObjectURL(file), video = file.type.startsWith('video/') || /\.(mp4|m4v|webm|mov|mkv|ogv)$/i.test(file.name);
-  const it = { file, video, duration: 0, s: [], e: [], v: 3 };
-  try {
-    const el = video ? h('video', { muted: true, preload: 'auto' }) : new Image();
-    const ready = wait(el, video ? 'loadeddata' : 'load'); el.src = url; await ready;
-    it.w = video ? el.videoWidth : el.naturalWidth; it.h = video ? el.videoHeight : el.naturalHeight;
-    if (!it.w) throw new Error('sin imagen');
-    if (video) { it.duration = Number.isFinite(el.duration) ? el.duration : 0; await sampleVideo(el, it); el.removeAttribute('src'); el.load(); }
-    else { it.s.push({ t: 0, f: sigOf(el) }); it.thumb = thumb(el, it.w, it.h); }
-    return it;
-  } finally { URL.revokeObjectURL(url); }
-}
-async function same(a, b) {
-  if (a.size !== b.size) return false;
-  for (let i = 0; i < a.size && !stop; i += 4e6) {
-    const [x, y] = await Promise.all([a, b].map(async f => new Uint8Array(await f.slice(i, i + 4e6).arrayBuffer())));
-    if (x.some((v, k) => v !== y[k])) return false;
-  }
-  return !stop;
-}
-/* Un candidato de alineación es un conjunto de pares de fotogramas que se corresponderían si el contenido fuera el mismo:
-   mismos instantes absolutos (el corto dentro del largo), inicio desplazado ±3 s (uno empieza tarde) o final desplazado. */
-const TAU = .9;
-function align(a, b) {
-  const out = [], bs = new Map(b.s.map(x => [x.t, x.f])), put = (kind, list, shared, shift) => out.push({ kind, shift, shared: Math.max(0, shared), pairs: list.filter(([x, y]) => x && y) });
-  put('mismos instantes', a.s.map(x => [x.f, bs.get(x.t)]), Math.min(a.duration, b.duration), 0);
-  if (a.video) {
-    for (let sh = -3; sh <= 3; sh++) if (sh) put('inicio desplazado', a.s.filter(x => x.t < 8).map(x => [x.f, bs.get(x.t + sh)]), Math.min(a.duration, b.duration - sh) - Math.max(0, -sh), sh);
-    for (let sh = -2; sh <= 2; sh++) put('final', a.e.map(x => [x.f, (b.e[x.k + sh] || {}).f]), Math.min(a.duration, b.duration), sh);
-  }
-  return out;
-}
-function judge(c, a) {
-  const P = c.pairs, need = a.video ? (a.duration <= 20 ? 3 : 4) : 1, thr = a.video ? TAU : .95;
-  if (P.length < need) return null;
-  const maxFail = Math.floor(P.length * .15); let fail = 0, sum = 0;
-  for (const [x, y] of P) { const q = ncc(x, y); sum += q; if (q < thr && ++fail > maxFail) return null; }
-  if (P.length > 2) { let diff = 0; for (let i = 1; i < P.length; i++) if (ncc(P[i][0], P[i - 1][0]) < .97) diff++; if (diff < 2) return null; }   // si todos los fotogramas son casi iguales entre sí, no hay evidencia
-  return { sim: sum / P.length, n: P.length, kind: c.kind, shared: c.shared, shift: c.shift };
-}
-function matchPair(a, b) {
-  if (a.video !== b.video || Math.abs(a.w / a.h - b.w / b.h) > .08) return null;
-  let best = null;
-  for (const c of align(a, b)) { const r = judge(c, a); if (r && (!best || r.n > best.n || r.n === best.n && r.sim > best.sim)) best = r; }
-  return best;
-}
-const similar = (a, b) => !!matchPair(a, b);
-window.__mm = { matchPair, align, ncc };
-const dlg = h('dialog', { className: 'pwdlg mm-dlg' }); dlg.setAttribute('aria-label', 'Visor multimedia');
-const status = h('p', { className: 'help' }), grid = h('div', { className: 'mm-grid' }), stage = h('div', { className: 'mm-stage' });
-const opt = (label, list) => { const s = h('select', {}, ...list.map(([v, t]) => new Option(t, v))); s.setAttribute('aria-label', label); return s; };
-const kind = opt('Tipo', [['', 'Todo'], ['v', 'Videos'], ['i', 'Imágenes']]), sort = opt('Orden', [['name', 'Nombre'], ['size', 'Tamaño'], ['duration', 'Duración'], ['h', 'Resolución'], ['rate', 'Calidad (datos por segundo)'], ['date', 'Fecha de modificación'], ['count', 'Archivos por grupo (duplicados)']]);
-const num = (ph, aria) => { const i = h('input', { type: 'number', min: 0, step: 'any', inputMode: 'decimal', placeholder: ph }); i.setAttribute('aria-label', aria || ph); return i; };
-const min = num('mín.', 'Duración mínima en segundos'), max = num('máx.', 'Duración máxima en segundos'), mb = num('Sin límite', 'Tamaño mínimo en MB'), height = num('Sin límite', 'Alto mínimo en píxeles'), text = h('input', { type: 'search', placeholder: 'Nombre o formato' });
-const info = it => it.w + '×' + it.h + ' · ' + fmtSize(it.file.size) + (it.video ? ' · ' + fmtDur(it.duration) : '');
-async function removeMany(list, what) {
-  const W = Visor.workspace, es = list.map(it => W.entries.find(x => x.id === it.id)).filter(Boolean); if (!es.length) return false;
-  if (!await window.Visor.ui.confirm('¿Quitar ' + what + ' de «Mis archivos»? Los archivos originales de tu equipo o celular NO se borran: tendrás que eliminarlos tú desde tu gestor de archivos.')) return false;
-  const pid = Visor.projects.activeId();
-  if (pid && await window.Visor.ui.confirm('¿Quitar también del proyecto guardado que tienes abierto? Libera espacio en el navegador y no se puede deshacer.')) { try { await Visor.projects.removeItems(pid, es.map(e => e.name)); } catch (err) { await window.Visor.ui.alert('No pude quitarlo del proyecto: ' + err.message); return false; } }
-  es.forEach(e => W.remove(e.id)); return true;
-}
-const drop = it => removeMany([it], '«' + it.file.name + '»');
-const qual = i => i.video ? (i.duration ? i.file.size / i.duration : 0) : i.file.size / Math.max(1, i.w * i.h);
-const qcmp = (a, b) => { const x = qual(a), y = qual(b); return Math.abs(x - y) <= .02 * Math.max(x, y) ? 0 : y - x; };
-const dcmp = (a, b) => { const d = a.file.lastModified - b.file.lastModified; return Math.abs(d) <= 60000 ? 0 : d; };
-const why = (g, b) => { const o = g.filter(x => x !== b); if (o.some(x => x.w * x.h !== b.w * b.h)) return 'mayor resolución'; if (o.some(x => qcmp(b, x) !== 0)) return 'mayor calidad (más datos por segundo)'; if (o.some(x => x.file.size !== b.file.size)) return 'más pesado'; if (o.some(x => dcmp(b, x) < 0)) return 'más antiguo'; return 'son prácticamente idénticos'; };
-const best = g => g.slice().sort((a, b) => b.w * b.h - a.w * a.h || qcmp(a, b) || b.file.size - a.file.size || dcmp(a, b) || a.file.name.localeCompare(b.file.name))[0];
-const surplus = onlyExact => live().filter(x => !onlyExact || x.exact).flatMap(({ g }) => { const b = best(g); return g.filter(i => i !== b); });
-async function bulkExact() { const l = surplus(true); if (!l.length) { status.textContent = 'No hay duplicados exactos que quitar.'; return; } await removeMany(l, l.length + ' archivos sobrantes de los duplicados exactos (se conserva el mejor de cada grupo)'); }
-async function copyList() { const l = surplus(false).map(i => i.file.webkitRelativePath || i.file.name).join('\n'); try { await navigator.clipboard.writeText(l); status.textContent = 'Lista copiada: son los archivos que sobran (se conserva el sugerido de cada grupo). Bórralos desde tu gestor de archivos.'; } catch (_) { await window.Visor.ui.prompt('Copia esta lista de archivos sobrantes (selecciónala y cópiala):', { value: l, ok: 'Cerrar' }); } }
-async function fpsOf(it) {
-  if (it.fps != null) return it.fps;
-  const v = h('video', { muted: true, playsInline: true, preload: 'auto' }), url = URL.createObjectURL(it.file);
-  try {
-    if (!v.requestVideoFrameCallback) return it.fps = 0;
-    v.src = url; await wait(v, 'loadeddata'); const ts = [];
-    await new Promise(res => { const t = setTimeout(res, 3000), tick = (_, m) => { ts.push(m.mediaTime); if (ts.length >= 40) { clearTimeout(t); res(); } else v.requestVideoFrameCallback(tick); }; v.requestVideoFrameCallback(tick); v.play().catch(res); });
-    v.pause(); const d = ts.slice(1).map((x, i) => x - ts[i]).filter(x => x > 0).sort((a, b) => a - b);
-    return it.fps = d.length >= 5 ? Math.round(100 / d[d.length >> 1]) / 100 : 0;
-  } catch (_) { return it.fps = 0; } finally { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
-}
-const fpsText = i => !i.video ? '—' : i.fps == null ? 'Calculando…' : i.fps ? i.fps + ' fps' : 'No disponible en este navegador';
-const fmtT = t => { t = Math.round(t); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
-const likeness = (a, b) => {
-  let best = null;
-  for (const c of align(a, b)) {
-    const n = c.pairs.length; if (n < (a.video ? 2 : 1)) continue;
-    const sim = c.pairs.reduce((t, [x, y]) => t + ncc(x, y), 0) / n, score = sim * Math.min(1, n / 4);
-    if (!best || score > best.score) best = { score, sim, shared: c.shared };
-  }
-  return best ? Math.round(Math.max(0, best.sim) * 100) + ' %' + (a.video ? ' en ' + fmtDur(best.shared) + ' en común' : '') : 'sin fotogramas comparables';
-};
-const cmpDlg = h('dialog', { className: 'mm-full' }); cmpDlg.setAttribute('aria-label', 'Comparar archivos'); document.body.append(cmpDlg);
-let cmpUrls = [], cmpFs = null;
-const cmpFree = () => { cmpDlg.querySelectorAll('video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); }); cmpUrls.forEach(u => URL.revokeObjectURL(u)); cmpUrls = []; cmpDlg.replaceChildren(); };
-cmpDlg.addEventListener('close', () => { cmpFree(); stageFn = null; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); });
-document.addEventListener('fullscreenchange', () => { if (cmpFs) cmpFs.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa'; });
-const parseT = txt => { const p = txt.trim().split(':').map(Number); return !p.length || p.some(x => !Number.isFinite(x)) ? NaN : p.reduce((a, x) => a * 60 + x, 0); };
-const clock = t => { t = Math.round(+t); const hh = Math.floor(t / 3600), mm = Math.floor(t % 3600 / 60); return (hh ? hh + ':' + p2(mm) : mm) + ':' + p2(t % 60); };
-function compare(g) {
-  const L = g.filter(i => items.includes(i)).slice(0, 4); if (L.length < 2) return;
-  cmpFree(); stageFn = () => compare(g);
-  const urls = cmpUrls = L.map(i => URL.createObjectURL(i.file)), tag = k => String.fromCharCode(65 + k), cmpStatus = h('span', { className: 'help' });
-  const vids = L.map((it, k) => h(it.video ? 'video' : 'img', it.video ? { src: urls[k], muted: true, playsInline: true, preload: 'metadata' } : { src: urls[k], alt: it.file.name }));
-  const vv = vids.filter(m => m.localName === 'video'), maxDur = Math.max(0, ...L.map(i => i.duration || 0));
-  /* datos y acciones */
-  const rows = [['Archivo', i => i.file.webkitRelativePath || i.file.name, 0], ['Tamaño', i => fmtSize(i.file.size)], ['Duración', i => i.video ? fmtDur(i.duration) : '—'], ['Resolución', i => i.w + '×' + i.h], ['Fotogramas por segundo', fpsText], ['Formato', i => ((i.file.name.match(/\.([^.]+)$/) || [, ''])[1] || '?').toUpperCase() + (i.file.type ? ' · ' + i.file.type : '')], ['Velocidad de datos', i => i.video && i.duration ? fmtRate(i.file.size * 8 / i.duration) : '—'], ['Modificado', i => fmtDate(i.file.lastModified), 0], ['Parecido visual con el A', (i, k) => k ? likeness(L[0], i) : '—', 0]];
-  const vals = rows.map(([, fn]) => L.map((it, k) => fn(it, k))), fpsTd = [];
-  const cols = L.map((it, k) => h('div', { className: 'mm-col' }, h('strong', { textContent: tag(k) }), h('table', {}, ...rows.map(([lab, , mark], r) => h('tr', {}, h('th', { textContent: lab }), ((td) => { if (r === 4) fpsTd[k] = td; return td; })(h('td', { textContent: vals[r][k], className: r !== 4 && mark !== 0 && new Set(vals[r]).size > 1 ? 'mm-diff' : '' }))))),
-    btn('Conservar este y quitar los demás', async () => { if (await removeMany(L.filter(x => x !== it), (L.length - 1) + ' archivos de esta comparación')) cmpDlg.close(); }), btn('Quitar este', async () => { if (await drop(it)) cmpDlg.close(); })));
-  const data = h('details', { className: 'mm-data' }, h('summary', { textContent: 'Datos de cada archivo y acciones (las diferencias aparecen resaltadas)' }), h('div', { className: 'mm-cols' }, ...cols));
-  /* lado a lado, con zoom sincronizado */
-  const zoom = h('input', { type: 'range', min: 1, max: 6, step: .1, value: 1 }); zoom.setAttribute('aria-label', 'Zoom');
-  let ox = 50, oy = 50; const applyZoom = () => vids.forEach(m => { m.style.transformOrigin = ox + '% ' + oy + '%'; m.style.transform = +zoom.value > 1 ? 'scale(' + zoom.value + ')' : ''; }); zoom.oninput = applyZoom;
-  const cells = vids.map((m, k) => { const c = h('div', { className: 'mm-cell' }, m, h('div', { className: 'mm-cap', textContent: tag(k) + ' · ' + L[k].file.name + ' · ' + L[k].w + '×' + L[k].h })); c.addEventListener('pointermove', e => { if (+zoom.value <= 1) return; const r = c.getBoundingClientRect(); ox = (e.clientX - r.left) / r.width * 100; oy = (e.clientY - r.top) / r.height * 100; applyZoom(); }); return c; });
-  const side = h('div', { className: 'mm-side', style: '--r:' + (L.length > 2 ? 2 : 1) + ';--rm:' + L.length }, ...cells);
-  const off = L.map(() => 0), offIn = [], tAt = (k, t) => Math.max(0, Math.min(t + off[k], (L[k].duration || 0) - .05));
-  const seekAll = t => L.forEach((it, k) => { if (it.video) vids[k].currentTime = tAt(k, t); });
-  const move = p => seekAll(maxDur * p / 100);
-  const pos = h('input', { type: 'range', min: 0, max: maxDur || 1, step: .1, value: 0, oninput: e => { vv.forEach(v => v.pause()); seekAll(+e.target.value); } }); pos.setAttribute('aria-label', 'Posición en todos los videos');
-  const sideCtl = h('div', { className: 'mm-ctl' }, ...(vv.length ? [btn('▶ Todos', () => { seekAll(+pos.value); vv.forEach(v => v.play().catch(() => {})); }), btn('⏸ Todos', () => vv.forEach(v => v.pause())), ...[10, 30, 50, 70, 90].map(p => btn(p + ' %', () => { move(p); pos.value = maxDur * p / 100; })), pos] : []), h('label', {}, 'Zoom ', zoom));
-  /* cortina de fotogramas: mismo instante en A y B, con un divisor que se arrastra */
-  const selA = opt('Archivo A', L.map((it, k) => [k, tag(k) + ' · ' + it.file.name])), selB = opt('Archivo B', L.map((it, k) => [k, tag(k) + ' · ' + it.file.name])); selB.value = '1';
-  const hv = L.map((it, k) => it.video ? h('video', { src: urls[k], muted: true, playsInline: true, preload: 'auto' }) : null);
-  const cA = h('canvas'), cB = h('canvas'), line = h('div', { className: 'mm-line' }), capA = h('div', { className: 'mm-cap' }), capB = h('div', { className: 'mm-cap mm-capr' });
-  const wrap = h('div', { className: 'mm-cwrap' }, cA, cB, line, capA, capB), curtain = h('div', { className: 'mm-curtain' }, wrap);
-  const fit = () => { if (!cA.width) return; const sc = Math.min(curtain.clientWidth / cA.width, curtain.clientHeight / cA.height); wrap.style.width = cA.width * sc + 'px'; wrap.style.height = cA.height * sc + 'px'; };
-  new ResizeObserver(fit).observe(curtain);
-  Object.entries({ role: 'slider', tabindex: '0', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '50', 'aria-label': 'Divisor entre A y B: arrástralo o usa las flechas' }).forEach(([k, v]) => line.setAttribute(k, v));
-  line.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setX(+line.getAttribute('aria-valuenow') + (e.key === 'ArrowLeft' ? -2 : 2)); } });
-  const setX = v => { v = Math.max(0, Math.min(100, v)); cB.style.clipPath = 'inset(0 0 0 ' + v + '%)'; line.style.setProperty('--kt', v > 90 ? '-100%' : v < 10 ? '0%' : '-50%'); line.style.left = 'calc(' + v + '% - 1.5px)'; line.setAttribute('aria-valuenow', String(Math.round(v))); };
-  const drag = e => { const r = wrap.getBoundingClientRect(); setX((e.clientX - r.left) / r.width * 100); };
-  wrap.addEventListener('pointerdown', e => { wrap.setPointerCapture(e.pointerId); drag(e); wrap.onpointermove = drag; }); wrap.addEventListener('pointerup', () => { wrap.onpointermove = null; });
-  const timeTxt = h('input', { type: 'text', value: '0:00', size: 7, inputMode: 'numeric', onchange: () => { const t = parseT(timeTxt.value); if (Number.isFinite(t)) time.value = Math.min(Math.max(t, 0), maxDur); timeTxt.value = clock(time.value); render(); } }); timeTxt.setAttribute('aria-label', 'Momento (minutos:segundos)');
-  const time = h('input', { type: 'range', min: 0, max: maxDur || 1, step: .1, value: 0, oninput: () => { timeTxt.value = clock(time.value); render(); } }); time.setAttribute('aria-label', 'Momento del fotograma');
-  const nudge = d => btn((d > 0 ? '+' : '−') + Math.abs(d) + ' s', () => { time.value = Math.min(Math.max(+time.value + d, 0), maxDur); timeTxt.value = clock(time.value); render(); });
-  const frame = async (k, t) => { const v = hv[k]; if (!v) return vids[k]; if (v.readyState < 1) await wait(v, 'loadedmetadata'); const tt = Math.min(Math.max(0, t), Math.max(0, (v.duration || 0) - .05)); if (Math.abs(v.currentTime - tt) > .001) { const sk = wait(v, 'seeked'); v.currentTime = tt; await sk; } return v; };
-  let tok = 0;
-  async function render() {
-    const my = ++tok, a = +selA.value, b = +selB.value, cw = L[a].w, ch = L[a].h; cmpStatus.textContent = 'Cargando fotogramas…';
-    try {
-      const [fa, fb] = await Promise.all([frame(a, +time.value + off[a]), frame(b, +time.value + off[b])]); if (my !== tok) return;
-      cA.width = cB.width = cw; cA.height = cB.height = ch;
-      const ga = cA.getContext('2d'), gb = cB.getContext('2d'); gb.fillStyle = '#000'; gb.fillRect(0, 0, cw, ch); ga.drawImage(fa, 0, 0, cw, ch);
-      const sc = Math.min(cw / L[b].w, ch / L[b].h), dw = L[b].w * sc, dh = L[b].h * sc; gb.drawImage(fb, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
-      capA.textContent = tag(a) + ' · ' + L[a].file.name; capB.textContent = tag(b) + ' · ' + L[b].file.name; fit(); cmpStatus.textContent = 'Fotograma en ' + (+time.value).toFixed(1) + ' s (' + fmtDur(+time.value) + ')';
-    } catch (e) { if (my === tok) cmpStatus.textContent = 'No pude leer el fotograma: ' + e.message; }
-  }
-  selA.addEventListener('change', render); selB.addEventListener('change', render);
-  const curtainCtl = h('div', { className: 'mm-ctl' }, h('label', {}, 'A ', selA), h('label', {}, 'B ', selB), nudge(-1), nudge(-.1), time, timeTxt, nudge(.1), nudge(1));
-  const sig16 = src => { x16.drawImage(src, 0, 0, 16, 16); const d = x16.getImageData(0, 0, 16, 16).data, g = []; for (let i = 0; i < d.length; i += 4) g.push(d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11); return g; };
-  const dist16 = (p, q) => p.reduce((t, v, i) => t + Math.abs(v - q[i]), 0) / p.length;
-  let aTok = 0;
-  const refresh = () => { if (curtain.hidden) seekAll(+pos.value); else render(); };
-  async function autoAlign(k) {
-    if (!hv[0] || !hv[k]) { cmpStatus.textContent = 'La alineación automática solo funciona entre videos.'; return; }
-    const T = curtain.hidden ? +pos.value : +time.value, my = ++aTok;
-    try {
-      cmpStatus.textContent = 'Buscando en ' + tag(k) + ' el mismo momento que ' + tag(0) + ' en ' + clock(T) + '…';
-      const ref = sig16(await frame(0, T + off[0]));
-      if (Math.max(...ref) - Math.min(...ref) < 25) { cmpStatus.textContent = 'Ese fotograma es casi uniforme (negro o liso). Elige un momento con imagen y vuelve a alinear.'; return; }
-      const dur = L[k].duration, c = T + off[0], lo = Math.max(0, c - 10), hi = Math.min(dur - .05, c + 10), n = Math.max(1, Math.ceil((hi - lo) / .5));
-      let best = [Infinity, c]; const tryT = async t => { const d = dist16(ref, sig16(await frame(k, t))); if (d < best[0]) best = [d, t]; };
-      for (let i = 0; i <= n; i++) { if (my !== aTok) return; cmpStatus.textContent = 'Buscando… ' + Math.round(i / n * 80) + ' %'; await tryT(Math.min(hi, lo + i * .5)); }
-      const c2 = best[1]; for (let t = Math.max(0, c2 - .5); t <= Math.min(dur - .05, c2 + .5); t += .05) { if (my !== aTok) return; await tryT(t); }
-      off[k] = Math.round((best[1] - T) * 100) / 100; offIn[k].value = off[k];
-      cmpStatus.textContent = 'Desfase de ' + tag(k) + ': ' + (off[k] > 0 ? '+' : '') + off[k] + ' s · ' + (best[0] > 12 ? 'no coincide bien (diferencia ' + best[0].toFixed(1) + '), revisa a ojo' : 'buen ajuste');
-      refresh();
-    } catch (e) { cmpStatus.textContent = 'No pude alinear: ' + e.message; }
-  }
-  const alignable = L[0].video && L.some((it, k) => k && it.video);
-  L.forEach((it, k) => { if (k) offIn[k] = h('input', { type: 'number', step: .1, value: 0, onchange: () => { off[k] = +offIn[k].value || 0; refresh(); } }); });
-  const alignRow = h('div', { className: 'mm-ctl', hidden: !alignable }, h('strong', { textContent: 'Alinear:' }), ...L.flatMap((it, k) => k && it.video ? [h('label', {}, 'Desfase ' + tag(k) + ' (s) ', offIn[k]), btn('Alinear ' + tag(k) + ' con ' + tag(0) + ' automáticamente', () => autoAlign(k))] : []), h('small', { textContent: 'Si uno empieza antes o después, el desfase hace que el mismo momento coincida. Primero elige un momento con imagen.' }));
-  const tabS = btn('Lado a lado', () => show(false)), tabC = btn('Cortina de fotogramas', () => show(true));
-  const show = c => { side.hidden = sideCtl.hidden = c; curtain.hidden = curtainCtl.hidden = !c; tabS.setAttribute('aria-pressed', String(!c)); tabC.setAttribute('aria-pressed', String(c)); vv.forEach(v => v.pause()); if (c) render(); else cmpStatus.textContent = 'Pasa el dedo o el cursor por un video con zoom para mirar el mismo detalle en todos.'; };
-  cmpFs = document.fullscreenEnabled && cmpDlg.requestFullscreen ? btn('Pantalla completa', () => document.fullscreenElement ? document.exitFullscreen() : cmpDlg.requestFullscreen().catch(() => {})) : null;
-  cmpDlg.append(h('div', { className: 'mm-top' }, h('strong', { textContent: 'Comparar ' + L.length + ' archivos' }), h('div', { className: 'mm-seg' }, tabS, tabC), ...(cmpFs ? [cmpFs] : []), btn('✕ Cerrar', () => cmpDlg.close())), alignRow, sideCtl, curtainCtl, cmpStatus, h('div', { className: 'mm-main' }, side, curtain), data);
-  setX(50); show(false); if (!cmpDlg.open) cmpDlg.showModal();
-  (async () => { for (let k = 0; k < L.length; k++) { if (!L[k].video) continue; await fpsOf(L[k]); if (!fpsTd[k] || !fpsTd[k].isConnected) return; fpsTd[k].textContent = fpsText(L[k]); } const t = L.map(fpsText), d = L.some(i => i.video) && new Set(t).size > 1; fpsTd.forEach(td => { if (td.isConnected) td.className = d ? 'mm-diff' : ''; }); })();
-}
-const card = (it, list, tag) => h('div', { className: 'mm-item' }, h('button', { type: 'button', className: 'mm-card', onclick: () => open(list, list.indexOf(it)) }, h('img', { src: it.thumb, alt: '' }), h('span', { textContent: (it.file.webkitRelativePath || it.file.name) }), h('small', { textContent: info(it) }), ...(tag ? [h('small', { className: 'mm-tag', textContent: '★ Sugerido: ' + tag })] : [])), h('button', { type: 'button', className: 'btn mm-del', textContent: '✕', title: 'Quitar de Mis archivos', 'aria-label': 'Quitar ' + it.file.name + ' de Mis archivos', onclick: () => drop(it) }));
-function clearStage() { stageFn = null; for (const v of stage.querySelectorAll('video,img')) { v.pause?.(); if (v.src.startsWith('blob:')) URL.revokeObjectURL(v.src); } stage.replaceChildren(); }
-function open(list, i) {
-  clearStage(); shown = list; at = (i + list.length) % list.length; const it = list[at]; stageFn = () => open(list, at);
-  stage.append(h(it.video ? 'video' : 'img', { src: URL.createObjectURL(it.file), controls: true, alt: it.file.name }), h('div', { className: 'mm-vinfo' }, h('span', { textContent: (at + 1) + '/' + list.length + ' · ' + it.file.name + ' · ' + info(it) }), btn('✕ Cerrar', clearStage)), h('div', { className: 'mm-nav' }, btn('◀', () => open(list, at - 1)), btn('Quitar de Mis archivos', () => drop(it)), btn('▶', () => open(list, at + 1))));
-  stage.scrollIntoView({ block: 'nearest' });
-}
-let dups = null, dupsSet = new Set(), view = 'list';
-const isReady = () => !!dups && items.every(i => dupsSet.has(i));
-const live = () => { const a = new Set(items); return (dups || []).map(({ exact, g }) => ({ exact, g: g.filter(i => a.has(i)) })).filter(x => x.g.length > 1); };
-const sig = () => items.map(i => i.id).join(',');
-const pass = i => { const q = text.value.toLowerCase(); return (!kind.value || (kind.value === 'v') === i.video) && (!min.value || i.duration >= +min.value * durUnit()[1]) && (!max.value || i.duration <= +max.value * durUnit()[1]) && (!mb.value || i.file.size >= mb.value * sizeUnit()[1]) && (!height.value || i.h >= +height.value) && (i.file.name + ' ' + i.file.type).toLowerCase().includes(q); };
-let desc = false;
-const sortKey = { name: i => i.file.name, size: i => i.file.size, duration: i => i.duration, h: i => i.w * i.h, rate: qual, date: i => i.file.lastModified, count: i => i.file.name };
-const order = (a, b) => { const k = sortKey[sort.value] || sortKey.name, x = k(a), y = k(b), c = typeof x === 'string' ? x.localeCompare(y, undefined, { numeric: true }) : x - y; return desc ? -c : c; };
-const dirLabel = () => sort.value === 'name' || sort.value === 'count' && false ? (desc ? 'Z → A' : 'A → Z') : desc ? 'Mayor → menor' : 'Menor → mayor';
-function draw(quiet) {
-  const ready = isReady(), L = live(); if (view === 'dups' && (!ready || !L.length)) view = 'list'; const dv = view === 'dups';
-  banner.hidden = !dv; let n;
-  if (dv) {
-    const groups = L.map(({ exact, g }) => ({ exact, g: g.filter(pass).sort(order) })).filter(x => x.g.length > 1).sort((A, B) => (sort.value === 'count' ? (desc ? B.g.length - A.g.length : A.g.length - B.g.length) : order(A.g[0], B.g[0])) || (B.exact - A.exact));
-    grid.replaceChildren(...groups.flatMap(({ exact, g }) => { const b = best(g); return [h('h3', { textContent: (exact ? 'Duplicados exactos (mismos bytes)' : 'Posibles coincidencias (revísalas)') + ': ' + g.length }), h('div', { className: 'mm-gact' }, btn('Comparar', () => compare(g), 'btn primary'), btn('Quitar los demás y conservar el sugerido', () => removeMany(g.filter(i => i !== b), (g.length - 1) + ' archivos de este grupo'))), ...g.map(i => card(i, g, i === b && why(g, b)))]; })); n = groups.length;
-  } else { const list = items.filter(pass).sort(order); grid.replaceChildren(...list.map(i => card(i, list))); n = list.length; }
-  empty.hidden = !!items.length || busy || syncing; empty.textContent = scope === 'sel' ? 'No hay imágenes ni videos seleccionados. Marca archivos en la lista o cambia a «Todos».' : 'No hay imágenes ni videos en «Mis archivos».';
-  if (!quiet && !busy && !syncing) status.textContent = dv ? (n ? n + ' grupos con los filtros actuales' : 'No hay duplicados con los filtros actuales') : n + ' de ' + items.length + ' archivos' + (ready ? ' · ' + L.length + ' grupos de duplicados' : '') + (items.length && !n ? ' · Ningún archivo coincide con los filtros' : '');
-}
-const media = f => /^(image|video)\//.test(f.type) || /\.(mkv|mov|m4v|avif|heic)$/i.test(f.name);
-let scope = 'all', again = false, syncing = false;
-const want = () => { const W = Visor.workspace, all = W.entries.filter(e => media(e.file)); return scope === 'sel' ? all.filter(e => W.isSelected(e.id)) : all; };
-async function sync() {
-  if (syncing) { again = true; return; }
-  syncing = true; setBusy(true); stop = false; let bad = 0, n = 0;
-  const w = want(), ids = new Set(Visor.workspace.entries.map(e => e.id)); for (const k of [...cache.keys()]) if (!ids.has(k)) cache.delete(k);
-  const rebuild = () => { items = w.map(e => cache.get(e.id)).filter(Boolean); };
-  const todo = w.filter(e => !cache.has(e.id)); rebuild();
-  for (const e of todo) {
-    if (stop) break;
-    status.textContent = 'Analizando ' + (++n) + ' de ' + todo.length + '…';
-    try {
-      let r = keep() ? await idb('readonly', s => s.get(keyOf(e))).catch(() => null) : null;
-      if (r && r.v !== 3) r = null;
-      if (!r) { r = await probe(e.file); if (keep()) idb('readwrite', s => s.put({ video: r.video, duration: r.duration, w: r.w, h: r.h, s: r.s, e: r.e, v: r.v, thumb: r.thumb }, keyOf(e))).then(stats).catch(() => {}); }
-      cache.set(e.id, Object.assign(r, { file: e.file, id: e.id }));
-    } catch (err) { if (err.message !== 'stop') bad++; }
-    if (n % 4 === 0) { rebuild(); draw(true); }
-  }
-  rebuild(); syncing = false;
-  setBusy(false); draw(); arm();
-  if (bad) status.textContent += ' · ' + bad + ' no compatibles con este navegador';
-  syncing = false;
-  if (again) { again = false; sync(); }
-}
-async function computeDups(auto) {
-  if (busy) return; const snap = items.slice();
-  if (snap.length < 2) { dups = []; dupsSet = new Set(snap); return; }
-  setBusy(true); stop = false; const groups = [], used = new Set();
-  try {
-    for (const exact of [true, false]) for (let i = 0; i < snap.length && !stop; i++) {
-      const a = snap[i]; if (used.has(a)) continue;
-      status.textContent = (auto ? 'Buscando duplicados en segundo plano… ' : exact ? 'Comparando bytes ' : 'Comparando fotogramas ') + (i + 1) + ' de ' + snap.length;
-      const g = [a];
-      for (const b of snap.slice(i + 1)) if (!used.has(b) && (exact ? await same(a.file, b.file) : similar(a, b))) g.push(b);
-      if (g.length > 1) { g.forEach(x => used.add(x)); groups.push({ exact, g }); }
-      await new Promise(r => setTimeout(r));
+<script>(() => {
+  // src/shared/dom.js
+  function h(tag, attrs = {}, ...kids) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === "class") node.className = v;
+      else if (k === "text") node.textContent = v;
+      else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+      else if (k in node && !k.startsWith("aria")) node[k] = v;
+      else node.setAttribute(k, v);
     }
-    if (!stop) { dups = groups; dupsSet = new Set(snap); }
-  } catch (e) { status.textContent = 'No se pudo comparar: ' + e.message; }
-  setBusy(false);
-}
-async function duplicates() {
-  if (busy) return;
-  if (!isReady()) await computeDups(false);
-  if (isReady()) { view = 'dups'; draw(); ui(); } else { draw(); ui(); }
-}
-const f = (label, ...c) => h('label', { className: 'mm-f' }, h('span', { textContent: label }), ...c);
-const durLbl = h('span'), sizeLbl = h('span');
-const seg = (a, b, key) => h('div', { className: 'mm-seg', role: 'group' }, ...[a, b].map(([v, t]) => { const x = btn(t, () => { scope = v; ui(); sync(); }); x.dataset.v = v; return x; }));
-const scopeSeg = seg(['sel', 'Seleccionados'], ['all', 'Todos'], 'scope');
-const dirBtn = btn(dirLabel(), () => { desc = !desc; dirBtn.textContent = dirLabel(); draw(); }); dirBtn.title = 'Cambiar el sentido del orden';
-sort.addEventListener('input', () => { desc = sort.value !== 'name'; dirBtn.textContent = dirLabel(); });
-const sortWrap = h('div', { className: 'mm-sort' }, h('span', { textContent: 'Ordenar por' }), sort, dirBtn);
-const stopBtn = btn('Detener', () => { stop = true; stopBtn.disabled = true; status.textContent = 'Deteniendo…'; }), dupBtn = btn('Buscar duplicados', duplicates), clearF = btn('Limpiar filtros', () => { for (const c of [min, max, mb, height, text]) c.value = ''; kind.value = ''; draw(); });
-const filters = h('details', { className: 'mm-filters', open: true }, h('summary', { textContent: 'Filtros y orden' }), h('div', { className: 'mm-fgrid' }, f('Tipo', kind), h('label', { className: 'mm-f' }, durLbl, h('div', { className: 'mm-pair' }, min, h('span', { textContent: '–', 'aria-hidden': 'true' }), max)), h('label', { className: 'mm-f' }, sizeLbl, mb), f('Alto mínimo (px)', height), f('Buscar', text)), clearF);
-const autoBox = h('input', { type: 'checkbox', checked: true, onchange: () => { try { localStorage.setItem('sr-mm-auto', autoBox.checked ? '1' : '0'); } catch (_) {} arm(); } });
-try { autoBox.checked = localStorage.getItem('sr-mm-auto') !== '0'; } catch (_) {}
-const BG = 'sr-mm-bg', bgBox = h('input', { type: 'checkbox', checked: false, onchange: () => { try { localStorage.setItem(BG, bgBox.checked ? '1' : '0'); } catch (_) {} if (bgBox.checked) bgSync(); } });
-try { bgBox.checked = localStorage.getItem(BG) === '1'; } catch (_) {}
-const bgSync = () => { const k = scope; scope = 'all'; sync(); scope = k; };
-const keepBox = h('input', { type: 'checkbox', checked: keep(), onchange: () => { try { localStorage.setItem(KEEP, keepBox.checked ? '1' : '0'); } catch (_) {} stats(); } });
-const saved = h('p', { className: 'help' });
-async function stats() { try { const all = await idb('readonly', s => s.getAll()); saved.textContent = all.length ? all.length + ' análisis guardados (≈ ' + Math.max(1, Math.round(all.reduce((a, r) => a + (r.thumb ? r.thumb.length : 0) + 200, 0) / 1024)) + ' KB).' : 'No hay análisis guardados.'; } catch (_) { saved.textContent = ''; } }
-const fsel = (key, label, list, after) => { const x = opt(label, list); x.value = fmt[key]; x.addEventListener('change', () => { fmt[key] = x.value; try { localStorage.setItem(FMT, JSON.stringify(fmt)); } catch (_) {} if (after) after(); applyFmt(); }); return x; };
-const resetUnits = () => { min.value = max.value = mb.value = ''; };
-const fmtGrid = h('div', { className: 'mm-fgrid' },
-  f('Duración', fsel('dur', 'Formato de duración', [['auto', 'Automático (1:05 · 1:02:03)'], ['text', 'Texto (1 h 2 min 3 s)'], ['sec', 'Segundos'], ['min', 'Minutos'], ['hours', 'Horas']], resetUnits)),
-  f('Tamaño', fsel('size', 'Formato de tamaño', [['auto', 'Automático (KB, MB, GB)'], ['mb', 'Megabytes'], ['gb', 'Gigabytes']], resetUnits)),
-  f('Fecha', fsel('date', 'Formato de fecha', [['local', 'Del sistema'], ['iso', 'Año-mes-día']])),
-  f('Velocidad de datos', fsel('rate', 'Unidad de velocidad', [['kbps', 'kbps'], ['mbps', 'Mbps']])));
-function applyFmt() { durLbl.textContent = 'Duración (' + durUnit()[0] + ')'; sizeLbl.textContent = 'Tamaño mínimo (' + sizeUnit()[0] + ')'; draw(); if (stageFn) stageFn(); }
-const memory = h('details', { className: 'mm-filters' }, h('summary', { textContent: 'Opciones y memoria' }), h('p', { className: 'help', textContent: 'Cómo se muestran los datos (los filtros usan las mismas unidades):' }), fmtGrid, h('label', {}, autoBox, ' Buscar duplicados automáticamente tras 5 segundos sin tocar nada'), h('label', {}, bgBox, ' Analizar los archivos en segundo plano en cuanto los añades (así el visor ya los tiene analizados; gasta batería y procesador)'), h('p', { className: 'help', textContent: 'Mientras no cierres la aplicación, lo ya analizado se conserva aunque cambies de pantalla. Si lo activas, también se guarda en este dispositivo (miniaturas y huellas, unos 8 KB por archivo) para no volver a analizar los mismos archivos; no guarda los archivos.' }), h('label', {}, keepBox, ' Recordar análisis en este dispositivo'), saved, btn('Borrar análisis guardados', async () => { if (await window.Visor.ui.confirm('¿Borrar todos los análisis guardados? Se volverán a calcular cuando hagan falta.')) { await idb('readwrite', s => s.clear()).catch(() => {}); stats(); } }));
-const banner = h('div', { className: 'alert warn mm-banner', hidden: true }, 'Mostrando solo duplicados. ', btn('Ver todos', () => { view = 'list'; draw(); ui(); }), btn('Quitar sobrantes exactos', bulkExact), btn('Copiar lista de sobrantes', copyList), h('small', { textContent: 'Quitar solo los saca de esta lista: para borrarlos de tu celular o carpeta hazlo desde tu gestor de archivos (usa «Copiar lista»).' }));
-const empty = h('p', { className: 'help', hidden: true });
-function ui() {
-  stopBtn.hidden = !busy; if (!busy) stopBtn.disabled = false; dupBtn.disabled = busy || items.length < 2 || (isReady() && !live().length);
-  const ready = isReady(), L = live(); dupBtn.textContent = busy ? 'Trabajando…' : ready ? (L.length ? 'Ver duplicados (' + L.length + ')' : 'Sin duplicados') : 'Buscar duplicados'; dupBtn.title = busy ? 'Espera a que termine o pulsa Detener' : items.length < 2 ? 'Hacen falta al menos dos archivos' : '';
-  for (const b of scopeSeg.children) b.setAttribute('aria-pressed', String(b.dataset.v === scope));
-}
-dlg.append(h('div', { className: 'mm-top' }, h('h2', { textContent: 'Visor multimedia' }), btn('✕', () => dlg.close())), h('p', { className: 'help', textContent: 'Muestra las imágenes y videos de «Mis archivos». Añádelos con «Añadir archivos» como siempre.' }), h('div', { className: 'btns mm-bar' }, scopeSeg, dupBtn, stopBtn, sortWrap), filters, memory, banner, status, empty, stage, grid);
-for (const c of [kind, sort, min, max, mb, height, text]) c.addEventListener('input', () => draw());
-let idle;
-function arm() { clearTimeout(idle); if (!dlg.open || !autoBox.checked) return; idle = setTimeout(async () => { if (!dlg.open) return; if (busy) return arm(); if (items.length > 1 && !isReady()) { await computeDups(true); draw(); ui(); } }, 5000); }
-for (const ev of ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart']) dlg.addEventListener(ev, arm, true);
-dlg.addEventListener('close', () => { if (!bgBox.checked) stop = true; clearTimeout(idle); clearStage(); });
-dlg.addEventListener('keydown', e => { if (stage.firstChild && !e.target.matches('input,select,video') && /^Arrow(Left|Right)$/.test(e.key)) open(shown, at + (e.key === 'ArrowLeft' ? -1 : 1)); });
-Visor.on('change', () => { if (dlg.open) sync(); else if (bgBox.checked) bgSync(); });
-document.body.append(dlg);
-const ref = document.querySelector('#pj-open') || document.querySelector('header button');
-const entry = h('button', { type: 'button', className: ref ? ref.className : 'btn', title: 'Ver imágenes y videos de Mis archivos', onclick: () => { scope = Visor.workspace.entries.some(e => media(e.file) && Visor.workspace.isSelected(e.id)) ? 'sel' : 'all'; ui(); dlg.showModal(); sync(); } }); entry.setAttribute('aria-label', 'Visor multimedia'); entry.append(h('span', { textContent: '▶', 'aria-hidden': 'true' }), h('span', { className: 'hd-t', textContent: ' Visor' }));
-(ref ? ref.parentNode : document.body).append(entry); ui(); stats(); applyFmt();
+    node.append(...kids.flat().filter((c) => c != null && c !== false));
+    return node;
+  }
+  var PATHS = {
+    back: "M15 18l-6-6 6-6",
+    next: "M9 18l6-6-6-6",
+    plus: "M12 5v14M5 12h14",
+    check: "M5 12l5 5 9-10",
+    filter: "M3 5h18l-7 8v6l-4-2v-4z",
+    more: "M5 12h.01M12 12h.01M19 12h.01",
+    trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
+    info: "M12 11v6M12 7h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",
+    play: "M8 5l11 7-11 7z",
+    close: "M6 6l12 12M18 6L6 18"
+  };
+  function icon(name) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+    for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", width: 20, height: 20, fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) svg.setAttribute(k, v);
+    path.setAttribute("d", PATHS[name]);
+    svg.append(path);
+    return svg;
+  }
+
+  // src/app/router.js
+  var stack = [];
+  function openLayer(onClose) {
+    const layer = { onClose, leaving: false };
+    stack.push(layer);
+    history.pushState({ sr: stack.length }, "");
+    return function dismiss() {
+      const i = stack.indexOf(layer);
+      if (i < 0 || layer.leaving) return;
+      stack.slice(i).forEach((l) => {
+        l.leaving = true;
+      });
+      history.go(i - stack.length);
+    };
+  }
+  addEventListener("popstate", (e) => {
+    const depth = e.state?.sr || 0;
+    while (stack.length > depth) stack.pop().onClose();
+  });
+
+  // src/shared/format.js
+  var KEY = "sr-mm-fmt";
+  var prefs = { dur: "auto", size: "auto", date: "local", rate: "kbps" };
+  try {
+    Object.assign(prefs, JSON.parse(localStorage.getItem(KEY) || "{}"));
+  } catch {
+  }
+  function setPref(key, value) {
+    prefs[key] = value;
+    try {
+      localStorage.setItem(KEY, JSON.stringify(prefs));
+    } catch {
+    }
+  }
+  var num = (n, max) => n.toLocaleString("es-CO", { maximumFractionDigits: max });
+  var p2 = (n) => String(n).padStart(2, "0");
+  var MB = 1048576;
+  var GB = 1073741824;
+  function size(bytes, unit = prefs.size) {
+    if (unit === "mb") return num(bytes / MB, 2) + " MB";
+    if (unit === "gb") return num(bytes / GB, 3) + " GB";
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < MB) return num(bytes / 1024, 0) + " KB";
+    return bytes < GB ? num(bytes / MB, 1) + " MB" : num(bytes / GB, 2) + " GB";
+  }
+  function duration(seconds, unit = prefs.dur) {
+    if (!Number.isFinite(seconds)) return "—";
+    if (unit === "sec") return num(seconds, 1) + " s";
+    if (unit === "min") return num(seconds / 60, 2) + " min";
+    if (unit === "hours") return num(seconds / 3600, 3) + " h";
+    const r = Math.round(seconds), hh = Math.floor(r / 3600), mm = Math.floor(r % 3600 / 60), ss = r % 60;
+    if (unit === "text") return [hh && hh + " h", (hh || mm) && mm + " min", ss + " s"].filter(Boolean).join(" ");
+    return hh ? `${hh}:${p2(mm)}:${p2(ss)}` : `${mm}:${p2(ss)}`;
+  }
+  function date(ms) {
+    const d = new Date(ms);
+    if (prefs.date !== "iso") return d.toLocaleString("es-CO");
+    return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  }
+  var rate = (bitsPerSecond) => prefs.rate === "mbps" ? num(bitsPerSecond / 1e6, 2) + " Mbps" : num(bitsPerSecond / 1e3, 0) + " kbps";
+  var durationUnit = () => prefs.dur === "sec" ? ["segundos", 1] : prefs.dur === "hours" ? ["horas", 3600] : ["minutos", 60];
+  var sizeUnit = () => prefs.size === "gb" ? ["GB", GB] : ["MB", MB];
+
+  // src/features/visor/analysis/rank.js
+  var dataRate = (it) => it.video ? it.duration ? it.file.size / it.duration : 0 : it.file.size / Math.max(1, it.w * it.h);
+  var byRate = (a, b) => {
+    const x = dataRate(a), y = dataRate(b);
+    return Math.abs(x - y) <= 0.02 * Math.max(x, y) ? 0 : y - x;
+  };
+  var byAge = (a, b) => {
+    const d = a.file.lastModified - b.file.lastModified;
+    return Math.abs(d) <= 6e4 ? 0 : d;
+  };
+  var best = (group) => group.slice().sort((a, b) => b.w * b.h - a.w * a.h || byRate(a, b) || b.file.size - a.file.size || byAge(a, b) || a.file.name.localeCompare(b.file.name))[0];
+  function why(group, pick) {
+    const others = group.filter((x) => x !== pick);
+    if (others.some((x) => x.w * x.h !== pick.w * pick.h)) return "mayor resolución";
+    if (others.some((x) => byRate(pick, x) !== 0)) return "más datos por segundo";
+    if (others.some((x) => x.file.size !== pick.file.size)) return "más pesado";
+    if (others.some((x) => byAge(pick, x) < 0)) return "más antiguo";
+    return "son prácticamente idénticos";
+  }
+
+  // src/features/visor/query.js
+  var emptyFilters = () => ({ type: "", text: "", minDur: "", maxDur: "", minSize: "", minHeight: "" });
+  function matches(it, f, { durUnit = 60, sizeUnit: sizeUnit2 = 1048576 } = {}) {
+    if (f.type && f.type === "v" !== it.video) return false;
+    if (f.minDur && !(it.duration >= f.minDur * durUnit)) return false;
+    if (f.maxDur && !(it.duration <= f.maxDur * durUnit)) return false;
+    if (f.minSize && !(it.file.size >= f.minSize * sizeUnit2)) return false;
+    if (f.minHeight && !(it.h >= +f.minHeight)) return false;
+    return (it.file.name + " " + it.file.type).toLowerCase().includes(f.text.trim().toLowerCase());
+  }
+  var SORTS = {
+    name: ["Nombre", (it) => it.file.name],
+    size: ["Tamaño", (it) => it.file.size],
+    duration: ["Duración", (it) => it.duration],
+    res: ["Resolución", (it) => it.w * it.h],
+    rate: ["Datos por segundo", dataRate],
+    date: ["Fecha", (it) => it.file.lastModified]
+  };
+  function comparator(sort, desc) {
+    const key = (SORTS[sort] || SORTS.name)[1];
+    return (a, b) => {
+      const x = key(a), y = key(b);
+      const c = typeof x === "string" ? x.localeCompare(y, void 0, { numeric: true }) : x - y;
+      return desc ? -c : c;
+    };
+  }
+
+  // src/features/visor/analysis/signature.js
+  function signatureOfPixels(rgba) {
+    const g = new Float32Array(256);
+    let mean = 0;
+    for (let i = 0; i < 256; i++) {
+      g[i] = rgba[i * 4] * 0.3 + rgba[i * 4 + 1] * 0.59 + rgba[i * 4 + 2] * 0.11;
+      mean += g[i];
+    }
+    mean /= 256;
+    let sq = 0, max = 0;
+    for (let i = 0; i < 256; i++) {
+      g[i] -= mean;
+      sq += g[i] * g[i];
+      max = Math.max(max, Math.abs(g[i]));
+    }
+    if (Math.sqrt(sq / 256) < 8) return null;
+    const v = new Int8Array(256), k = 127 / max;
+    let n = 0;
+    for (let i = 0; i < 256; i++) {
+      v[i] = Math.round(g[i] * k);
+      n += v[i] * v[i];
+    }
+    return { v, n: Math.sqrt(n) };
+  }
+  var ctx;
+  function signatureOf(source) {
+    ctx ||= Object.assign(document.createElement("canvas"), { width: 16, height: 16 }).getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(source, 0, 0, 16, 16);
+    return signatureOfPixels(ctx.getImageData(0, 0, 16, 16).data);
+  }
+  function ncc(a, b) {
+    let d = 0;
+    for (let i = 0; i < 256; i++) d += a.v[i] * b.v[i];
+    return d / (a.n * b.n);
+  }
+
+  // src/features/visor/analysis/probe.js
+  var isVideoFile = (f) => /^video\//.test(f.type) || /\.(mp4|m4v|webm|mov|mkv|ogv)$/i.test(f.name);
+  var isMediaFile = (f) => /^(image|video)\//.test(f.type) || /\.(mkv|mov|m4v|avif|heic)$/i.test(f.name);
+  var waitFor = (el, ev) => new Promise((ok, no) => {
+    const t = setTimeout(() => no(new Error("tiempo agotado")), 1e4);
+    el.addEventListener(ev, () => {
+      clearTimeout(t);
+      ok();
+    }, { once: true });
+    el.addEventListener("error", () => {
+      clearTimeout(t);
+      no(new Error("no se puede leer"));
+    }, { once: true });
+  });
+  function thumbnail(source, w, h2) {
+    const k = 360 / Math.max(w, h2), c = Object.assign(document.createElement("canvas"), { width: Math.max(1, w * k), height: Math.max(1, h2 * k) });
+    c.getContext("2d").drawImage(source, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.72);
+  }
+  var HEAD = [0, 1, 2, 3, 4, 5, 6, 7];
+  var gridStep = (d) => d <= 200 ? 5 : d <= 400 ? 10 : d <= 800 ? 20 : d <= 1600 ? 40 : 80;
+  async function sampleVideo(el, it, stopped2) {
+    const at = async (t) => {
+      if (stopped2()) throw new Error("stop");
+      if (Math.abs(el.currentTime - t) > 1e-3) {
+        const seek = waitFor(el, "seeked");
+        el.currentTime = t;
+        await seek;
+      }
+      return signatureOf(el);
+    };
+    const D = it.duration, step = gridStep(D), times2 = new Set(HEAD.filter((t) => t < D - 0.2));
+    for (let t = step; t < D - 0.2; t += step) times2.add(t);
+    for (const t of [...times2].sort((a, b) => a - b)) {
+      it.s.push({ t, f: await at(t) });
+      if (t === 0) it.thumb = thumbnail(el, it.w, it.h);
+    }
+    for (let k = 0; k < 6; k++) {
+      let t = D - 0.5 - k, f = null, tries = 0;
+      while (t > 1 && !(f = await at(t)) && tries++ < 8) t -= 1;
+      it.e.push({ k, t, f });
+    }
+  }
+  async function probe(file, stopped2) {
+    const url = URL.createObjectURL(file), video = isVideoFile(file);
+    const it = { video, duration: 0, s: [], e: [], v: 4 };
+    try {
+      const el = video ? Object.assign(document.createElement("video"), { muted: true, preload: "auto" }) : new Image();
+      const ready = waitFor(el, video ? "loadeddata" : "load");
+      el.src = url;
+      await ready;
+      it.w = video ? el.videoWidth : el.naturalWidth;
+      it.h = video ? el.videoHeight : el.naturalHeight;
+      if (!it.w) throw new Error("sin imagen");
+      if (video) {
+        it.duration = Number.isFinite(el.duration) ? el.duration : 0;
+        await sampleVideo(el, it, stopped2);
+        el.removeAttribute("src");
+        el.load();
+      } else {
+        it.s.push({ t: 0, f: signatureOf(el) });
+        it.thumb = thumbnail(el, it.w, it.h);
+      }
+      return it;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  async function measureFps(file) {
+    const v = Object.assign(document.createElement("video"), { muted: true, playsInline: true, preload: "auto" });
+    if (!v.requestVideoFrameCallback) return 0;
+    const url = URL.createObjectURL(file);
+    try {
+      v.src = url;
+      await waitFor(v, "loadeddata");
+      const times2 = [];
+      await new Promise((done) => {
+        const t = setTimeout(done, 3e3);
+        const tick = (_, m) => {
+          times2.push(m.mediaTime);
+          if (times2.length >= 40) {
+            clearTimeout(t);
+            done();
+          } else v.requestVideoFrameCallback(tick);
+        };
+        v.requestVideoFrameCallback(tick);
+        v.play().catch(done);
+      });
+      v.pause();
+      const d = times2.slice(1).map((x, i) => x - times2[i]).filter((x) => x > 0).sort((a, b) => a - b);
+      return d.length >= 5 ? Math.round(100 / d[d.length >> 1]) / 100 : 0;
+    } catch {
+      return 0;
+    } finally {
+      v.removeAttribute("src");
+      v.load();
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  // src/features/visor/analysis/match.js
+  var TAU = 0.9;
+  function align(a, b) {
+    const out = [], byTime = new Map(b.s.map((x) => [x.t, x.f]));
+    const put = (kind, list, shared, shift) => out.push({ kind, shift, shared: Math.max(0, shared), pairs: list.filter(([x, y]) => x && y) });
+    put("mismos instantes", a.s.map((x) => [x.f, byTime.get(x.t)]), Math.min(a.duration, b.duration), 0);
+    if (a.video) {
+      for (let sh = -3; sh <= 3; sh++) if (sh) put("inicio desplazado", a.s.filter((x) => x.t < 8).map((x) => [x.f, byTime.get(x.t + sh)]), Math.min(a.duration, b.duration - sh) - Math.max(0, -sh), sh);
+      for (let sh = -2; sh <= 2; sh++) put("final", a.e.map((x) => [x.f, b.e[x.k + sh]?.f]), Math.min(a.duration, b.duration), sh);
+    }
+    return out;
+  }
+  function judge({ pairs, kind, shared, shift }, a) {
+    const need = a.video ? a.duration <= 20 ? 3 : 4 : 1, threshold = a.video ? TAU : 0.95;
+    if (pairs.length < need) return null;
+    const maxFail = Math.floor(pairs.length * 0.15);
+    let fail = 0, sum = 0;
+    for (const [x, y] of pairs) {
+      const q = ncc(x, y);
+      sum += q;
+      if (q < threshold && ++fail > maxFail) return null;
+    }
+    if (pairs.length > 2) {
+      let diff = 0;
+      for (let i = 1; i < pairs.length; i++) if (ncc(pairs[i][0], pairs[i - 1][0]) < 0.97) diff++;
+      if (diff < 2) return null;
+    }
+    return { sim: sum / pairs.length, n: pairs.length, kind, shared, shift };
+  }
+  function matchPair(a, b) {
+    if (a.video !== b.video || Math.abs(a.w / a.h - b.w / b.h) > 0.08) return null;
+    let best2 = null;
+    for (const c of align(a, b)) {
+      const r = judge(c, a);
+      if (r && (!best2 || r.n > best2.n || r.n === best2.n && r.sim > best2.sim)) best2 = r;
+    }
+    return best2;
+  }
+
+  // src/features/visor/analysis/duplicates.js
+  async function sameBytes(a, b, stopped2) {
+    if (a.size !== b.size) return false;
+    for (let i = 0; i < a.size && !stopped2(); i += 4e6) {
+      const [x, y] = await Promise.all([a, b].map(async (f) => new Uint8Array(await f.slice(i, i + 4e6).arrayBuffer())));
+      if (x.some((v, k) => v !== y[k])) return false;
+    }
+    return !stopped2();
+  }
+  async function findDuplicates(items, { stopped: stopped2 = () => false, progress = () => {
+  } } = {}) {
+    const groups = [], used = /* @__PURE__ */ new Set();
+    for (const exact of [true, false]) {
+      for (let i = 0; i < items.length; i++) {
+        if (stopped2()) return null;
+        const a = items[i];
+        if (used.has(a)) continue;
+        progress(exact, i + 1, items.length);
+        const g = [a];
+        for (const b of items.slice(i + 1)) if (!used.has(b) && (exact ? await sameBytes(a.file, b.file, stopped2) : matchPair(a, b))) g.push(b);
+        if (g.length > 1) {
+          g.forEach((x) => used.add(x));
+          groups.push({ exact, g });
+        }
+        await new Promise((r) => setTimeout(r));
+      }
+    }
+    return stopped2() ? null : groups;
+  }
+
+  // src/features/visor/library.js
+  var V = window.Visor;
+  var KEEP = "sr-mm-keep";
+  var read = (k) => {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  };
+  var flag = (key, fallback = false) => {
+    const v = read(key);
+    return v == null ? fallback : v === "1";
+  };
+  var setFlag = (key, on) => {
+    try {
+      localStorage.setItem(key, on ? "1" : "0");
+    } catch {
+    }
+  };
+  async function idb(mode, fn) {
+    const db = await new Promise((ok, no) => {
+      const r = indexedDB.open("sr-mm", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("a");
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => no(r.error);
+    });
+    return new Promise((ok, no) => {
+      const tx = db.transaction("a", mode), rq = fn(tx.objectStore("a"));
+      tx.oncomplete = () => {
+        db.close();
+        ok(rq?.result);
+      };
+      tx.onerror = () => no(tx.error);
+    });
+  }
+  var savedStats = async () => {
+    const all = await idb("readonly", (s) => s.getAll());
+    return { count: all.length, bytes: all.reduce((t, r) => t + (r.thumb?.length || 0) + 200, 0) };
+  };
+  var clearSaved = () => idb("readwrite", (s) => s.clear());
+  var cache = /* @__PURE__ */ new Map();
+  var state = { items: [], busy: "", progress: "", unreadable: 0, groups: null, checked: /* @__PURE__ */ new Set() };
+  var listeners = /* @__PURE__ */ new Set();
+  var subscribe = (fn) => listeners.add(fn);
+  var emit = () => listeners.forEach((fn) => fn());
+  var stop = false;
+  var syncing = false;
+  var again = false;
+  var stopWork = () => {
+    stop = true;
+  };
+  var stopped = () => stop;
+  var mediaEntries = () => V.workspace.entries.filter((e) => isMediaFile(e.file));
+  var keyOf = (e) => e.key || `${e.name}|${e.file.size}|${e.file.lastModified}`;
+  var rebuild = () => {
+    state.items = mediaEntries().map((e) => cache.get(e.id)).filter(Boolean);
+  };
+  var duplicatesReady = () => !!state.groups && state.items.every((i) => state.checked.has(i));
+  function liveGroups() {
+    const here = new Set(state.items);
+    return (state.groups || []).map(({ exact, g }) => ({ exact, g: g.filter((i) => here.has(i)) })).filter((x) => x.g.length > 1);
+  }
+  async function sync() {
+    if (syncing) {
+      again = true;
+      return;
+    }
+    syncing = true;
+    stop = false;
+    state.unreadable = 0;
+    const ids = new Set(V.workspace.entries.map((e) => e.id));
+    for (const k of [...cache.keys()]) if (!ids.has(k)) cache.delete(k);
+    const todo = mediaEntries().filter((e) => !cache.has(e.id));
+    rebuild();
+    state.busy = todo.length ? "scan" : "";
+    emit();
+    let n = 0;
+    for (const e of todo) {
+      if (stop) break;
+      state.progress = `Analizando ${++n} de ${todo.length}…`;
+      emit();
+      try {
+        const keep = flag(KEEP);
+        let r = keep ? await idb("readonly", (s) => s.get(keyOf(e))).catch(() => null) : null;
+        if (r?.v !== 4) {
+          r = await probe(e.file, stopped);
+          const record = { ...r };
+          if (keep) idb("readwrite", (s) => s.put(record, keyOf(e))).catch(() => {
+          });
+        }
+        cache.set(e.id, Object.assign(r, { file: e.file, id: e.id }));
+      } catch (err) {
+        if (err.message !== "stop") state.unreadable++;
+      }
+      rebuild();
+    }
+    syncing = false;
+    state.busy = "";
+    state.progress = "";
+    rebuild();
+    emit();
+    if (again) {
+      again = false;
+      await sync();
+    }
+  }
+  async function computeDuplicates() {
+    if (state.busy || syncing) return;
+    const snapshot = state.items.slice();
+    state.busy = "dups";
+    stop = false;
+    emit();
+    try {
+      const groups = await findDuplicates(snapshot, {
+        stopped,
+        progress: (exact, i, total) => {
+          state.progress = `${exact ? "Comparando bytes" : "Comparando fotogramas"} ${i} de ${total}…`;
+          emit();
+        }
+      });
+      if (groups) {
+        state.groups = groups;
+        state.checked = new Set(snapshot);
+      }
+    } finally {
+      state.busy = "";
+      state.progress = "";
+      emit();
+    }
+  }
+  async function removeItems(list, what) {
+    const entries = list.map((it) => V.workspace.entries.find((x) => x.id === it.id)).filter(Boolean);
+    if (!entries.length) return false;
+    if (!await V.ui.confirm(`¿Quitar ${what} de «Mis archivos»? Los originales de tu equipo o celular NO se borran: tendrás que eliminarlos tú desde tu gestor de archivos.`)) return false;
+    const project = V.projects.activeId();
+    if (project && await V.ui.confirm("¿Quitar también del proyecto guardado que tienes abierto? Libera espacio en el navegador y no se puede deshacer.")) {
+      try {
+        await V.projects.removeItems(project, entries.map((e) => e.name));
+      } catch (err) {
+        await V.ui.alert("No pude quitarlo del proyecto: " + err.message);
+        return false;
+      }
+    }
+    entries.forEach((e) => V.workspace.remove(e.id));
+    return true;
+  }
+
+  // src/features/visor/gallery/gallery.js
+  var V2 = window.Visor;
+  var resName = (it) => Math.min(it.w, it.h) >= 2160 ? "4K" : `${Math.min(it.w, it.h)}p`;
+  var fullName = (it) => it.file.webkitRelativePath || it.file.name;
+  function createGallery({ onClose, onOpen, onCompare, onSettings }) {
+    const ui = { tab: "", sort: "name", desc: false, onlyMarked: false, filters: emptyFilters(), note: "" };
+    const selected = /* @__PURE__ */ new Set();
+    let shown = [], last = null;
+    const button = (cls, label, onclick, ...kids) => h("button", { type: "button", class: cls, "aria-label": label, title: label, onclick }, ...kids);
+    const textBtn = (text, onclick, cls = "") => h("button", { type: "button", class: "btn " + cls, text, onclick });
+    const count = h("span", { class: "vz-count" });
+    const search = h("input", { type: "search", class: "vz-field vz-search", placeholder: "Buscar por nombre", "aria-label": "Buscar por nombre o formato", oninput: () => {
+      ui.filters.text = search.value;
+      render();
+    } });
+    const sort = h(
+      "select",
+      { class: "vz-field", "aria-label": "Ordenar por", onchange: () => {
+        ui.sort = sort.value;
+        ui.desc = sort.value !== "name";
+        render();
+      } },
+      Object.entries(SORTS).map(([v, [t]]) => new Option(t, v))
+    );
+    const dir = textBtn("", () => {
+      ui.desc = !ui.desc;
+      render();
+    });
+    const filterCount = h("span", { class: "vz-badge" });
+    const filterBtn = button("btn vz-icon", "Filtros", () => {
+      filterPanel.hidden = !filterPanel.hidden;
+      filterBtn.setAttribute("aria-expanded", String(!filterPanel.hidden));
+    }, icon("filter"), filterCount);
+    filterBtn.setAttribute("aria-expanded", "false");
+    const tabs = [["", "Todo"], ["v", "Videos"], ["i", "Fotos"], ["dups", "Duplicados"]].map(([value, text]) => {
+      const b = h("button", { type: "button", class: "vz-tab", text, onclick: async () => {
+        ui.tab = value;
+        render();
+        if (value === "dups" && !duplicatesReady()) await computeDuplicates();
+      } });
+      b.dataset.value = value;
+      return b;
+    });
+    const marked = h("button", { type: "button", class: "vz-chip", onclick: () => {
+      ui.onlyMarked = !ui.onlyMarked;
+      render();
+    } });
+    const field = (label, key, attrs) => {
+      const input = h(attrs.options ? "select" : "input", { class: "vz-field", ...attrs.options ? {} : { type: "number", min: "0", step: "any", inputMode: "decimal", placeholder: attrs.placeholder } });
+      if (attrs.options) input.append(...attrs.options.map(([v, t]) => new Option(t, v)));
+      input.addEventListener("input", () => {
+        ui.filters[key] = input.value;
+        render();
+      });
+      const caption = h("span", { text: label });
+      return { input, caption, node: h("label", { class: "vz-label" }, caption, input) };
+    };
+    const fields = {
+      minDur: field("", "minDur", { placeholder: "mín." }),
+      maxDur: field("", "maxDur", { placeholder: "máx." }),
+      minSize: field("", "minSize", { placeholder: "Sin límite" }),
+      minHeight: field("Alto mínimo (px)", "minHeight", { placeholder: "Sin límite" })
+    };
+    const clearFilters = () => {
+      const text = ui.filters.text;
+      ui.filters = { ...emptyFilters(), text };
+      Object.values(fields).forEach((f) => {
+        f.input.value = "";
+      });
+      render();
+    };
+    const filterPanel = h("div", { class: "vz-filters", hidden: true }, Object.values(fields).map((f) => f.node), textBtn("Limpiar filtros", clearFilters));
+    const status = h("span", { role: "status" });
+    const stop2 = textBtn("Detener", stopWork, "vz-small");
+    const statusBar = h("div", { class: "vz-status" }, status, stop2);
+    const grid = h("div", { class: "vz-grid" });
+    const body = h("div", { class: "vz-body" }, grid);
+    const selText = h("strong");
+    const compareBtn = textBtn("Comparar", () => onCompare(state.items.filter((i) => selected.has(i.id))), "primary");
+    const removeBtn = textBtn("Quitar", async () => {
+      const list = state.items.filter((i) => selected.has(i.id));
+      if (await removeItems(list, list.length === 1 ? "«" + list[0].file.name + "»" : list.length + " archivos")) selected.clear();
+      render();
+    });
+    const selBar = h("div", { class: "vz-selbar" }, selText, compareBtn, removeBtn, textBtn("Cancelar", () => {
+      selected.clear();
+      render();
+    }));
+    const root = h(
+      "section",
+      { class: "vz-gallery" },
+      h(
+        "header",
+        { class: "vz-bar" },
+        button("btn vz-icon", "Cerrar el visor", onClose, icon("back")),
+        h("div", { class: "vz-title" }, h("h2", { text: "Visor" }), count),
+        h(
+          "div",
+          { class: "vz-tools" },
+          search,
+          sort,
+          dir,
+          filterBtn,
+          button("btn vz-icon", "Opciones", onSettings, icon("more")),
+          button("btn vz-icon primary", "Añadir archivos", () => document.querySelector("#file").click(), icon("plus"))
+        )
+      ),
+      h("nav", { class: "vz-tabs", "aria-label": "Qué mostrar" }, tabs, marked),
+      filterPanel,
+      statusBar,
+      body,
+      selBar
+    );
+    function toggle(it, range) {
+      if (range && last) {
+        const a = shown.indexOf(last), b = shown.indexOf(it);
+        if (a >= 0 && b >= 0) shown.slice(Math.min(a, b), Math.max(a, b) + 1).forEach((x) => selected.add(x.id));
+      } else selected.has(it.id) ? selected.delete(it.id) : selected.add(it.id);
+      last = it;
+      render();
+    }
+    function card(it, list, tag) {
+      const on = selected.has(it.id);
+      let timer, held = false;
+      const open2 = h("button", {
+        type: "button",
+        class: "vz-thumb",
+        "aria-label": "Abrir " + it.file.name,
+        onclick: (e) => {
+          if (held) {
+            held = false;
+            return;
+          }
+          if (selected.size || e.ctrlKey || e.metaKey || e.shiftKey) toggle(it, e.shiftKey);
+          else onOpen(list, list.indexOf(it));
+        },
+        onpointerdown: (e) => {
+          held = false;
+          if (e.pointerType === "touch") timer = setTimeout(() => {
+            held = true;
+            toggle(it);
+          }, 450);
+        },
+        oncontextmenu: (e) => e.preventDefault()
+      }, h("img", { src: it.thumb, alt: "", loading: "lazy" }), it.video ? h("span", { class: "vz-dur", text: duration(it.duration) }) : null);
+      for (const ev of ["pointerup", "pointerleave", "pointercancel"]) open2.addEventListener(ev, () => clearTimeout(timer));
+      const check = button("vz-check", (on ? "Quitar de la selección " : "Seleccionar ") + it.file.name, (e) => toggle(it, e.shiftKey), icon("check"));
+      check.setAttribute("aria-pressed", String(on));
+      return h(
+        "article",
+        { class: "vz-card" + (on ? " on" : "") },
+        open2,
+        check,
+        h("p", { class: "vz-name", text: fullName(it), title: fullName(it) }),
+        h("p", { class: "vz-meta", text: `${resName(it)}, ${size(it.file.size)}` }),
+        tag ? h("p", { class: "vz-suggest", text: "Sugerido para conservar: " + tag }) : null
+      );
+    }
+    const emptyState = (text, action) => h("div", { class: "vz-empty" }, h("p", { text }), action);
+    async function copySurplus(groups) {
+      const list = groups.flatMap(({ g }) => {
+        const b = best(g);
+        return g.filter((i) => i !== b);
+      }).map(fullName).join("\n");
+      try {
+        await navigator.clipboard.writeText(list);
+        ui.note = "Lista copiada: son los archivos que sobran. Bórralos desde tu gestor de archivos.";
+        render();
+      } catch {
+        await V2.ui.prompt("Copia esta lista de archivos sobrantes:", { value: list, ok: "Cerrar" });
+      }
+    }
+    function duplicateNodes(pass, order) {
+      const groups = liveGroups().map(({ exact, g }) => ({ exact, g: g.filter(pass).sort(order) })).filter((x) => x.g.length > 1).sort((a, b) => order(a.g[0], b.g[0]) || b.exact - a.exact);
+      if (!groups.length) return { nodes: [], list: [] };
+      const surplus = groups.filter((x) => x.exact).flatMap(({ g }) => {
+        const b = best(g);
+        return g.filter((i) => i !== b);
+      });
+      const head = h(
+        "div",
+        { class: "vz-actions" },
+        surplus.length ? textBtn(`Quitar sobrantes exactos (${surplus.length})`, () => removeItems(surplus, surplus.length + " duplicados exactos (se conserva el mejor de cada grupo)")) : null,
+        textBtn("Copiar lista de sobrantes", () => copySurplus(groups))
+      );
+      const sections = groups.map(({ exact, g }) => {
+        const pick = best(g);
+        return h(
+          "section",
+          { class: "vz-group" },
+          h(
+            "div",
+            { class: "vz-grouphead" },
+            h("h3", { text: exact ? "Idénticos, byte a byte" : "Se ven iguales, revísalos" }),
+            g.length <= 4 ? textBtn("Comparar", () => onCompare(g), "primary") : textBtn("Comparar los 4 primeros", () => onCompare(g.slice(0, 4)), "primary"),
+            textBtn("Conservar el sugerido", () => removeItems(g.filter((i) => i !== pick), g.length - 1 + " archivos de este grupo"))
+          ),
+          h("div", { class: "vz-cards" }, g.map((i) => card(i, g, i === pick ? why(g, pick) : "")))
+        );
+      });
+      return { nodes: [head, ...sections], list: groups.flatMap((x) => x.g) };
+    }
+    function render() {
+      const all = state.items, ids = new Set(all.map((i) => i.id));
+      for (const id of [...selected]) if (!ids.has(id)) selected.delete(id);
+      const markedCount = all.filter((i) => V2.workspace.isSelected(i.id)).length;
+      const canFilterMarked = markedCount > 0 && markedCount < all.length;
+      if (!canFilterMarked) ui.onlyMarked = false;
+      const units = { durUnit: durationUnit()[1], sizeUnit: sizeUnit()[1] };
+      const type = ui.tab === "dups" ? "" : ui.tab;
+      const pass = (i) => (!ui.onlyMarked || V2.workspace.isSelected(i.id)) && matches(i, { ...ui.filters, type }, units);
+      const order = comparator(ui.sort, ui.desc);
+      fields.minDur.caption.textContent = `Duración mínima (${durationUnit()[0]})`;
+      fields.maxDur.caption.textContent = `Duración máxima (${durationUnit()[0]})`;
+      fields.minSize.caption.textContent = `Tamaño mínimo (${sizeUnit()[0]})`;
+      const active = Object.keys(fields).filter((k) => ui.filters[k]).length;
+      filterCount.textContent = active || "";
+      filterCount.hidden = !active;
+      sort.value = ui.sort;
+      dir.textContent = ui.sort === "name" ? ui.desc ? "Z a A" : "A a Z" : ui.desc ? "Mayor primero" : "Menor primero";
+      count.textContent = all.length === 1 ? "1 archivo" : all.length + " archivos";
+      const groupCount = duplicatesReady() ? liveGroups().length : null;
+      for (const b of tabs) {
+        b.setAttribute("aria-pressed", String(b.dataset.value === ui.tab));
+        if (b.dataset.value === "dups") {
+          b.textContent = groupCount == null ? "Duplicados" : `Duplicados (${groupCount})`;
+          b.disabled = all.length < 2;
+        }
+      }
+      marked.hidden = !canFilterMarked;
+      marked.textContent = `Solo los marcados (${markedCount})`;
+      marked.setAttribute("aria-pressed", String(ui.onlyMarked));
+      let nodes = [];
+      shown = [];
+      if (!all.length) {
+        if (!state.busy) nodes = [emptyState("Añade fotos o videos para verlos aquí.", textBtn("Añadir archivos", () => document.querySelector("#file").click(), "primary"))];
+      } else if (ui.tab === "dups") {
+        if (duplicatesReady()) {
+          ({ nodes, list: shown } = duplicateNodes(pass, order));
+          if (!nodes.length) nodes = [emptyState(liveGroups().length ? "Ningún grupo coincide con los filtros." : "No hay duplicados.")];
+        } else if (!state.busy) nodes = [emptyState("La búsqueda no ha terminado.", textBtn("Buscar duplicados", computeDuplicates, "primary"))];
+      } else {
+        shown = all.filter(pass).sort(order);
+        nodes = shown.length ? [h("div", { class: "vz-cards" }, shown.map((i) => card(i, shown)))] : [emptyState("Ningún archivo coincide.", textBtn("Limpiar filtros", () => {
+          search.value = "";
+          ui.filters.text = "";
+          clearFilters();
+        }))];
+      }
+      const scroll = body.scrollTop;
+      grid.replaceChildren(...nodes);
+      body.scrollTop = scroll;
+      const bad = state.unreadable ? `${state.unreadable} no se pueden leer en este navegador.` : "";
+      status.textContent = state.progress || ui.note || bad;
+      statusBar.hidden = !status.textContent;
+      stop2.hidden = !state.busy;
+      selBar.hidden = !selected.size;
+      selText.textContent = selected.size === 1 ? "1 elegido" : selected.size + " elegidos";
+      compareBtn.disabled = selected.size < 2 || selected.size > 4;
+      compareBtn.title = compareBtn.disabled ? "Elige entre 2 y 4 archivos" : "";
+      root.classList.toggle("selecting", selected.size > 0);
+    }
+    return {
+      root,
+      render,
+      reset() {
+        selected.clear();
+        ui.note = "";
+        ui.tab = "";
+      },
+      select(it) {
+        selected.clear();
+        selected.add(it.id);
+        ui.tab = "";
+        ui.note = "Elige con qué otro archivo comparar.";
+        render();
+      },
+      clearSelection() {
+        if (!selected.size) return false;
+        selected.clear();
+        render();
+        return true;
+      }
+    };
+  }
+
+  // src/features/visor/viewer/viewer.js
+  var wide = () => matchMedia("(min-width: 800px)").matches;
+  function createViewer({ onBack, onCompare }) {
+    let list = [], at = 0, url = "", infoOpen = null;
+    const button = (name, label, onclick, cls = "") => h("button", { type: "button", class: "vz-dark " + cls, "aria-label": label, title: label, onclick }, icon(name));
+    const title = h("p", { class: "vz-vtitle" });
+    const stage = h("div", { class: "vz-stage" });
+    const info = h("aside", { class: "vz-info", "aria-label": "Datos del archivo" });
+    const prev = button("back", "Anterior", () => go(at - 1), "vz-prev");
+    const next = button("next", "Siguiente", () => go(at + 1), "vz-next");
+    const infoBtn = button("info", "Datos del archivo (I)", () => setInfo(info.hidden));
+    const root = h(
+      "section",
+      { class: "vz-viewer", hidden: true },
+      h(
+        "header",
+        { class: "vz-vbar" },
+        button("back", "Volver a la galería", onBack),
+        title,
+        infoBtn,
+        button("trash", "Quitar de Mis archivos", () => remove())
+      ),
+      h("div", { class: "vz-vmain" }, h("div", { class: "vz-stagewrap" }, stage, prev, next), info)
+    );
+    function setInfo(open2) {
+      infoOpen = open2;
+      info.hidden = !open2;
+      infoBtn.setAttribute("aria-pressed", String(open2));
+    }
+    function release() {
+      const video = stage.querySelector("video");
+      if (video) {
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+      }
+      stage.replaceChildren();
+      if (url) URL.revokeObjectURL(url);
+      url = "";
+    }
+    function fill(it) {
+      const rows = [
+        ["Formato", (it.file.name.split(".").pop() || "?").toUpperCase()],
+        ["Resolución", `${it.w} × ${it.h}`],
+        ["Tamaño", size(it.file.size)],
+        ...it.video ? [["Duración", duration(it.duration)], ["Datos por segundo", it.duration ? rate(it.file.size * 8 / it.duration) : "—"], ["Cuadros por segundo", it.fps == null ? "Calculando…" : it.fps ? it.fps + " fps" : "No disponible"]] : [],
+        ["Modificado", date(it.file.lastModified)]
+      ];
+      info.replaceChildren(
+        h("h3", { text: it.file.webkitRelativePath || it.file.name }),
+        h("dl", {}, rows.map(([k, v]) => h("div", {}, h("dt", { text: k }), h("dd", { text: v })))),
+        h("button", { type: "button", class: "btn", text: "Comparar con otro", onclick: () => onCompare(it) })
+      );
+    }
+    function go(i) {
+      release();
+      at = (i + list.length) % list.length;
+      const it = list[at];
+      url = URL.createObjectURL(it.file);
+      const media = it.video ? h("video", { src: url, controls: true, autoplay: false, playsInline: true, preload: "metadata" }) : h("img", { src: url, alt: it.file.name, onclick: () => stage.classList.toggle("actual") });
+      stage.classList.remove("actual");
+      stage.append(media);
+      title.textContent = `${at + 1} de ${list.length}: ${it.file.name}`;
+      prev.hidden = next.hidden = list.length < 2;
+      fill(it);
+      if (it.video && it.fps == null) measureFps(it.file).then((f) => {
+        it.fps = f;
+        if (list[at] === it && !root.hidden) fill(it);
+      });
+    }
+    async function remove() {
+      const it = list[at];
+      if (!await removeItems([it], "«" + it.file.name + "»")) return;
+      list = list.filter((x) => x !== it);
+      if (list.length) go(at);
+      else onBack();
+    }
+    return {
+      root,
+      open(items, i) {
+        list = items.slice();
+        root.hidden = false;
+        setInfo(infoOpen ?? wide());
+        go(i);
+      },
+      close() {
+        release();
+        root.hidden = true;
+      },
+      refresh() {
+        if (!root.hidden && list[at]) fill(list[at]);
+      },
+      key(e) {
+        if (e.target.matches("input,select,textarea,video")) return;
+        const video = stage.querySelector("video");
+        if (e.key === "ArrowLeft") go(at - 1);
+        else if (e.key === "ArrowRight") go(at + 1);
+        else if (e.key.toLowerCase() === "i") setInfo(info.hidden);
+        else if (e.key === "Delete") remove();
+        else if (e.key === " " && video && !e.target.matches("button")) video.paused ? video.play() : video.pause();
+        else return;
+        e.preventDefault();
+      }
+    };
+  }
+
+  // src/features/visor/settings.js
+  function openSettings(onChange) {
+    const V4 = window.Visor;
+    const select = (label, key, options) => {
+      const s = h("select", { class: "vz-field", onchange: () => {
+        setPref(key, s.value);
+        onChange();
+      } }, options.map(([v, t]) => new Option(t, v)));
+      s.value = prefs[key];
+      return h("label", { class: "vz-label" }, h("span", { text: label }), s);
+    };
+    const check = (text, key, fallback, after) => {
+      const box = h("input", { type: "checkbox", checked: flag(key, fallback), onchange: () => {
+        setFlag(key, box.checked);
+        after?.(box.checked);
+      } });
+      return h("label", { class: "vz-checkline" }, box, h("span", { text }));
+    };
+    const saved = h("p", { class: "help" });
+    const stats = () => savedStats().then((s) => {
+      saved.textContent = s.count ? `${s.count} análisis guardados (unos ${Math.max(1, Math.round(s.bytes / 1024))} KB).` : "No hay análisis guardados.";
+    }).catch(() => {
+      saved.textContent = "";
+    });
+    const dialog2 = h(
+      "dialog",
+      { class: "pwdlg vz-settings", "aria-label": "Opciones del visor" },
+      h("h2", { text: "Opciones del visor" }),
+      h(
+        "div",
+        { class: "vz-setgrid" },
+        select("Duración", "dur", [["auto", "Automático (1:05)"], ["text", "Texto (1 min 5 s)"], ["sec", "Segundos"], ["min", "Minutos"], ["hours", "Horas"]]),
+        select("Tamaño", "size", [["auto", "Automático (KB, MB, GB)"], ["mb", "Megabytes"], ["gb", "Gigabytes"]]),
+        select("Fecha", "date", [["local", "Del sistema"], ["iso", "Año-mes-día"]]),
+        select("Velocidad de datos", "rate", [["kbps", "kbps"], ["mbps", "Mbps"]])
+      ),
+      check("Buscar duplicados tras 5 segundos sin tocar nada", "sr-mm-auto", true, onChange),
+      check("Analizar los archivos en cuanto los añades (gasta batería y procesador)", "sr-mm-bg", false, onChange),
+      check("Recordar el análisis en este dispositivo (miniaturas y huellas, no los archivos)", "sr-mm-keep", false, stats),
+      saved,
+      h(
+        "div",
+        { class: "btns" },
+        h("button", { type: "button", class: "btn", text: "Borrar análisis guardados", onclick: async () => {
+          if (await V4.ui.confirm("¿Borrar todos los análisis guardados? Se volverán a calcular cuando hagan falta.")) {
+            await clearSaved().catch(() => {
+            });
+            stats();
+          }
+        } }),
+        h("button", { type: "button", class: "btn primary", text: "Listo", onclick: () => dialog2.close() })
+      )
+    );
+    dialog2.addEventListener("close", () => dialog2.remove());
+    document.body.append(dialog2);
+    dialog2.showModal();
+    stats();
+  }
+
+  // src/features/visor/analysis/offset.js
+  var REFS = [0, 1.5, 3];
+  var round = (t) => Math.round(t * 100) / 100;
+  async function findOffset({ sampleA, sampleB, at, durationA, durationB, range = 15, progress = () => {
+  }, cancelled = () => false }) {
+    const refs = [];
+    for (const d of REFS) {
+      const t = Math.min(at + d, durationA - 0.1), f = await sampleA(t);
+      if (f) refs.push({ t, f });
+    }
+    if (!refs.length) return { error: "liso" };
+    const seen = /* @__PURE__ */ new Map();
+    const frameB = async (t) => {
+      const key = round(t);
+      if (!seen.has(key)) seen.set(key, await sampleB(key));
+      return seen.get(key);
+    };
+    const score = async (shift) => {
+      let sum = 0, n = 0;
+      for (const r of refs) {
+        const t = r.t + shift;
+        if (t < 0 || t > durationB - 0.05) continue;
+        const f = await frameB(t);
+        sum += f ? ncc(r.f, f) : 0;
+        n++;
+      }
+      return n >= Math.min(2, refs.length) ? sum / n : -1;
+    };
+    const tried = [];
+    const scan = async (from, to, step, done, share) => {
+      const n = Math.round((to - from) / step);
+      for (let i = 0; i <= n; i++) {
+        if (cancelled()) return false;
+        const shift = round(from + i * step);
+        tried.push({ shift, q: await score(shift) });
+        progress(done + share * i / n);
+      }
+      return true;
+    };
+    const pick = () => {
+      const top = Math.max(...tried.map((x) => x.q));
+      return tried.filter((x) => x.q >= top - 2e-3).sort((a, b) => Math.abs(a.shift) - Math.abs(b.shift))[0];
+    };
+    if (!await scan(-range, range, 0.5, 0, 0.6)) return { error: "cancelado" };
+    const candidates = [pick().shift];
+    for (const { shift } of tried.slice().sort((x, y) => y.q - x.q)) {
+      if (candidates.length < 3 && candidates.every((c) => Math.abs(c - shift) > 1)) candidates.push(shift);
+    }
+    for (const [i, c] of candidates.entries()) {
+      if (!await scan(c - 0.5, c + 0.5, 0.05, 0.6 + i * 0.4 / candidates.length, 0.4 / candidates.length)) return { error: "cancelado" };
+    }
+    const best2 = pick();
+    return { offset: best2.shift, quality: best2.q };
+  }
+
+  // src/features/visor/compare/stage.js
+  var letter = (k) => String.fromCharCode(65 + k);
+  function createStage(items, urls) {
+    const media = items.map((it, k) => it.video ? h("video", { src: urls[k], muted: true, playsInline: true, preload: "auto" }) : h("img", { src: urls[k], alt: it.file.name, draggable: false }));
+    const layers = media.map((m, k) => {
+      const layer = h("div", { class: "cmpv-layer" }, m, h("span", { class: "cmpv-tag", text: `${letter(k)} · ${items[k].file.name}` }));
+      m.addEventListener("error", () => {
+        if (m.getAttribute("src")) layer.append(h("p", { class: "cmpv-fail", text: "Este navegador no puede mostrar este archivo." }));
+      });
+      return layer;
+    });
+    const handle = h("div", { class: "cmpv-handle", role: "slider", tabindex: "0", "aria-label": "Divisor de la cortina", "aria-valuemin": "0", "aria-valuemax": "100" });
+    const root = h("div", { class: "cmpv-stage" }, layers, handle);
+    const view = { mode: "side", a: 0, b: 1, held: false, split: 50, zoom: 1, x: 50, y: 50 };
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    function paint() {
+      root.dataset.mode = view.mode;
+      root.classList.toggle("portrait", items.every((i) => i.h > i.w));
+      root.classList.toggle("zoomed", view.zoom > 1);
+      layers.forEach((layer, k) => {
+        const top = view.mode === "flip" && view.held ? view.b : view.a;
+        layer.hidden = view.mode === "flip" ? k !== top : view.mode === "curtain" ? k !== view.a && k !== view.b : false;
+        layer.classList.toggle("cmpv-over", view.mode === "curtain" && k === view.b);
+      });
+      handle.hidden = view.mode !== "curtain";
+      handle.setAttribute("aria-valuenow", String(Math.round(view.split)));
+      root.style.setProperty("--split", view.split + "%");
+      root.style.setProperty("--zoom", view.zoom);
+      root.style.setProperty("--ox", view.x + "%");
+      root.style.setProperty("--oy", view.y + "%");
+      root.style.setProperty("--cols", items.length > 2 ? 2 : items.length);
+    }
+    const set = (changes) => {
+      Object.assign(view, changes);
+      paint();
+    };
+    let drag = null;
+    root.addEventListener("pointerdown", (e) => {
+      if (e.button > 0) return;
+      const divider = view.mode === "curtain" && (view.zoom === 1 || e.target === handle);
+      drag = { divider, x: e.clientX, y: e.clientY };
+      root.setPointerCapture(e.pointerId);
+      if (view.mode === "flip" && view.zoom === 1) set({ held: true });
+      if (divider) move(e);
+    });
+    function move(e) {
+      if (!drag) return;
+      const r = root.getBoundingClientRect();
+      if (drag.divider) return set({ split: clamp((e.clientX - r.left) / r.width * 100, 0, 100) });
+      if (view.zoom > 1) {
+        const k = 100 / (view.zoom - 1);
+        set({ x: clamp(view.x - (e.clientX - drag.x) / r.width * k, 0, 100), y: clamp(view.y - (e.clientY - drag.y) / r.height * k, 0, 100) });
+        drag.x = e.clientX;
+        drag.y = e.clientY;
+      }
+    }
+    const release = () => {
+      drag = null;
+      if (view.held) set({ held: false });
+    };
+    root.addEventListener("pointermove", move);
+    root.addEventListener("pointerup", release);
+    root.addEventListener("pointercancel", release);
+    root.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      api.onZoom(clamp(view.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), 1, 8));
+    }, { passive: false });
+    handle.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      e.stopPropagation();
+      set({ split: clamp(view.split + (e.key === "ArrowLeft" ? -2 : 2), 0, 100) });
+    });
+    const api = {
+      root,
+      media,
+      view,
+      set,
+      onZoom: (z) => set({ zoom: z }),
+      destroy() {
+        media.forEach((m) => {
+          if (m.pause) m.pause();
+          m.removeAttribute("src");
+          m.load?.();
+        });
+      }
+    };
+    paint();
+    return api;
+  }
+
+  // src/features/visor/compare/sync-math.js
+  var timelineEnd = (items, offsets) => Math.max(0, ...items.map((it, k) => it.video ? it.duration - offsets[k] : 0));
+  var localTime = (it, offset, t) => Math.max(0, Math.min(t + offset, it.duration - 0.05));
+  var covers = (it, offset, t) => it.video && t + offset >= 0 && t + offset < it.duration - 0.05;
+  function correction(drift) {
+    if (Math.abs(drift) > 0.3) return { seek: true, rate: 1 };
+    if (Math.abs(drift) > 0.04) return { seek: false, rate: drift > 0 ? 0.94 : 1.06 };
+    return { seek: false, rate: 1 };
+  }
+
+  // src/features/visor/compare/player.js
+  function createPlayer(items, media, onTick) {
+    const offsets = items.map(() => 0);
+    let t = 0, playing = false, frame = 0, previous = 0, audible = -1;
+    const videos = () => items.map((it, k) => [it, media[k], k]).filter(([it]) => it.video);
+    const end = () => timelineEnd(items, offsets);
+    function place() {
+      for (const [it, v, k] of videos()) v.currentTime = localTime(it, offsets[k], t);
+    }
+    function loop(now) {
+      if (!playing) return;
+      const lead = audible >= 0 && covers(items[audible], offsets[audible], t) ? audible : items.findIndex((it, k) => covers(it, offsets[k], t));
+      const master = lead >= 0 && !media[lead].paused && !media[lead].seeking ? lead : -1;
+      t = master >= 0 ? media[master].currentTime - offsets[master] : t + (now - previous) / 1e3;
+      previous = now;
+      for (const [it, v, k] of videos()) {
+        if (!covers(it, offsets[k], t)) {
+          if (!v.paused) v.pause();
+          continue;
+        }
+        if (v.paused) {
+          v.currentTime = t + offsets[k];
+          v.play().catch(() => {
+          });
+          continue;
+        }
+        if (k === master) {
+          v.playbackRate = 1;
+          continue;
+        }
+        const fix = correction(v.currentTime - (t + offsets[k]));
+        if (fix.seek && !v.seeking) v.currentTime = t + offsets[k];
+        v.playbackRate = fix.rate;
+      }
+      if (t >= end() - 0.05) {
+        pause();
+        t = end();
+      }
+      onTick();
+      if (playing) frame = requestAnimationFrame(loop);
+    }
+    function pause() {
+      playing = false;
+      cancelAnimationFrame(frame);
+      for (const [, v] of videos()) {
+        v.pause();
+        v.playbackRate = 1;
+      }
+      onTick();
+    }
+    function play() {
+      if (!videos().length) return;
+      if (t >= end() - 0.1) t = 0;
+      playing = true;
+      previous = performance.now();
+      place();
+      for (const [it, v, k] of videos()) if (covers(it, offsets[k], t)) v.play().catch(() => {
+      });
+      frame = requestAnimationFrame(loop);
+      onTick();
+    }
+    return {
+      offsets,
+      play,
+      pause,
+      get time() {
+        return t;
+      },
+      get playing() {
+        return playing;
+      },
+      get audible() {
+        return audible;
+      },
+      get duration() {
+        return end();
+      },
+      toggle: () => playing ? pause() : play(),
+      seek(value) {
+        t = Math.max(0, Math.min(value, end()));
+        place();
+        onTick();
+      },
+      setOffset(k, value) {
+        offsets[k] = value;
+        t = Math.min(t, end());
+        place();
+        onTick();
+      },
+      listen(k) {
+        audible = k;
+        media.forEach((m, i) => {
+          if (items[i].video) m.muted = i !== k;
+        });
+      }
+    };
+  }
+
+  // src/features/visor/compare/summary.js
+  var times = (x) => x.toLocaleString("es-CO", { maximumFractionDigits: 1 });
+  var ext = (it) => (it.file.name.split(".").pop() || "").toLowerCase();
+  var more = (big, small) => big / small >= 2 ? `${times(big / small)} veces más` : `un ${Math.round((big / small - 1) * 100)} % más de`;
+  function differences(a, b, nameA = "A", nameB = "B") {
+    const out = [];
+    const pair = (x, y) => x > y ? [nameA, x, y, nameB] : [nameB, y, x, nameA];
+    const pa = a.w * a.h, pb = b.w * b.h;
+    if (Math.abs(pa - pb) > 0.01 * Math.max(pa, pb)) {
+      const [w, x, y, l] = pair(pa, pb);
+      out.push(`${w} tiene ${more(x, y)} píxeles que ${l}.`);
+    } else out.push("Tienen la misma resolución.");
+    const sa = a.file.size, sb = b.file.size;
+    if (Math.abs(sa - sb) > 0.01 * Math.max(sa, sb)) {
+      const [w, x, y] = pair(sa, sb);
+      out.push(`${w} pesa ${size(x - y)} más.`);
+    } else out.push("Pesan casi lo mismo.");
+    if (a.video && b.video) {
+      const ra = a.duration ? sa * 8 / a.duration : 0, rb = b.duration ? sb * 8 / b.duration : 0;
+      if (ra && rb && Math.abs(ra - rb) > 0.05 * Math.max(ra, rb)) {
+        const [w, x, y, l] = pair(ra, rb);
+        out.push(`${w} usa ${more(x, y)} datos por segundo que ${l}.` + (ext(a) === ext(b) ? "" : " Como son formatos distintos, eso no indica por sí solo más calidad."));
+      }
+      if (a.fps && b.fps && Math.abs(a.fps - b.fps) > 0.5) {
+        const [w, x, y] = pair(a.fps, b.fps);
+        out.push(`${w} va a más cuadros por segundo (${times(x)} frente a ${times(y)}).`);
+      }
+      if (Math.abs(a.duration - b.duration) > 0.5) {
+        const [w, x, y] = pair(a.duration, b.duration);
+        out.push(`${w} dura ${duration(x - y)} más.`);
+      }
+    }
+    return out;
+  }
+
+  // src/features/visor/compare/panel.js
+  function likeness(a, b) {
+    let top = null;
+    for (const c of align(a, b)) {
+      const n = c.pairs.length;
+      if (n < (a.video ? 2 : 1)) continue;
+      const sim = c.pairs.reduce((t, [x, y]) => t + ncc(x, y), 0) / n, score = sim * Math.min(1, n / 4);
+      if (!top || score > top.score) top = { score, sim };
+    }
+    return top ? Math.round(Math.max(0, top.sim) * 100) + " %" : "No comparable";
+  }
+  var fps = (it) => !it.video ? "—" : it.fps == null ? "Calculando…" : it.fps ? it.fps.toLocaleString("es-CO") : "No disponible";
+  var ROWS = [
+    ["Resolución", (it) => `${it.w} × ${it.h}`],
+    ["Tamaño", (it) => size(it.file.size)],
+    ["Duración", (it) => it.video ? duration(it.duration) : "—"],
+    ["Datos por segundo", (it) => it.video && it.duration ? rate(it.file.size * 8 / it.duration) : "—"],
+    ["Cuadros por segundo", fps],
+    ["Formato", (it) => (it.file.name.split(".").pop() || "?").toUpperCase()],
+    ["Modificado", (it) => date(it.file.lastModified)]
+  ];
+  function fillPanel(panel, items, { a, b }, { keep, remove }) {
+    const values = ROWS.map(([, fn]) => items.map(fn));
+    panel.replaceChildren(
+      h("h3", { text: `Diferencias entre ${letter(a)} y ${letter(b)}` }),
+      h("ul", { class: "cmpv-diffs" }, differences(items[a], items[b], letter(a), letter(b)).map((text) => h("li", { text }))),
+      h("p", { class: "cmpv-like", text: `Parecido visual: ${likeness(items[a], items[b])}` }),
+      h("div", { class: "cmpv-tablewrap" }, h(
+        "table",
+        {},
+        h("thead", {}, h("tr", {}, h("th", {}), items.map((_, k) => h("th", { scope: "col", text: letter(k) })))),
+        h("tbody", {}, ROWS.map(([label], r) => h(
+          "tr",
+          { class: new Set(values[r]).size > 1 && r < ROWS.length - 1 ? "differs" : "" },
+          h("th", { scope: "row", text: label }),
+          values[r].map((v) => h("td", { text: v }))
+        )))
+      )),
+      ...items.map((it, k) => h(
+        "div",
+        { class: "cmpv-file" },
+        h("p", { text: `${letter(k)} · ${it.file.webkitRelativePath || it.file.name}` }),
+        h("button", { type: "button", class: "btn primary", text: `Conservar ${letter(k)}`, onclick: () => keep(it) }),
+        h("button", { type: "button", class: "btn", text: `Quitar ${letter(k)}`, onclick: () => remove(it) })
+      ))
+    );
+  }
+
+  // src/features/visor/compare/compare.js
+  var MODES = [["side", "Lado a lado"], ["curtain", "Cortina"], ["flip", "Alternar"]];
+  var HINTS = { side: "", curtain: "Arrastra el divisor.", flip: "Mantén pulsada la imagen (o la tecla B) para ver el otro." };
+  var wide2 = () => matchMedia("(min-width: 800px)").matches;
+  async function sampler(url) {
+    const v = h("video", { muted: true, preload: "auto" });
+    const ready = waitFor(v, "loadeddata");
+    v.src = url;
+    await ready;
+    return {
+      async at(t) {
+        const time = Math.max(0, Math.min(t, v.duration - 0.05));
+        if (Math.abs(v.currentTime - time) > 1e-3) {
+          const seek = waitFor(v, "seeked");
+          v.currentTime = time;
+          await seek;
+        }
+        return signatureOf(v);
+      },
+      free() {
+        v.removeAttribute("src");
+        v.load();
+      }
+    };
+  }
+  function createCompare({ onClose }) {
+    const root = h("section", { class: "cmpv", hidden: true });
+    let session = null;
+    function open2(items) {
+      close();
+      const L = items.slice(0, 4), urls = L.map((i) => URL.createObjectURL(i.file));
+      const stage = createStage(L, urls), videos = L.some((i) => i.video);
+      const s = session = { L, urls, stage, alive: true, search: 0 };
+      const player = s.player = createPlayer(L, stage.media, () => tick());
+      const btn = (text, onclick, cls = "") => h("button", { type: "button", class: "cmpv-btn " + cls, text, onclick });
+      const iconBtn = (name, label, onclick) => h("button", { type: "button", class: "vz-dark", "aria-label": label, title: label, onclick }, icon(name));
+      const pick = (label, list, value, onchange) => {
+        const el = h("select", { class: "cmpv-select", "aria-label": label, onchange: () => onchange(+el.value) }, list.map(([v, t]) => new Option(t, v)));
+        el.value = value;
+        return el;
+      };
+      const status = h("p", { class: "cmpv-status", role: "status" });
+      const say = (text) => {
+        status.textContent = text;
+      };
+      const tabs = MODES.map(([mode, text]) => btn(text, () => setMode(mode)));
+      const panel = h("aside", { class: "cmpv-panel", "aria-label": "Datos de la comparación" });
+      const panelBtn = iconBtn("info", "Datos y acciones (I)", () => showPanel(panel.hidden));
+      function showPanel(on) {
+        panel.hidden = !on;
+        panelBtn.setAttribute("aria-pressed", String(on));
+      }
+      const full = document.fullscreenEnabled ? btn("Pantalla completa", () => document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen().catch(() => {
+      }), "cmpv-full") : null;
+      const names = L.map((it, k) => [k, `${letter(k)} · ${it.file.name}`]);
+      const pairA = pick("Primer archivo", names, 0, (v) => setPair(v, stage.view.b));
+      const pairB = pick("Segundo archivo", names, 1, (v) => setPair(stage.view.a, v));
+      const pair = h("div", { class: "cmpv-pair", hidden: true }, pairA, h("span", { text: "y" }), pairB);
+      const play = btn("Reproducir", () => player.toggle(), "cmpv-play");
+      const clock = h("span", { class: "cmpv-clock" });
+      const seek = h("input", { type: "range", class: "cmpv-seek", min: 0, step: 0.01, "aria-label": "Instante", oninput: () => {
+        const t = +seek.value;
+        player.pause();
+        player.seek(t);
+      } });
+      const step = (dir) => {
+        player.pause();
+        const f = Math.max(...L.map((i) => i.fps || 0)) || 30;
+        player.seek(player.time + dir / f);
+      };
+      const sound = pick("Sonido", [[-1, "Sin sonido"], ...L.flatMap((it, k) => it.video ? [[k, "Sonido de " + letter(k)]] : [])], -1, (k) => player.listen(k));
+      const zoom = h("input", { type: "range", min: 1, max: 8, step: 0.1, value: 1, "aria-label": "Zoom", oninput: () => setZoom(+zoom.value) });
+      const zoomTxt = h("span", { class: "cmpv-clock", text: "1×" });
+      function setZoom(z) {
+        stage.set(z <= 1.01 ? { zoom: 1, x: 50, y: 50 } : { zoom: z });
+        zoom.value = stage.view.zoom;
+        zoomTxt.textContent = stage.view.zoom.toLocaleString("es-CO", { maximumFractionDigits: 1 }) + "×";
+      }
+      stage.onZoom = setZoom;
+      const alignable = L[0].video && L.some((it, k) => k && it.video);
+      const offsetInputs = [];
+      const offsetRows = L.flatMap((it, k) => {
+        if (!k || !it.video) return [];
+        const input = offsetInputs[k] = h("input", { type: "number", step: 0.05, value: 0, class: "cmpv-num", "aria-label": "Desfase de " + letter(k) + " en segundos", onchange: () => player.setOffset(k, +input.value || 0) });
+        const nudge = (d) => btn((d > 0 ? "+" : "−") + Math.abs(d), () => {
+          input.value = Math.round((player.offsets[k] + d) * 100) / 100;
+          player.setOffset(k, +input.value);
+        });
+        return [h("div", { class: "cmpv-offset" }, h("span", { text: `Desfase ${letter(k)} (s)` }), nudge(-0.1), input, nudge(0.1), btn("Alinear solo", () => autoAlign(k)))];
+      });
+      const offsets = h("div", { class: "cmpv-offsets", hidden: true }, offsetRows);
+      const offsetBtn = alignable ? btn("Desfase", () => {
+        offsets.hidden = !offsets.hidden;
+        offsetBtn.setAttribute("aria-pressed", String(!offsets.hidden));
+      }) : null;
+      async function autoAlign(k) {
+        const id = ++s.search, stale = () => !s.alive || id !== s.search;
+        player.pause();
+        let a, b;
+        try {
+          say("Buscando el mismo momento…");
+          a = await sampler(urls[0]);
+          b = await sampler(urls[k]);
+          const r = await findOffset({
+            sampleA: a.at,
+            sampleB: b.at,
+            at: Math.max(0, Math.min(player.time, L[0].duration - 4)),
+            durationA: L[0].duration,
+            durationB: L[k].duration,
+            cancelled: stale,
+            progress: (p) => say(`Buscando el mismo momento… ${Math.round(p * 100)} %`)
+          });
+          if (stale()) return;
+          if (r.error === "liso") return say("Aquí la imagen es lisa. Avanza a un momento con detalle y vuelve a alinear.");
+          if (r.error) return;
+          offsetInputs[k].value = r.offset;
+          player.setOffset(k, r.offset);
+          say(`Desfase de ${letter(k)}: ${r.offset.toLocaleString("es-CO")} s. ${r.quality < 0.85 ? "No coincide bien, revísalo a ojo." : "Buen ajuste."}`);
+        } catch (e) {
+          if (!stale()) say("No pude alinear: " + e.message);
+        } finally {
+          a?.free();
+          b?.free();
+        }
+      }
+      function tick() {
+        seek.max = player.duration || 1;
+        seek.value = player.time;
+        clock.textContent = `${duration(Math.floor(player.time), "auto")} / ${duration(player.duration, "auto")}`;
+        play.textContent = player.playing ? "Pausa" : "Reproducir";
+      }
+      const refill = () => fillPanel(panel, L, stage.view, {
+        keep: async (it) => {
+          player.pause();
+          if (await removeItems(L.filter((x) => x !== it), L.length - 1 + " archivos de esta comparación")) onClose();
+        },
+        remove: async (it) => {
+          player.pause();
+          if (await removeItems([it], "«" + it.file.name + "»")) onClose();
+        }
+      });
+      function setPair(a, b) {
+        if (a === b) b = (a + 1) % L.length;
+        pairA.value = a;
+        pairB.value = b;
+        stage.set({ a, b });
+        refill();
+      }
+      function setMode(mode) {
+        stage.set({ mode, held: false });
+        tabs.forEach((t, i) => t.setAttribute("aria-pressed", String(MODES[i][0] === mode)));
+        pair.hidden = L.length === 2 || mode === "side";
+        say(HINTS[mode]);
+      }
+      root.replaceChildren(
+        h("header", { class: "cmpv-bar" }, iconBtn("back", "Volver", onClose), h("div", { class: "cmpv-seg", role: "group", "aria-label": "Modo" }, tabs), h("span", { class: "cmpv-space" }), full, panelBtn),
+        h(
+          "div",
+          { class: "cmpv-main" },
+          h(
+            "div",
+            { class: "cmpv-center" },
+            pair,
+            stage.root,
+            status,
+            offsets,
+            h(
+              "div",
+              { class: "cmpv-transport" },
+              videos ? [play, btn("‹", () => step(-1), "cmpv-step"), btn("›", () => step(1), "cmpv-step"), h("div", { class: "cmpv-time" }, seek, clock), sound, offsetBtn] : null,
+              h("label", { class: "cmpv-zoom" }, "Zoom", zoom, zoomTxt)
+            )
+          ),
+          panel
+        )
+      );
+      const steps = root.querySelectorAll(".cmpv-step");
+      steps[0]?.setAttribute("aria-label", "Cuadro anterior");
+      steps[1]?.setAttribute("aria-label", "Cuadro siguiente");
+      Object.assign(s, { setMode, setZoom, step, showPanel, panel, setHeld: (held) => {
+        if (stage.view.mode === "flip") stage.set({ held });
+      }, refill });
+      root.hidden = false;
+      setMode("side");
+      showPanel(wide2());
+      refill();
+      tick();
+      (async () => {
+        for (const it of L) {
+          if (!it.video || it.fps != null) continue;
+          it.fps = await measureFps(it.file);
+          if (!s.alive) return;
+        }
+        refill();
+      })();
+    }
+    function close() {
+      if (!session) return;
+      session.alive = false;
+      session.player.pause();
+      session.stage.destroy();
+      session.urls.forEach((u) => URL.revokeObjectURL(u));
+      session = null;
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {
+      });
+      root.replaceChildren();
+      root.hidden = true;
+    }
+    return {
+      root,
+      open: open2,
+      close,
+      refresh() {
+        session?.refill();
+      },
+      key(e) {
+        const s = session;
+        if (!s || e.target.matches("input,select,textarea,.cmpv-handle") || e.ctrlKey || e.metaKey || e.altKey) return;
+        const k = e.key.toLowerCase();
+        if (k === " " && !e.target.matches("button")) s.player.toggle();
+        else if (k === "arrowleft" || k === "arrowright") {
+          const d = k === "arrowleft" ? -1 : 1;
+          if (e.shiftKey) s.player.seek(s.player.time + d);
+          else s.step(d);
+        } else if ("123".includes(k) && k) s.setMode(MODES[+k - 1][0]);
+        else if (k === "b") s.setHeld(true);
+        else if (k === "i") s.showPanel(s.panel.hidden);
+        else return;
+        e.preventDefault();
+      },
+      keyup(e) {
+        if (e.key.toLowerCase() === "b") session?.setHeld(false);
+      }
+    };
+  }
+
+  // src/features/visor/index.js
+  var V3 = window.Visor;
+  var closeGallery = null;
+  var closeViewer = null;
+  var closeCompare = null;
+  var idle;
+  var dialog = h("dialog", { class: "vz", "aria-label": "Visor de fotos y videos" });
+  var viewer = createViewer({
+    onBack: () => closeViewer?.(),
+    onCompare: (it) => {
+      closeViewer?.();
+      gallery.select(it);
+    }
+  });
+  var comparator2 = createCompare({ onClose: () => closeCompare?.() });
+  function compare(list) {
+    if (list.length < 2 || closeCompare) return;
+    gallery.root.hidden = true;
+    comparator2.open(list);
+    closeCompare = openLayer(() => {
+      comparator2.close();
+      closeCompare = null;
+      gallery.root.hidden = false;
+      gallery.render();
+    });
+  }
+  var gallery = createGallery({
+    onClose: () => closeGallery?.(),
+    onCompare: compare,
+    onOpen: (list, i) => {
+      viewer.open(list, i);
+      gallery.root.hidden = true;
+      closeViewer = openLayer(() => {
+        viewer.close();
+        closeViewer = null;
+        gallery.root.hidden = false;
+        gallery.render();
+      });
+    },
+    onSettings: () => openSettings(() => {
+      gallery.render();
+      viewer.refresh();
+      comparator2.refresh();
+      arm();
+      if (flag("sr-mm-bg")) sync();
+    })
+  });
+  dialog.append(gallery.root, viewer.root, comparator2.root);
+  document.body.append(dialog);
+  function open() {
+    if (dialog.open) return;
+    gallery.reset();
+    gallery.root.hidden = false;
+    dialog.showModal();
+    closeGallery = openLayer(() => {
+      dialog.close();
+      closeGallery = null;
+      clearTimeout(idle);
+      if (!flag("sr-mm-bg")) stopWork();
+    });
+    gallery.render();
+    sync().then(arm);
+  }
+  function arm() {
+    clearTimeout(idle);
+    if (!dialog.open || !flag("sr-mm-auto", true)) return;
+    idle = setTimeout(() => {
+      if (state.busy) return arm();
+      if (state.items.length > 1 && !duplicatesReady() && !closeCompare) computeDuplicates();
+    }, 5e3);
+  }
+  for (const ev of ["pointerdown", "keydown", "input", "wheel", "touchstart"]) dialog.addEventListener(ev, arm, { capture: true, passive: true });
+  function back() {
+    if (closeCompare) closeCompare();
+    else if (closeViewer) closeViewer();
+    else if (!gallery.clearSelection()) closeGallery?.();
+  }
+  dialog.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      back();
+    } else if (closeCompare) comparator2.key(e);
+    else if (closeViewer) viewer.key(e);
+  });
+  dialog.addEventListener("keyup", (e) => comparator2.keyup(e));
+  dialog.addEventListener("cancel", (e) => {
+    e.preventDefault();
+    back();
+  });
+  dialog.addEventListener("close", () => {
+    closeCompare?.();
+    closeViewer?.();
+    closeGallery?.();
+  });
+  subscribe(() => {
+    if (dialog.open && !gallery.root.hidden) gallery.render();
+  });
+  V3.on("change", () => {
+    if (dialog.open || flag("sr-mm-bg")) sync().then(arm);
+  });
+  V3.on("rename", () => {
+    if (dialog.open) gallery.render();
+  });
+  var ref = document.querySelector("#pj-open") || document.querySelector("header button");
+  var entry = h(
+    "button",
+    { type: "button", class: ref ? ref.className : "btn", title: "Ver y comparar tus fotos y videos", "aria-label": "Visor multimedia", onclick: open },
+    icon("play"),
+    h("span", { class: "hd-t", text: " Visor" })
+  );
+  (ref ? ref.parentNode : document.body).append(entry);
 })();
 </script>
 <script>/* Elegir un archivo de «Mis archivos» (Visor.pickFile) y decidir qué hacer con el proyecto al vaciar (Visor.projects.guardClear) */

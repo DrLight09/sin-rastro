@@ -1,0 +1,78 @@
+/* El escenario: los mismos elementos de imagen/video en los tres modos; solo cambia cómo se colocan. */
+import { h } from '../../../shared/dom.js';
+
+export const letter = k => String.fromCharCode(65 + k);
+
+export function createStage(items, urls) {
+  const media = items.map((it, k) => it.video
+    ? h('video', { src: urls[k], muted: true, playsInline: true, preload: 'auto' })
+    : h('img', { src: urls[k], alt: it.file.name, draggable: false }));
+  const layers = media.map((m, k) => {
+    const layer = h('div', { class: 'cmpv-layer' }, m, h('span', { class: 'cmpv-tag', text: `${letter(k)} · ${items[k].file.name}` }));
+    m.addEventListener('error', () => { if (m.getAttribute('src')) layer.append(h('p', { class: 'cmpv-fail', text: 'Este navegador no puede mostrar este archivo.' })); });
+    return layer;
+  });
+  const handle = h('div', { class: 'cmpv-handle', role: 'slider', tabindex: '0', 'aria-label': 'Divisor de la cortina', 'aria-valuemin': '0', 'aria-valuemax': '100' });
+  const root = h('div', { class: 'cmpv-stage' }, layers, handle);
+
+  const view = { mode: 'side', a: 0, b: 1, held: false, split: 50, zoom: 1, x: 50, y: 50 };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  function paint() {
+    root.dataset.mode = view.mode;
+    root.classList.toggle('portrait', items.every(i => i.h > i.w));
+    root.classList.toggle('zoomed', view.zoom > 1);
+    layers.forEach((layer, k) => {
+      const top = view.mode === 'flip' && view.held ? view.b : view.a;
+      layer.hidden = view.mode === 'flip' ? k !== top : view.mode === 'curtain' ? k !== view.a && k !== view.b : false;
+      layer.classList.toggle('cmpv-over', view.mode === 'curtain' && k === view.b);
+    });
+    handle.hidden = view.mode !== 'curtain';
+    handle.setAttribute('aria-valuenow', String(Math.round(view.split)));
+    root.style.setProperty('--split', view.split + '%');
+    root.style.setProperty('--zoom', view.zoom);
+    root.style.setProperty('--ox', view.x + '%');
+    root.style.setProperty('--oy', view.y + '%');
+    root.style.setProperty('--cols', items.length > 2 ? 2 : items.length);
+  }
+  const set = changes => { Object.assign(view, changes); paint(); };
+
+  /* arrastrar: en cortina mueve el divisor; con zoom desplaza; en «alternar», mantener pulsado enseña B */
+  let drag = null;
+  root.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    const divider = view.mode === 'curtain' && (view.zoom === 1 || e.target === handle);
+    drag = { divider, x: e.clientX, y: e.clientY };
+    root.setPointerCapture(e.pointerId);
+    if (view.mode === 'flip' && view.zoom === 1) set({ held: true });
+    if (divider) move(e);
+  });
+  function move(e) {
+    if (!drag) return;
+    const r = root.getBoundingClientRect();
+    if (drag.divider) return set({ split: clamp((e.clientX - r.left) / r.width * 100, 0, 100) });
+    if (view.zoom > 1) {
+      const k = 100 / (view.zoom - 1);
+      set({ x: clamp(view.x - (e.clientX - drag.x) / r.width * k, 0, 100), y: clamp(view.y - (e.clientY - drag.y) / r.height * k, 0, 100) });
+      drag.x = e.clientX; drag.y = e.clientY;
+    }
+  }
+  const release = () => { drag = null; if (view.held) set({ held: false }); };
+  root.addEventListener('pointermove', move);
+  root.addEventListener('pointerup', release);
+  root.addEventListener('pointercancel', release);
+  root.addEventListener('wheel', e => { e.preventDefault(); api.onZoom(clamp(view.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), 1, 8)); }, { passive: false });
+  handle.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault(); e.stopPropagation();
+    set({ split: clamp(view.split + (e.key === 'ArrowLeft' ? -2 : 2), 0, 100) });
+  });
+
+  const api = {
+    root, media, view, set,
+    onZoom: z => set({ zoom: z }),
+    destroy() { media.forEach(m => { if (m.pause) m.pause(); m.removeAttribute('src'); m.load?.(); }); },
+  };
+  paint();
+  return api;
+}

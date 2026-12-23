@@ -5,24 +5,41 @@ Uso:  python3 build.py
 Orden de los scripts: librerías y motores (manifest.json) → core/*.js → modules/*.js → librerías tipo módulo.
 Los archivos de modules/ que empiezan por «_» (plantillas) no se incluyen.
 """
-import json, glob, os, sys, re, shutil, hashlib
+import json, glob, os, sys, re, shutil, hashlib, subprocess
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src')
 rd = lambda p: open(os.path.join(R, p), encoding='utf-8').read()
 
 def script(attrs, code):
     return '<script%s>%s</script>\n' % (' ' + attrs if attrs else '', code)
 
+# Módulos ES empaquetados: cada paquete se inserta justo antes del script de core/ indicado.
+BUNDLES = {'01-ui.js': 'shared', '23-elegir.js': 'visor'}
+
+def bundles():
+    try:
+        r = subprocess.run(['node', os.path.join(os.path.dirname(R), 'tools', 'bundle.mjs')], capture_output=True, encoding='utf-8')
+    except FileNotFoundError:
+        sys.exit('No encuentro Node.js. Instálalo (versión 20 o posterior) y ejecuta «npm install».')
+    if r.returncode:
+        sys.exit('No pude empaquetar los módulos (¿falta «npm install»?):\n' + r.stderr)
+    return json.loads(r.stdout)
+
 def build(with_new=True):
-    css = ''.join(rd(os.path.relpath(p, R)) for p in sorted(glob.glob(os.path.join(R, 'styles', '*.css'))) if with_new or '00-base' in p)
+    sheets = sorted(glob.glob(os.path.join(R, 'styles', '*.css')))
+    if with_new: sheets += sorted(glob.glob(os.path.join(R, 'features', '**', '*.css'), recursive=True))
+    css = ''.join(rd(os.path.relpath(p, R)) for p in sheets if with_new or '00-base' in p)
     out = rd('head.html') + '<style>\n' + css + '</style>' + rd('body.html')
     man = json.load(open(os.path.join(R, 'manifest.json'), encoding='utf-8'))
     classic = [m for m in man if 'module' not in m['attrs']]
     modules = [m for m in man if 'module' in m['attrs']]
     for m in classic: out += script(m['attrs'], rd(m['file']))
     if with_new:
+        esm = bundles()
         for d in ('core', 'modules'):
             for p in sorted(glob.glob(os.path.join(R, d, '*.js'))):
                 if os.path.basename(p).startswith('_'): continue
+                name = BUNDLES.get(os.path.basename(p)) if d == 'core' else None
+                if name: out += script('', esm[name])
                 out += script('', open(p, encoding='utf-8').read())
     for m in modules: out += script(m['attrs'], rd(m['file']))
     out += rd('tail.html')

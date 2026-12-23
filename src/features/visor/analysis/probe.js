@@ -1,0 +1,85 @@
+/* Lee un archivo: dimensiones, duración, miniatura y firmas de sus fotogramas. */
+import { signatureOf } from './signature.js';
+
+export const isVideoFile = f => /^video\//.test(f.type) || /\.(mp4|m4v|webm|mov|mkv|ogv)$/i.test(f.name);
+export const isMediaFile = f => /^(image|video)\//.test(f.type) || /\.(mkv|mov|m4v|avif|heic)$/i.test(f.name);
+
+export const waitFor = (el, ev) => new Promise((ok, no) => {
+  const t = setTimeout(() => no(new Error('tiempo agotado')), 10000);
+  el.addEventListener(ev, () => { clearTimeout(t); ok(); }, { once: true });
+  el.addEventListener('error', () => { clearTimeout(t); no(new Error('no se puede leer')); }, { once: true });
+});
+
+function thumbnail(source, w, h) {
+  const k = 360 / Math.max(w, h), c = Object.assign(document.createElement('canvas'), { width: Math.max(1, w * k), height: Math.max(1, h * k) });
+  c.getContext('2d').drawImage(source, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', .72);
+}
+
+/* Los tiempos son absolutos y salen de una cuadrícula de paso 5·2ⁿ s, así dos videos de distinta duración
+   comparten instantes. Además, los primeros 8 s (cada 1 s) y los 6 del final. */
+const HEAD = [0, 1, 2, 3, 4, 5, 6, 7];
+const gridStep = d => d <= 200 ? 5 : d <= 400 ? 10 : d <= 800 ? 20 : d <= 1600 ? 40 : 80;
+
+async function sampleVideo(el, it, stopped) {
+  const at = async t => {
+    if (stopped()) throw new Error('stop');
+    if (Math.abs(el.currentTime - t) > .001) { const seek = waitFor(el, 'seeked'); el.currentTime = t; await seek; }
+    return signatureOf(el);
+  };
+  const D = it.duration, step = gridStep(D), times = new Set(HEAD.filter(t => t < D - .2));
+  for (let t = step; t < D - .2; t += step) times.add(t);
+  for (const t of [...times].sort((a, b) => a - b)) {
+    it.s.push({ t, f: await at(t) });
+    if (t === 0) it.thumb = thumbnail(el, it.w, it.h);
+  }
+  for (let k = 0; k < 6; k++) {
+    let t = D - .5 - k, f = null, tries = 0;
+    while (t > 1 && !(f = await at(t)) && tries++ < 8) t -= 1;
+    it.e.push({ k, t, f });
+  }
+}
+
+export async function probe(file, stopped) {
+  const url = URL.createObjectURL(file), video = isVideoFile(file);
+  const it = { video, duration: 0, s: [], e: [], v: 4 };
+  try {
+    const el = video ? Object.assign(document.createElement('video'), { muted: true, preload: 'auto' }) : new Image();
+    const ready = waitFor(el, video ? 'loadeddata' : 'load');
+    el.src = url;
+    await ready;
+    it.w = video ? el.videoWidth : el.naturalWidth;
+    it.h = video ? el.videoHeight : el.naturalHeight;
+    if (!it.w) throw new Error('sin imagen');
+    if (video) {
+      it.duration = Number.isFinite(el.duration) ? el.duration : 0;
+      await sampleVideo(el, it, stopped);
+      el.removeAttribute('src'); el.load();
+    } else {
+      it.s.push({ t: 0, f: signatureOf(el) });
+      it.thumb = thumbnail(el, it.w, it.h);
+    }
+    return it;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/* Cuadros por segundo medidos al reproducir (0 = el navegador no lo permite). */
+export async function measureFps(file) {
+  const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto' });
+  if (!v.requestVideoFrameCallback) return 0;
+  const url = URL.createObjectURL(file);
+  try {
+    v.src = url;
+    await waitFor(v, 'loadeddata');
+    const times = [];
+    await new Promise(done => {
+      const t = setTimeout(done, 3000);
+      const tick = (_, m) => { times.push(m.mediaTime); if (times.length >= 40) { clearTimeout(t); done(); } else v.requestVideoFrameCallback(tick); };
+      v.requestVideoFrameCallback(tick);
+      v.play().catch(done);
+    });
+    v.pause();
+    const d = times.slice(1).map((x, i) => x - times[i]).filter(x => x > 0).sort((a, b) => a - b);
+    return d.length >= 5 ? Math.round(100 / d[d.length >> 1]) / 100 : 0;
+  } catch { return 0; } finally { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
+}

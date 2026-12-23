@@ -1,0 +1,11 @@
+/* Cuentas del reproductor sincronizado. Un instante «t» de la línea de tiempo es t + desfase en cada video. */
+export const timelineEnd = (items, offsets) => Math.max(0, ...items.map((it, k) => it.video ? it.duration - offsets[k] : 0));
+export const localTime = (it, offset, t) => Math.max(0, Math.min(t + offset, it.duration - .05));
+export const covers = (it, offset, t) => it.video && t + offset >= 0 && t + offset < it.duration - .05;
+
+/* Cómo corregir la diferencia (actual − esperado) sin cortes: ajustando la velocidad, y saltando solo si es grande. */
+export function correction(drift) {
+  if (Math.abs(drift) > .3) return { seek: true, rate: 1 };
+  if (Math.abs(drift) > .04) return { seek: false, rate: drift > 0 ? .94 : 1.06 };
+  return { seek: false, rate: 1 };
+}
