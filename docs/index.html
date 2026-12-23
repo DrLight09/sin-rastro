@@ -8898,7 +8898,7 @@ const idb = async (mode, fn) => { const d = await new Promise((ok, no) => { cons
 const keyOf = e => e.key || e.name + '|' + e.file.size + '|' + e.file.lastModified;
 let items = [], shown = [], stop = false, busy = false, at = 0;
 const wait = (el, ev) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error('tiempo agotado')), 10000); el.addEventListener(ev, () => { clearTimeout(t); ok(); }, { once: true }); el.addEventListener('error', () => { clearTimeout(t); no(new Error('no se puede leer')); }, { once: true }); });
-const cv = h('canvas', { width: 9, height: 8 }), cx = cv.getContext('2d', { willReadFrequently: true });
+const cv = h('canvas', { width: 9, height: 8 }), cx = cv.getContext('2d', { willReadFrequently: true }), c16 = h('canvas', { width: 16, height: 16 }), x16 = c16.getContext('2d', { willReadFrequently: true });
 function dhash(src) {
   cx.drawImage(src, 0, 0, 9, 8); const d = cx.getImageData(0, 0, 9, 8).data, g = [], bits = [];
   for (let i = 0; i < d.length; i += 4) g.push(d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11);
@@ -8906,6 +8906,7 @@ function dhash(src) {
   return Math.max(...g) - Math.min(...g) < 12 ? null : bits;
 }
 function thumb(src, w, ht) { const k = 160 / Math.max(w, ht), c = h('canvas', { width: w * k || 1, height: ht * k || 1 }); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .7); }
+const HEAD = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 async function probe(file) {
   const url = URL.createObjectURL(file), video = file.type.startsWith('video/') || /\.(mp4|m4v|webm|mov|mkv|ogv)$/i.test(file.name);
   const it = { file, video, duration: 0, hashes: [] };
@@ -8916,7 +8917,11 @@ async function probe(file) {
     if (!it.w) throw new Error('sin imagen');
     if (video) {
       it.duration = Number.isFinite(el.duration) ? el.duration : 0;
-      for (const p of [.1, .3, .5, .7, .9]) { const seek = wait(el, 'seeked'); el.currentTime = it.duration * p; await seek; it.hashes.push(dhash(el)); if (p === .1) it.thumb = thumb(el, it.w, it.h); }
+      const at = async t => { if (Math.abs(el.currentTime - t) > .001) { const sk = wait(el, 'seeked'); el.currentTime = t; await sk; } return dhash(el); };
+      it.head = []; for (const t of HEAD) { it.head.push(t < it.duration - .2 ? await at(t) : null); if (t === 0) it.thumb = thumb(el, it.w, it.h); }
+      it.tail = []; for (let k = 0; k < 10; k++) { const t = it.duration - .5 - k; it.tail.push(t > 1 ? await at(t) : null); }
+      it.v = 2;
+      for (const p of [.1, .3, .5, .7, .9]) { const seek = wait(el, 'seeked'); el.currentTime = it.duration * p; await seek; it.hashes.push(dhash(el)); }
       el.removeAttribute('src'); el.load();
     } else { it.hashes.push(dhash(el)); it.thumb = thumb(el, it.w, it.h); }
     return it;
@@ -8930,10 +8935,23 @@ async function same(a, b) {
   }
   return !stop;
 }
+const dist = (p, q) => p.filter((v, k) => v !== q[k]).length;
+function seqMatch(x, y) {
+  let best = Infinity;
+  if (!x || !y) return best;
+  for (let sh = -4; sh <= 4; sh++) {
+    let n = 0, sum = 0;
+    for (let i = 0; i < x.length; i++) { const j = i + sh; if (j < 0 || j >= y.length || !x[i] || !y[j]) continue; n++; sum += dist(x[i], y[j]); }
+    if (n >= 4) best = Math.min(best, sum / n);
+  }
+  return best;
+}
 function similar(a, b) {
-  if (a.video !== b.video || Math.abs(a.duration - b.duration) > Math.max(2, a.duration * .05) || Math.abs(a.w / a.h - b.w / b.h) > .05) return false;
+  if (a.video !== b.video || Math.abs(a.w / a.h - b.w / b.h) > .05) return false;
+  if (a.video && (seqMatch(a.head, b.head) <= 8 || seqMatch(a.tail, b.tail) <= 8)) return true;
+  if (Math.abs(a.duration - b.duration) > Math.max(2, a.duration * .05)) return false;
   let n = 0, sum = 0;
-  a.hashes.forEach((x, i) => { const y = b.hashes[i]; if (x && y) { n++; sum += x.filter((v, k) => v !== y[k]).length; } });
+  a.hashes.forEach((x, i) => { const y = b.hashes[i]; if (x && y) { n++; sum += dist(x, y); } });
   return n >= (a.video ? 3 : 1) && sum / n <= 8;
 }
 const dlg = h('dialog', { className: 'pwdlg mm-dlg' }); dlg.setAttribute('aria-label', 'Visor multimedia');
@@ -8972,7 +8990,11 @@ async function fpsOf(it) {
 }
 const fpsText = i => !i.video ? '—' : i.fps == null ? 'Calculando…' : i.fps ? i.fps + ' fps' : 'No disponible en este navegador';
 const fmtT = t => { t = Math.round(t); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
-const likeness = (a, b) => { let n = 0, sum = 0; a.hashes.forEach((x, i) => { const y = b.hashes[i]; if (x && y) { n++; sum += x.filter((v, k) => v !== y[k]).length; } }); return n ? Math.round((1 - sum / n / 64) * 100) + ' %' : '—'; };
+const likeness = (a, b) => {
+  let n = 0, sum = 0; a.hashes.forEach((x, i) => { const y = b.hashes[i]; if (x && y) { n++; sum += dist(x, y); } });
+  const c = [n ? sum / n : Infinity, a.video ? seqMatch(a.head, b.head) : Infinity, a.video ? seqMatch(a.tail, b.tail) : Infinity].filter(Number.isFinite);
+  return c.length ? Math.round((1 - Math.min(...c) / 64) * 100) + ' %' : '—';
+};
 const cmpDlg = h('dialog', { className: 'mm-full' }); cmpDlg.setAttribute('aria-label', 'Comparar archivos'); document.body.append(cmpDlg);
 let cmpUrls = [], cmpFs = null;
 const cmpFree = () => { cmpDlg.querySelectorAll('video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); }); cmpUrls.forEach(u => URL.revokeObjectURL(u)); cmpUrls = []; cmpDlg.replaceChildren(); };
@@ -8997,9 +9019,11 @@ function compare(g) {
   let ox = 50, oy = 50; const applyZoom = () => vids.forEach(m => { m.style.transformOrigin = ox + '% ' + oy + '%'; m.style.transform = +zoom.value > 1 ? 'scale(' + zoom.value + ')' : ''; }); zoom.oninput = applyZoom;
   const cells = vids.map((m, k) => { const c = h('div', { className: 'mm-cell' }, m, h('div', { className: 'mm-cap', textContent: tag(k) + ' · ' + L[k].file.name + ' · ' + L[k].w + '×' + L[k].h })); c.addEventListener('pointermove', e => { if (+zoom.value <= 1) return; const r = c.getBoundingClientRect(); ox = (e.clientX - r.left) / r.width * 100; oy = (e.clientY - r.top) / r.height * 100; applyZoom(); }); return c; });
   const side = h('div', { className: 'mm-side', style: '--r:' + (L.length > 2 ? 2 : 1) + ';--rm:' + L.length }, ...cells);
-  const move = p => vv.forEach(v => { if (v.duration) v.currentTime = v.duration * p / 100; });
-  const pos = h('input', { type: 'range', min: 0, max: 100, step: .5, value: 0, oninput: e => { vv.forEach(v => v.pause()); move(+e.target.value); } }); pos.setAttribute('aria-label', 'Posición en todos los videos');
-  const sideCtl = h('div', { className: 'mm-ctl' }, ...(vv.length ? [btn('▶ Todos', () => vv.forEach(v => v.play().catch(() => {}))), btn('⏸ Todos', () => vv.forEach(v => v.pause())), ...[10, 30, 50, 70, 90].map(p => btn(p + ' %', () => { move(p); pos.value = p; })), pos] : []), h('label', {}, 'Zoom ', zoom));
+  const off = L.map(() => 0), offIn = [], tAt = (k, t) => Math.max(0, Math.min(t + off[k], (L[k].duration || 0) - .05));
+  const seekAll = t => L.forEach((it, k) => { if (it.video) vids[k].currentTime = tAt(k, t); });
+  const move = p => seekAll(maxDur * p / 100);
+  const pos = h('input', { type: 'range', min: 0, max: maxDur || 1, step: .1, value: 0, oninput: e => { vv.forEach(v => v.pause()); seekAll(+e.target.value); } }); pos.setAttribute('aria-label', 'Posición en todos los videos');
+  const sideCtl = h('div', { className: 'mm-ctl' }, ...(vv.length ? [btn('▶ Todos', () => { seekAll(+pos.value); vv.forEach(v => v.play().catch(() => {})); }), btn('⏸ Todos', () => vv.forEach(v => v.pause())), ...[10, 30, 50, 70, 90].map(p => btn(p + ' %', () => { move(p); pos.value = maxDur * p / 100; })), pos] : []), h('label', {}, 'Zoom ', zoom));
   /* cortina de fotogramas: mismo instante en A y B, con un divisor que se arrastra */
   const selA = opt('Archivo A', L.map((it, k) => [k, tag(k) + ' · ' + it.file.name])), selB = opt('Archivo B', L.map((it, k) => [k, tag(k) + ' · ' + it.file.name])); selB.value = '1';
   const hv = L.map((it, k) => it.video ? h('video', { src: urls[k], muted: true, playsInline: true, preload: 'auto' }) : null);
@@ -9019,7 +9043,7 @@ function compare(g) {
   async function render() {
     const my = ++tok, a = +selA.value, b = +selB.value, cw = L[a].w, ch = L[a].h; cmpStatus.textContent = 'Cargando fotogramas…';
     try {
-      const [fa, fb] = await Promise.all([frame(a, +time.value), frame(b, +time.value)]); if (my !== tok) return;
+      const [fa, fb] = await Promise.all([frame(a, +time.value + off[a]), frame(b, +time.value + off[b])]); if (my !== tok) return;
       cA.width = cB.width = cw; cA.height = cB.height = ch;
       const ga = cA.getContext('2d'), gb = cB.getContext('2d'); gb.fillStyle = '#000'; gb.fillRect(0, 0, cw, ch); ga.drawImage(fa, 0, 0, cw, ch);
       const sc = Math.min(cw / L[b].w, ch / L[b].h), dw = L[b].w * sc, dh = L[b].h * sc; gb.drawImage(fb, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
@@ -9028,10 +9052,33 @@ function compare(g) {
   }
   selA.addEventListener('change', render); selB.addEventListener('change', render);
   const curtainCtl = h('div', { className: 'mm-ctl' }, h('label', {}, 'A ', selA), h('label', {}, 'B ', selB), nudge(-1), nudge(-.1), time, timeTxt, nudge(.1), nudge(1), h('label', {}, 'Divisor ', cut));
+  const sig16 = src => { x16.drawImage(src, 0, 0, 16, 16); const d = x16.getImageData(0, 0, 16, 16).data, g = []; for (let i = 0; i < d.length; i += 4) g.push(d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11); return g; };
+  const dist16 = (p, q) => p.reduce((t, v, i) => t + Math.abs(v - q[i]), 0) / p.length;
+  let aTok = 0;
+  const refresh = () => { if (curtain.hidden) seekAll(+pos.value); else render(); };
+  async function autoAlign(k) {
+    if (!hv[0] || !hv[k]) { cmpStatus.textContent = 'La alineación automática solo funciona entre videos.'; return; }
+    const T = curtain.hidden ? +pos.value : +time.value, my = ++aTok;
+    try {
+      cmpStatus.textContent = 'Buscando en ' + tag(k) + ' el mismo momento que ' + tag(0) + ' en ' + clock(T) + '…';
+      const ref = sig16(await frame(0, T + off[0]));
+      if (Math.max(...ref) - Math.min(...ref) < 25) { cmpStatus.textContent = 'Ese fotograma es casi uniforme (negro o liso). Elige un momento con imagen y vuelve a alinear.'; return; }
+      const dur = L[k].duration, c = T + off[0], lo = Math.max(0, c - 10), hi = Math.min(dur - .05, c + 10), n = Math.max(1, Math.ceil((hi - lo) / .5));
+      let best = [Infinity, c]; const tryT = async t => { const d = dist16(ref, sig16(await frame(k, t))); if (d < best[0]) best = [d, t]; };
+      for (let i = 0; i <= n; i++) { if (my !== aTok) return; cmpStatus.textContent = 'Buscando… ' + Math.round(i / n * 80) + ' %'; await tryT(Math.min(hi, lo + i * .5)); }
+      const c2 = best[1]; for (let t = Math.max(0, c2 - .5); t <= Math.min(dur - .05, c2 + .5); t += .05) { if (my !== aTok) return; await tryT(t); }
+      off[k] = Math.round((best[1] - T) * 100) / 100; offIn[k].value = off[k];
+      cmpStatus.textContent = 'Desfase de ' + tag(k) + ': ' + (off[k] > 0 ? '+' : '') + off[k] + ' s · ' + (best[0] > 12 ? 'no coincide bien (diferencia ' + best[0].toFixed(1) + '), revisa a ojo' : 'buen ajuste');
+      refresh();
+    } catch (e) { cmpStatus.textContent = 'No pude alinear: ' + e.message; }
+  }
+  const alignable = L[0].video && L.some((it, k) => k && it.video);
+  L.forEach((it, k) => { if (k) offIn[k] = h('input', { type: 'number', step: .1, value: 0, onchange: () => { off[k] = +offIn[k].value || 0; refresh(); } }); });
+  const alignRow = h('div', { className: 'mm-ctl', hidden: !alignable }, h('strong', { textContent: 'Alinear:' }), ...L.flatMap((it, k) => k && it.video ? [h('label', {}, 'Desfase ' + tag(k) + ' (s) ', offIn[k]), btn('Alinear ' + tag(k) + ' con ' + tag(0) + ' automáticamente', () => autoAlign(k))] : []), h('small', { textContent: 'Si uno empieza antes o después, el desfase hace que el mismo momento coincida. Primero elige un momento con imagen.' }));
   const tabS = btn('Lado a lado', () => show(false)), tabC = btn('Cortina de fotogramas', () => show(true));
   const show = c => { side.hidden = sideCtl.hidden = c; curtain.hidden = curtainCtl.hidden = !c; tabS.setAttribute('aria-pressed', String(!c)); tabC.setAttribute('aria-pressed', String(c)); vv.forEach(v => v.pause()); if (c) render(); else cmpStatus.textContent = 'Pasa el dedo o el cursor por un video con zoom para mirar el mismo detalle en todos.'; };
   cmpFs = document.fullscreenEnabled && cmpDlg.requestFullscreen ? btn('Pantalla completa', () => document.fullscreenElement ? document.exitFullscreen() : cmpDlg.requestFullscreen().catch(() => {})) : null;
-  cmpDlg.append(h('div', { className: 'mm-top' }, h('strong', { textContent: 'Comparar ' + L.length + ' archivos' }), h('div', { className: 'mm-seg' }, tabS, tabC), ...(cmpFs ? [cmpFs] : []), btn('✕ Cerrar', () => cmpDlg.close())), sideCtl, curtainCtl, cmpStatus, h('div', { className: 'mm-main' }, side, curtain), data);
+  cmpDlg.append(h('div', { className: 'mm-top' }, h('strong', { textContent: 'Comparar ' + L.length + ' archivos' }), h('div', { className: 'mm-seg' }, tabS, tabC), ...(cmpFs ? [cmpFs] : []), btn('✕ Cerrar', () => cmpDlg.close())), alignRow, sideCtl, curtainCtl, cmpStatus, h('div', { className: 'mm-main' }, side, curtain), data);
   setX(50); show(false); if (!cmpDlg.open) cmpDlg.showModal();
   (async () => { for (let k = 0; k < L.length; k++) { if (!L[k].video) continue; await fpsOf(L[k]); if (!fpsTd[k] || !fpsTd[k].isConnected) return; fpsTd[k].textContent = fpsText(L[k]); } const t = L.map(fpsText), d = L.some(i => i.video) && new Set(t).size > 1; fpsTd.forEach(td => { if (td.isConnected) td.className = d ? 'mm-diff' : ''; }); })();
 }
@@ -9055,7 +9102,7 @@ function draw() {
   const ready = isReady(), L = live(); if (view === 'dups' && (!ready || !L.length)) view = 'list'; const dv = view === 'dups';
   banner.hidden = !dv; let n;
   if (dv) {
-    const groups = L.map(({ exact, g }) => ({ exact, g: g.filter(pass).sort(order) })).filter(x => x.g.length > 1).sort((A, B) => (B.exact - A.exact) || (sort.value === 'count' ? (desc ? B.g.length - A.g.length : A.g.length - B.g.length) : order(A.g[0], B.g[0])));
+    const groups = L.map(({ exact, g }) => ({ exact, g: g.filter(pass).sort(order) })).filter(x => x.g.length > 1).sort((A, B) => (sort.value === 'count' ? (desc ? B.g.length - A.g.length : A.g.length - B.g.length) : order(A.g[0], B.g[0])) || (B.exact - A.exact));
     grid.replaceChildren(...groups.flatMap(({ exact, g }) => { const b = best(g); return [h('h3', { textContent: (exact ? 'Duplicados exactos (mismos bytes)' : 'Posibles coincidencias (revísalas)') + ': ' + g.length }), h('div', { className: 'mm-gact' }, btn('Comparar', () => compare(g), 'btn primary'), btn('Quitar los demás y conservar el sugerido', () => removeMany(g.filter(i => i !== b), (g.length - 1) + ' archivos de este grupo'))), ...g.map(i => card(i, g, i === b && why(g, b)))]; })); n = groups.length;
   } else { const list = items.filter(pass).sort(order); grid.replaceChildren(...list.map(i => card(i, list))); n = list.length; }
   empty.hidden = !!items.length || busy; empty.textContent = scope === 'sel' ? 'No hay imágenes ni videos seleccionados. Marca archivos en la lista o cambia a «Todos».' : 'No hay imágenes ni videos en «Mis archivos».';
@@ -9075,7 +9122,8 @@ async function sync() {
     status.textContent = 'Analizando ' + (++n) + ' de ' + todo.length + '…';
     try {
       let r = keep() ? await idb('readonly', s => s.get(keyOf(e))).catch(() => null) : null;
-      if (!r) { r = await probe(e.file); if (keep()) idb('readwrite', s => s.put({ video: r.video, duration: r.duration, w: r.w, h: r.h, hashes: r.hashes, thumb: r.thumb }, keyOf(e))).then(stats).catch(() => {}); }
+      if (r && r.video && r.v !== 2) r = null;
+      if (!r) { r = await probe(e.file); if (keep()) idb('readwrite', s => s.put({ video: r.video, duration: r.duration, w: r.w, h: r.h, hashes: r.hashes, head: r.head, tail: r.tail, v: r.v, thumb: r.thumb }, keyOf(e))).then(stats).catch(() => {}); }
       cache.set(e.id, Object.assign(r, { file: e.file, id: e.id }));
     } catch (_) { bad++; }
     if (n % 4 === 0) { rebuild(); busy = false; draw(); busy = true; }
