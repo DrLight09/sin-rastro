@@ -70,3 +70,4 @@
 .mm-data{max-height:34vh;overflow:auto;border:1px solid #8886;border-radius:8px;padding:6px}
 .mm-data summary{cursor:pointer;font-weight:600}
 @media(max-width:700px){.mm-side{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(var(--rm),minmax(0,1fr))}.mm-cap{max-width:80%}}
+.mm-line{pointer-events:auto;cursor:ew-resize;width:4px}.mm-line::before{content:'';position:absolute;inset:0 -14px}.mm-line::after{content:'↔';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:2.4rem;height:2.4rem;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;box-shadow:0 0 6px #000;font-size:1.1rem}.mm-line:focus-visible{outline:2px solid #4af}

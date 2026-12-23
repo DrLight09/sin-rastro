@@ -1162,6 +1162,7 @@ dialog::backdrop{background:rgba(10,16,13,.5);backdrop-filter:blur(3px)}
 .mm-data{max-height:34vh;overflow:auto;border:1px solid #8886;border-radius:8px;padding:6px}
 .mm-data summary{cursor:pointer;font-weight:600}
 @media(max-width:700px){.mm-side{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(var(--rm),minmax(0,1fr))}.mm-cap{max-width:80%}}
+.mm-line{pointer-events:auto;cursor:ew-resize;width:4px}.mm-line::before{content:'';position:absolute;inset:0 -14px}.mm-line::after{content:'↔';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:2.4rem;height:2.4rem;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;box-shadow:0 0 6px #000;font-size:1.1rem}.mm-line:focus-visible{outline:2px solid #4af}
 </style>
 </head>
 <body>
@@ -7625,19 +7626,35 @@ function similarity(a, b, w, h) {
   }
   return { mse: se / x.length, ssim: n ? sum / n : 1 };
 }
+/* Busca el desfase d (tiempo de B = tiempo de A + d) con correlación normalizada, que no cambia con brillo ni contraste.
+   Primero prueba «mismos instantes» (un video es la continuación del otro); si no coincide, explora ±15 s y afina. */
+async function findOffset(A, B) {
+  const refs = [], small = Math.min(A.secs, B.secs), norm = x => { const m = x.reduce((t, v) => t + v, 0) / x.length, z = Array.from(x, v => v - m), sd = Math.sqrt(z.reduce((t, v) => t + v * v, 0) / z.length); return sd < 8 ? null : z.map(v => v / sd); };
+  for (const p of [.5, .3, .7, .15, .85, .4, .6]) { if (refs.length >= 3) break; await seek(A.el, small * p); const z = norm(luma(A.el, 32, 32)); if (z) refs.push({ t: small * p, z }); }
+  if (!refs.length) return { delta: 0 };
+  const score = async d => { let s = 0; for (const r of refs) { await seek(B.el, Math.min(B.secs - .05, Math.max(0, r.t + d))); const y = norm(luma(B.el, 32, 32)); s += y ? 1 - r.z.reduce((t, v, i) => t + v * y[i], 0) / r.z.length : 1; } return s / refs.length; };
+  let best = { d: 0, s: await score(0) };
+  if (best.s > .1) {
+    for (let d = -15; d <= 15; d += 1) if (d) { const s = await score(d); if (s < best.s) best = { d, s }; }
+    const c = best.d; for (let d = c - 1; d <= c + 1; d += .1) { const s = await score(d); if (s < best.s) best = { d: Math.round(d * 100) / 100, s }; }
+  }
+  return { delta: best.s > .25 ? 0 : best.d };
+}
 async function compare(A, B) {
   const visual = m => m.kind === 'image' || (m.kind === 'video' && m.playable);
   if (!visual(A) || !visual(B)) return null;
   if (Math.abs(A.w / A.h - B.w / B.h) / (A.w / A.h) > .02) return { why: 'No calculo el parecido porque A y B tienen proporciones distintas.' };
   const small = A.w * A.h <= B.w * B.h ? A : B, k = Math.min(1, 1280 / Math.max(small.w, small.h)), w = Math.max(8, Math.round(small.w * k)), h = Math.max(8, Math.round(small.h * k));
   const vids = [A, B].filter(m => m.kind === 'video');
-  if (vids.length === 2 && Math.abs(A.secs - B.secs) > .5) return { why: 'No calculo el parecido porque los videos duran distinto: los cuadros no coincidirían.' };
   if (vids.length === 1) return { why: 'No calculo el parecido entre una imagen y un video.' };
   const res = [];
   if (!vids.length) res.push(similarity(A.el, B.el, w, h));
-  else for (let i = 0; i < 5; i++) { const t = Math.min(A.secs, B.secs) * (i + .5) / 5; await seek(A.el, t); await seek(B.el, t); res.push(similarity(A.el, B.el, w, h)); }
+  let delta = 0, lo = 0, hi = Math.min(A.secs, B.secs);
+  if (vids.length === 2 && Math.abs(A.secs - B.secs) > .5) ({ delta } = await findOffset(A, B));
+  if (vids.length === 2) { lo = Math.max(0, -delta); hi = Math.min(A.secs, B.secs - delta); if (hi - lo < 1) return { why: 'Los dos videos no comparten un tramo en común, así que no hay fotogramas que comparar.' }; }
+  if (vids.length) for (let i = 0; i < 5; i++) { const t = lo + (hi - lo) * (i + .5) / 5; await seek(A.el, t); await seek(B.el, t + delta); res.push(similarity(A.el, B.el, w, h)); }
   const mse = res.reduce((s, r) => s + r.mse, 0) / res.length, ssim = res.reduce((s, r) => s + r.ssim, 0) / res.length;
-  return { w, h, ssim, psnr: mse ? 10 * Math.log10(65025 / mse) : Infinity };
+  return { w, h, ssim, psnr: mse ? 10 * Math.log10(65025 / mse) : Infinity, note: vids.length === 2 && Math.abs(A.secs - B.secs) > .5 ? 'Los videos duran distinto: se comparó el tramo que comparten (' + (hi - lo).toFixed(1) + ' s)' + (Math.abs(delta) > .04 ? ', con B desplazado ' + (delta > 0 ? '+' : '') + delta.toFixed(2) + ' s respecto a A.' : ', en los mismos instantes.') : '' };
 }
 
 /* ---- interfaz ---- */
@@ -7731,6 +7748,7 @@ async function draw() {
     if (turn !== drawTurn) return;
     simBox.replaceChildren(); if (!s) return;
     simBox.append(h('p', { class: 'note info', text: s.why || `Parecido visual entre A y B: SSIM ${num(s.ssim, 4)} (1 = idénticos) · PSNR ${isFinite(s.psnr) ? num(s.psnr, 1) + ' dB' : 'infinito (sin diferencias)'}. Comparados a ${s.w} × ${s.h} px${A.kind === 'video' ? ', en 5 momentos' : ''}. Solo tiene sentido si son versiones del mismo contenido; no dice cuál es mejor.` }));
+    if (s.note) simBox.append(h('p', { class: 'note info', text: s.note }));
   }
 }
 q('#qslots').append(makeSlot('A'), makeSlot('B'));
@@ -8899,31 +8917,38 @@ const keyOf = e => e.key || e.name + '|' + e.file.size + '|' + e.file.lastModifi
 let items = [], shown = [], stop = false, busy = false, at = 0;
 const wait = (el, ev) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error('tiempo agotado')), 10000); el.addEventListener(ev, () => { clearTimeout(t); ok(); }, { once: true }); el.addEventListener('error', () => { clearTimeout(t); no(new Error('no se puede leer')); }, { once: true }); });
 const cv = h('canvas', { width: 9, height: 8 }), cx = cv.getContext('2d', { willReadFrequently: true }), c16 = h('canvas', { width: 16, height: 16 }), x16 = c16.getContext('2d', { willReadFrequently: true });
-function dhash(src) {
-  cx.drawImage(src, 0, 0, 9, 8); const d = cx.getImageData(0, 0, 9, 8).data, g = [], bits = [];
-  for (let i = 0; i < d.length; i += 4) g.push(d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11);
-  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) bits.push(g[y * 9 + x] > g[y * 9 + x + 1]);
-  return Math.max(...g) - Math.min(...g) < 12 ? null : bits;
+/* Firma de un fotograma: 16×16 en gris, restando la media y normalizando (la correlación resultante no cambia con brillo ni contraste).
+   Devuelve null si es liso (negro o un solo tono): no aporta información para comparar. */
+function sigOf(src) {
+  x16.drawImage(src, 0, 0, 16, 16); const d = x16.getImageData(0, 0, 16, 16).data, g = new Float32Array(256); let m = 0;
+  for (let i = 0; i < 256; i++) { g[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11; m += g[i]; }
+  m /= 256; let ss = 0, mx = 0; for (let i = 0; i < 256; i++) { g[i] -= m; ss += g[i] * g[i]; mx = Math.max(mx, Math.abs(g[i])); }
+  if (Math.sqrt(ss / 256) < 8) return null;
+  const k = 127 / mx, v = new Int8Array(256); let n = 0; for (let i = 0; i < 256; i++) { v[i] = Math.round(g[i] * k); n += v[i] * v[i]; }
+  return { v, n: Math.sqrt(n) };
 }
+const ncc = (a, b) => { let d = 0; for (let i = 0; i < 256; i++) d += a.v[i] * b.v[i]; return d / (a.n * b.n); };
 function thumb(src, w, ht) { const k = 160 / Math.max(w, ht), c = h('canvas', { width: w * k || 1, height: ht * k || 1 }); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .7); }
-const HEAD = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+/* Índice temporal: los tiempos son ABSOLUTOS y salen de una cuadrícula de paso 5·2ⁿ s, así dos videos de distinta duración
+   comparten instantes (el de 6 min y el de 12 min coinciden en cada múltiplo de 20 s). Más 8 s de inicio (cada 1 s) y 6 del final. */
+const HEAD = [0, 1, 2, 3, 4, 5, 6, 7], gridStep = d => d <= 200 ? 5 : d <= 400 ? 10 : d <= 800 ? 20 : d <= 1600 ? 40 : 80;
+async function sampleVideo(el, it) {
+  const at = async t => { if (Math.abs(el.currentTime - t) > .001) { const sk = wait(el, 'seeked'); el.currentTime = t; await sk; } return sigOf(el); };
+  const D = it.duration, st = gridStep(D), times = new Set(HEAD.filter(t => t < D - .2));
+  for (let t = st; t < D - .2; t += st) times.add(t);
+  for (const t of [...times].sort((a, b) => a - b)) { it.s.push({ t, f: await at(t) }); if (t === 0) it.thumb = thumb(el, it.w, it.h); }
+  for (let k = 0; k < 6; k++) { let t = D - .5 - k, f = null, tries = 0; while (t > 1 && !(f = await at(t)) && tries++ < 8) t -= 1; it.e.push({ k, t, f }); }
+}
 async function probe(file) {
   const url = URL.createObjectURL(file), video = file.type.startsWith('video/') || /\.(mp4|m4v|webm|mov|mkv|ogv)$/i.test(file.name);
-  const it = { file, video, duration: 0, hashes: [] };
+  const it = { file, video, duration: 0, s: [], e: [], v: 3 };
   try {
     const el = video ? h('video', { muted: true, preload: 'auto' }) : new Image();
     const ready = wait(el, video ? 'loadeddata' : 'load'); el.src = url; await ready;
     it.w = video ? el.videoWidth : el.naturalWidth; it.h = video ? el.videoHeight : el.naturalHeight;
     if (!it.w) throw new Error('sin imagen');
-    if (video) {
-      it.duration = Number.isFinite(el.duration) ? el.duration : 0;
-      const at = async t => { if (Math.abs(el.currentTime - t) > .001) { const sk = wait(el, 'seeked'); el.currentTime = t; await sk; } return dhash(el); };
-      it.head = []; for (const t of HEAD) { it.head.push(t < it.duration - .2 ? await at(t) : null); if (t === 0) it.thumb = thumb(el, it.w, it.h); }
-      it.tail = []; for (let k = 0; k < 10; k++) { const t = it.duration - .5 - k; it.tail.push(t > 1 ? await at(t) : null); }
-      it.v = 2;
-      for (const p of [.1, .3, .5, .7, .9]) { const seek = wait(el, 'seeked'); el.currentTime = it.duration * p; await seek; it.hashes.push(dhash(el)); }
-      el.removeAttribute('src'); el.load();
-    } else { it.hashes.push(dhash(el)); it.thumb = thumb(el, it.w, it.h); }
+    if (video) { it.duration = Number.isFinite(el.duration) ? el.duration : 0; await sampleVideo(el, it); el.removeAttribute('src'); el.load(); }
+    else { it.s.push({ t: 0, f: sigOf(el) }); it.thumb = thumb(el, it.w, it.h); }
     return it;
   } finally { URL.revokeObjectURL(url); }
 }
@@ -8935,25 +8960,34 @@ async function same(a, b) {
   }
   return !stop;
 }
-const dist = (p, q) => p.filter((v, k) => v !== q[k]).length;
-function seqMatch(x, y) {
-  let best = Infinity;
-  if (!x || !y) return best;
-  for (let sh = -4; sh <= 4; sh++) {
-    let n = 0, sum = 0;
-    for (let i = 0; i < x.length; i++) { const j = i + sh; if (j < 0 || j >= y.length || !x[i] || !y[j]) continue; n++; sum += dist(x[i], y[j]); }
-    if (n >= 4) best = Math.min(best, sum / n);
+/* Un candidato de alineación es un conjunto de pares de fotogramas que se corresponderían si el contenido fuera el mismo:
+   mismos instantes absolutos (el corto dentro del largo), inicio desplazado ±3 s (uno empieza tarde) o final desplazado. */
+const TAU = .9;
+function align(a, b) {
+  const out = [], bs = new Map(b.s.map(x => [x.t, x.f])), put = (kind, list, shared, shift) => out.push({ kind, shift, shared: Math.max(0, shared), pairs: list.filter(([x, y]) => x && y) });
+  put('mismos instantes', a.s.map(x => [x.f, bs.get(x.t)]), Math.min(a.duration, b.duration), 0);
+  if (a.video) {
+    for (let sh = -3; sh <= 3; sh++) if (sh) put('inicio desplazado', a.s.filter(x => x.t < 8).map(x => [x.f, bs.get(x.t + sh)]), Math.min(a.duration, b.duration - sh) - Math.max(0, -sh), sh);
+    for (let sh = -2; sh <= 2; sh++) put('final', a.e.map(x => [x.f, (b.e[x.k + sh] || {}).f]), Math.min(a.duration, b.duration), sh);
   }
+  return out;
+}
+function judge(c, a) {
+  const P = c.pairs, need = a.video ? (a.duration <= 20 ? 3 : 4) : 1, thr = a.video ? TAU : .95;
+  if (P.length < need) return null;
+  const maxFail = Math.floor(P.length * .15); let fail = 0, sum = 0;
+  for (const [x, y] of P) { const q = ncc(x, y); sum += q; if (q < thr && ++fail > maxFail) return null; }
+  if (P.length > 2) { let diff = 0; for (let i = 1; i < P.length; i++) if (ncc(P[i][0], P[i - 1][0]) < .97) diff++; if (diff < 2) return null; }   // si todos los fotogramas son casi iguales entre sí, no hay evidencia
+  return { sim: sum / P.length, n: P.length, kind: c.kind, shared: c.shared, shift: c.shift };
+}
+function matchPair(a, b) {
+  if (a.video !== b.video || Math.abs(a.w / a.h - b.w / b.h) > .08) return null;
+  let best = null;
+  for (const c of align(a, b)) { const r = judge(c, a); if (r && (!best || r.n > best.n || r.n === best.n && r.sim > best.sim)) best = r; }
   return best;
 }
-function similar(a, b) {
-  if (a.video !== b.video || Math.abs(a.w / a.h - b.w / b.h) > .05) return false;
-  if (a.video && (seqMatch(a.head, b.head) <= 8 || seqMatch(a.tail, b.tail) <= 8)) return true;
-  if (Math.abs(a.duration - b.duration) > Math.max(2, a.duration * .05)) return false;
-  let n = 0, sum = 0;
-  a.hashes.forEach((x, i) => { const y = b.hashes[i]; if (x && y) { n++; sum += dist(x, y); } });
-  return n >= (a.video ? 3 : 1) && sum / n <= 8;
-}
+const similar = (a, b) => !!matchPair(a, b);
+window.__mm = { matchPair, align, ncc };
 const dlg = h('dialog', { className: 'pwdlg mm-dlg' }); dlg.setAttribute('aria-label', 'Visor multimedia');
 const status = h('p', { className: 'help' }), grid = h('div', { className: 'mm-grid' }), stage = h('div', { className: 'mm-stage' });
 const opt = (label, list) => { const s = h('select', {}, ...list.map(([v, t]) => new Option(t, v))); s.setAttribute('aria-label', label); return s; };
@@ -8991,9 +9025,13 @@ async function fpsOf(it) {
 const fpsText = i => !i.video ? '—' : i.fps == null ? 'Calculando…' : i.fps ? i.fps + ' fps' : 'No disponible en este navegador';
 const fmtT = t => { t = Math.round(t); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
 const likeness = (a, b) => {
-  let n = 0, sum = 0; a.hashes.forEach((x, i) => { const y = b.hashes[i]; if (x && y) { n++; sum += dist(x, y); } });
-  const c = [n ? sum / n : Infinity, a.video ? seqMatch(a.head, b.head) : Infinity, a.video ? seqMatch(a.tail, b.tail) : Infinity].filter(Number.isFinite);
-  return c.length ? Math.round((1 - Math.min(...c) / 64) * 100) + ' %' : '—';
+  let best = null;
+  for (const c of align(a, b)) {
+    const n = c.pairs.length; if (n < (a.video ? 2 : 1)) continue;
+    const sim = c.pairs.reduce((t, [x, y]) => t + ncc(x, y), 0) / n, score = sim * Math.min(1, n / 4);
+    if (!best || score > best.score) best = { score, sim, shared: c.shared };
+  }
+  return best ? Math.round(Math.max(0, best.sim) * 100) + ' %' + (a.video ? ' en ' + fmtDur(best.shared) + ' en común' : '') : 'sin fotogramas comparables';
 };
 const cmpDlg = h('dialog', { className: 'mm-full' }); cmpDlg.setAttribute('aria-label', 'Comparar archivos'); document.body.append(cmpDlg);
 let cmpUrls = [], cmpFs = null;
@@ -9031,8 +9069,9 @@ function compare(g) {
   const wrap = h('div', { className: 'mm-cwrap' }, cA, cB, line, capA, capB), curtain = h('div', { className: 'mm-curtain' }, wrap);
   const fit = () => { if (!cA.width) return; const sc = Math.min(curtain.clientWidth / cA.width, curtain.clientHeight / cA.height); wrap.style.width = cA.width * sc + 'px'; wrap.style.height = cA.height * sc + 'px'; };
   new ResizeObserver(fit).observe(curtain);
-  const cut = h('input', { type: 'range', min: 0, max: 100, step: .1, value: 50, oninput: e => setX(+e.target.value) }); cut.setAttribute('aria-label', 'Divisor entre A y B');
-  const setX = v => { v = Math.max(0, Math.min(100, v)); cB.style.clipPath = 'inset(0 0 0 ' + v + '%)'; line.style.left = 'calc(' + v + '% - 1.5px)'; cut.value = v; };
+  Object.entries({ role: 'slider', tabindex: '0', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '50', 'aria-label': 'Divisor entre A y B: arrástralo o usa las flechas' }).forEach(([k, v]) => line.setAttribute(k, v));
+  line.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setX(+line.getAttribute('aria-valuenow') + (e.key === 'ArrowLeft' ? -2 : 2)); } });
+  const setX = v => { v = Math.max(0, Math.min(100, v)); cB.style.clipPath = 'inset(0 0 0 ' + v + '%)'; line.style.left = 'calc(' + v + '% - 1.5px)'; line.setAttribute('aria-valuenow', String(Math.round(v))); };
   const drag = e => { const r = wrap.getBoundingClientRect(); setX((e.clientX - r.left) / r.width * 100); };
   wrap.addEventListener('pointerdown', e => { wrap.setPointerCapture(e.pointerId); drag(e); wrap.onpointermove = drag; }); wrap.addEventListener('pointerup', () => { wrap.onpointermove = null; });
   const timeTxt = h('input', { type: 'text', value: '0:00', size: 7, inputMode: 'numeric', onchange: () => { const t = parseT(timeTxt.value); if (Number.isFinite(t)) time.value = Math.min(Math.max(t, 0), maxDur); timeTxt.value = clock(time.value); render(); } }); timeTxt.setAttribute('aria-label', 'Momento (minutos:segundos)');
@@ -9051,7 +9090,7 @@ function compare(g) {
     } catch (e) { if (my === tok) cmpStatus.textContent = 'No pude leer el fotograma: ' + e.message; }
   }
   selA.addEventListener('change', render); selB.addEventListener('change', render);
-  const curtainCtl = h('div', { className: 'mm-ctl' }, h('label', {}, 'A ', selA), h('label', {}, 'B ', selB), nudge(-1), nudge(-.1), time, timeTxt, nudge(.1), nudge(1), h('label', {}, 'Divisor ', cut));
+  const curtainCtl = h('div', { className: 'mm-ctl' }, h('label', {}, 'A ', selA), h('label', {}, 'B ', selB), nudge(-1), nudge(-.1), time, timeTxt, nudge(.1), nudge(1));
   const sig16 = src => { x16.drawImage(src, 0, 0, 16, 16); const d = x16.getImageData(0, 0, 16, 16).data, g = []; for (let i = 0; i < d.length; i += 4) g.push(d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11); return g; };
   const dist16 = (p, q) => p.reduce((t, v, i) => t + Math.abs(v - q[i]), 0) / p.length;
   let aTok = 0;
@@ -9122,8 +9161,8 @@ async function sync() {
     status.textContent = 'Analizando ' + (++n) + ' de ' + todo.length + '…';
     try {
       let r = keep() ? await idb('readonly', s => s.get(keyOf(e))).catch(() => null) : null;
-      if (r && r.video && r.v !== 2) r = null;
-      if (!r) { r = await probe(e.file); if (keep()) idb('readwrite', s => s.put({ video: r.video, duration: r.duration, w: r.w, h: r.h, hashes: r.hashes, head: r.head, tail: r.tail, v: r.v, thumb: r.thumb }, keyOf(e))).then(stats).catch(() => {}); }
+      if (r && r.v !== 3) r = null;
+      if (!r) { r = await probe(e.file); if (keep()) idb('readwrite', s => s.put({ video: r.video, duration: r.duration, w: r.w, h: r.h, s: r.s, e: r.e, v: r.v, thumb: r.thumb }, keyOf(e))).then(stats).catch(() => {}); }
       cache.set(e.id, Object.assign(r, { file: e.file, id: e.id }));
     } catch (_) { bad++; }
     if (n % 4 === 0) { rebuild(); busy = false; draw(); busy = true; }

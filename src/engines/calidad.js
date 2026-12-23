@@ -264,19 +264,35 @@ function similarity(a, b, w, h) {
   }
   return { mse: se / x.length, ssim: n ? sum / n : 1 };
 }
+/* Busca el desfase d (tiempo de B = tiempo de A + d) con correlación normalizada, que no cambia con brillo ni contraste.
+   Primero prueba «mismos instantes» (un video es la continuación del otro); si no coincide, explora ±15 s y afina. */
+async function findOffset(A, B) {
+  const refs = [], small = Math.min(A.secs, B.secs), norm = x => { const m = x.reduce((t, v) => t + v, 0) / x.length, z = Array.from(x, v => v - m), sd = Math.sqrt(z.reduce((t, v) => t + v * v, 0) / z.length); return sd < 8 ? null : z.map(v => v / sd); };
+  for (const p of [.5, .3, .7, .15, .85, .4, .6]) { if (refs.length >= 3) break; await seek(A.el, small * p); const z = norm(luma(A.el, 32, 32)); if (z) refs.push({ t: small * p, z }); }
+  if (!refs.length) return { delta: 0 };
+  const score = async d => { let s = 0; for (const r of refs) { await seek(B.el, Math.min(B.secs - .05, Math.max(0, r.t + d))); const y = norm(luma(B.el, 32, 32)); s += y ? 1 - r.z.reduce((t, v, i) => t + v * y[i], 0) / r.z.length : 1; } return s / refs.length; };
+  let best = { d: 0, s: await score(0) };
+  if (best.s > .1) {
+    for (let d = -15; d <= 15; d += 1) if (d) { const s = await score(d); if (s < best.s) best = { d, s }; }
+    const c = best.d; for (let d = c - 1; d <= c + 1; d += .1) { const s = await score(d); if (s < best.s) best = { d: Math.round(d * 100) / 100, s }; }
+  }
+  return { delta: best.s > .25 ? 0 : best.d };
+}
 async function compare(A, B) {
   const visual = m => m.kind === 'image' || (m.kind === 'video' && m.playable);
   if (!visual(A) || !visual(B)) return null;
   if (Math.abs(A.w / A.h - B.w / B.h) / (A.w / A.h) > .02) return { why: 'No calculo el parecido porque A y B tienen proporciones distintas.' };
   const small = A.w * A.h <= B.w * B.h ? A : B, k = Math.min(1, 1280 / Math.max(small.w, small.h)), w = Math.max(8, Math.round(small.w * k)), h = Math.max(8, Math.round(small.h * k));
   const vids = [A, B].filter(m => m.kind === 'video');
-  if (vids.length === 2 && Math.abs(A.secs - B.secs) > .5) return { why: 'No calculo el parecido porque los videos duran distinto: los cuadros no coincidirían.' };
   if (vids.length === 1) return { why: 'No calculo el parecido entre una imagen y un video.' };
   const res = [];
   if (!vids.length) res.push(similarity(A.el, B.el, w, h));
-  else for (let i = 0; i < 5; i++) { const t = Math.min(A.secs, B.secs) * (i + .5) / 5; await seek(A.el, t); await seek(B.el, t); res.push(similarity(A.el, B.el, w, h)); }
+  let delta = 0, lo = 0, hi = Math.min(A.secs, B.secs);
+  if (vids.length === 2 && Math.abs(A.secs - B.secs) > .5) ({ delta } = await findOffset(A, B));
+  if (vids.length === 2) { lo = Math.max(0, -delta); hi = Math.min(A.secs, B.secs - delta); if (hi - lo < 1) return { why: 'Los dos videos no comparten un tramo en común, así que no hay fotogramas que comparar.' }; }
+  if (vids.length) for (let i = 0; i < 5; i++) { const t = lo + (hi - lo) * (i + .5) / 5; await seek(A.el, t); await seek(B.el, t + delta); res.push(similarity(A.el, B.el, w, h)); }
   const mse = res.reduce((s, r) => s + r.mse, 0) / res.length, ssim = res.reduce((s, r) => s + r.ssim, 0) / res.length;
-  return { w, h, ssim, psnr: mse ? 10 * Math.log10(65025 / mse) : Infinity };
+  return { w, h, ssim, psnr: mse ? 10 * Math.log10(65025 / mse) : Infinity, note: vids.length === 2 && Math.abs(A.secs - B.secs) > .5 ? 'Los videos duran distinto: se comparó el tramo que comparten (' + (hi - lo).toFixed(1) + ' s)' + (Math.abs(delta) > .04 ? ', con B desplazado ' + (delta > 0 ? '+' : '') + delta.toFixed(2) + ' s respecto a A.' : ', en los mismos instantes.') : '' };
 }
 
 /* ---- interfaz ---- */
@@ -370,6 +386,7 @@ async function draw() {
     if (turn !== drawTurn) return;
     simBox.replaceChildren(); if (!s) return;
     simBox.append(h('p', { class: 'note info', text: s.why || `Parecido visual entre A y B: SSIM ${num(s.ssim, 4)} (1 = idénticos) · PSNR ${isFinite(s.psnr) ? num(s.psnr, 1) + ' dB' : 'infinito (sin diferencias)'}. Comparados a ${s.w} × ${s.h} px${A.kind === 'video' ? ', en 5 momentos' : ''}. Solo tiene sentido si son versiones del mismo contenido; no dice cuál es mejor.` }));
+    if (s.note) simBox.append(h('p', { class: 'note info', text: s.note }));
   }
 }
 q('#qslots').append(makeSlot('A'), makeSlot('B'));
