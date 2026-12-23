@@ -1163,6 +1163,12 @@ dialog::backdrop{background:rgba(10,16,13,.5);backdrop-filter:blur(3px)}
 .mm-data summary{cursor:pointer;font-weight:600}
 @media(max-width:700px){.mm-side{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(var(--rm),minmax(0,1fr))}.mm-cap{max-width:80%}}
 .mm-line{pointer-events:auto;cursor:ew-resize;width:4px}.mm-line::before{content:'';position:absolute;inset:0 -14px}.mm-line::after{content:'↔';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:2.4rem;height:2.4rem;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;box-shadow:0 0 6px #000;font-size:1.1rem}.mm-line:focus-visible{outline:2px solid #4af}
+/* Divisor sobre el video: se agarra por el tirador, no crea barras de desplazamiento */
+.qline{margin-left:-2px;pointer-events:auto;touch-action:none;cursor:ew-resize}
+.qline::after{content:'↔';position:absolute;top:var(--ky,50%);left:0;width:28px;height:28px;transform:translate(var(--kt,-50%),-50%);border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;box-shadow:0 0 6px #000;font-size:.9rem}
+.qline:focus-visible{outline:2px solid #4af}
+.mm-line::after{left:0!important;transform:translate(var(--kt,-50%),-50%)!important}
+.mm-full{overflow:hidden}
 </style>
 </head>
 <body>
@@ -7694,11 +7700,21 @@ function wipeView(A, B) {
   const a = mk(A), b = mk(B), top = h('div', { class: 'qtop' }, a), line = h('i', { class: 'qline' });
   const inner = h('div', { class: 'qinner' }, b, top, line), stage = h('div', { class: 'qstage' }, inner);
   stage.style.aspectRatio = A.w + ' / ' + A.h;
-  const range = h('input', { type: 'range', min: 0, max: 100, value: 50, 'aria-label': 'Divisor entre A y B' });
-  const set = () => { const z = +zoom.value, edge = (stage.scrollLeft + stage.clientWidth * range.value / 100) / (stage.clientWidth * z) * 100; top.style.clipPath = `inset(0 ${100 - edge}% 0 0)`; line.style.left = edge + '%'; };
+  const pos = { v: 50 };   // posición del divisor, en % de la parte visible del recuadro
   const zoom = h('select', { 'aria-label': 'Zoom', onchange: () => { inner.style.width = inner.style.height = zoom.value * 100 + '%'; set(); } }, [1, 2, 4, 8].map(z => h('option', { value: z, text: 'Zoom ' + z + '×' })));
-  range.oninput = set; stage.onscroll = set; set();
-  const box = h('div', { class: 'tpanel' }, h('h2', { text: 'Comparador visual' }), h('p', { class: 'help', text: 'A se ve a la izquierda del divisor y B a la derecha. Con zoom, desplaza la imagen para revisar detalles.' }), stage, range, h('div', { class: 'trow' }, zoom));
+  const set = () => {
+    const z = +zoom.value, w = stage.clientWidth || 1, edge = Math.max(0, Math.min(100, (stage.scrollLeft / w + pos.v / 100) / z * 100));
+    top.style.clipPath = `inset(0 ${100 - edge}% 0 0)`; line.style.left = edge + '%';
+    line.style.setProperty('--ky', (stage.scrollTop + stage.clientHeight / 2) + 'px'); line.style.setProperty('--kt', pos.v > 90 ? '-100%' : pos.v < 10 ? '0%' : '-50%');
+    line.setAttribute('aria-valuenow', String(Math.round(pos.v)));
+  };
+  Object.entries({ role: 'slider', tabindex: '0', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': 'Divisor entre A y B: arrástralo o usa las flechas' }).forEach(([k, v]) => line.setAttribute(k, v));
+  const drag = e => { const r = stage.getBoundingClientRect(); pos.v = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)); set(); };
+  line.addEventListener('pointerdown', e => { e.preventDefault(); line.setPointerCapture(e.pointerId); line.onpointermove = drag; });
+  for (const ev of ['pointerup', 'pointercancel']) line.addEventListener(ev, () => { line.onpointermove = null; });
+  line.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); pos.v = Math.max(0, Math.min(100, pos.v + (e.key === 'ArrowLeft' ? -2 : 2))); set(); } });
+  stage.onscroll = set; new ResizeObserver(set).observe(stage); set();   // se recalcula al tener tamaño real (antes quedaba a la izquierda)
+  const box = h('div', { class: 'tpanel' }, h('h2', { text: 'Comparador visual' }), h('p', { class: 'help', text: 'A se ve a la izquierda del divisor y B a la derecha. Arrastra el divisor sobre la imagen. Con zoom, desplaza la imagen para revisar detalles.' }), stage, h('div', { class: 'trow' }, zoom));
   if (A.kind === 'video') {
     const time = h('input', { type: 'range', min: 0, max: Math.min(A.secs, B.secs), step: .01, value: 0, 'aria-label': 'Momento del video' });
     const stop = () => { a.pause(); b.pause(); play.textContent = 'Reproducir ambos'; };
@@ -9071,7 +9087,7 @@ function compare(g) {
   new ResizeObserver(fit).observe(curtain);
   Object.entries({ role: 'slider', tabindex: '0', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '50', 'aria-label': 'Divisor entre A y B: arrástralo o usa las flechas' }).forEach(([k, v]) => line.setAttribute(k, v));
   line.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setX(+line.getAttribute('aria-valuenow') + (e.key === 'ArrowLeft' ? -2 : 2)); } });
-  const setX = v => { v = Math.max(0, Math.min(100, v)); cB.style.clipPath = 'inset(0 0 0 ' + v + '%)'; line.style.left = 'calc(' + v + '% - 1.5px)'; line.setAttribute('aria-valuenow', String(Math.round(v))); };
+  const setX = v => { v = Math.max(0, Math.min(100, v)); cB.style.clipPath = 'inset(0 0 0 ' + v + '%)'; line.style.setProperty('--kt', v > 90 ? '-100%' : v < 10 ? '0%' : '-50%'); line.style.left = 'calc(' + v + '% - 1.5px)'; line.setAttribute('aria-valuenow', String(Math.round(v))); };
   const drag = e => { const r = wrap.getBoundingClientRect(); setX((e.clientX - r.left) / r.width * 100); };
   wrap.addEventListener('pointerdown', e => { wrap.setPointerCapture(e.pointerId); drag(e); wrap.onpointermove = drag; }); wrap.addEventListener('pointerup', () => { wrap.onpointermove = null; });
   const timeTxt = h('input', { type: 'text', value: '0:00', size: 7, inputMode: 'numeric', onchange: () => { const t = parseT(timeTxt.value); if (Number.isFinite(t)) time.value = Math.min(Math.max(t, 0), maxDur); timeTxt.value = clock(time.value); render(); } }); timeTxt.setAttribute('aria-label', 'Momento (minutos:segundos)');
@@ -9206,6 +9222,9 @@ const stopBtn = btn('Detener', () => { stop = true; }), dupBtn = btn('Buscar dup
 const filters = h('details', { className: 'mm-filters', open: true }, h('summary', { textContent: 'Filtros y orden' }), h('div', { className: 'mm-fgrid' }, f('Tipo', kind), h('label', { className: 'mm-f' }, durLbl, h('div', { className: 'mm-pair' }, min, h('span', { textContent: '–', 'aria-hidden': 'true' }), max)), h('label', { className: 'mm-f' }, sizeLbl, mb), f('Alto mínimo (px)', height), f('Buscar', text)), clearF);
 const autoBox = h('input', { type: 'checkbox', checked: true, onchange: () => { try { localStorage.setItem('sr-mm-auto', autoBox.checked ? '1' : '0'); } catch (_) {} arm(); } });
 try { autoBox.checked = localStorage.getItem('sr-mm-auto') !== '0'; } catch (_) {}
+const BG = 'sr-mm-bg', bgBox = h('input', { type: 'checkbox', checked: false, onchange: () => { try { localStorage.setItem(BG, bgBox.checked ? '1' : '0'); } catch (_) {} if (bgBox.checked) bgSync(); } });
+try { bgBox.checked = localStorage.getItem(BG) === '1'; } catch (_) {}
+const bgSync = () => { const k = scope; scope = 'all'; sync(); scope = k; };
 const keepBox = h('input', { type: 'checkbox', checked: keep(), onchange: () => { try { localStorage.setItem(KEEP, keepBox.checked ? '1' : '0'); } catch (_) {} stats(); } });
 const saved = h('p', { className: 'help' });
 async function stats() { try { const all = await idb('readonly', s => s.getAll()); saved.textContent = all.length ? all.length + ' análisis guardados (≈ ' + Math.max(1, Math.round(all.reduce((a, r) => a + (r.thumb ? r.thumb.length : 0) + 200, 0) / 1024)) + ' KB).' : 'No hay análisis guardados.'; } catch (_) { saved.textContent = ''; } }
@@ -9217,7 +9236,7 @@ const fmtGrid = h('div', { className: 'mm-fgrid' },
   f('Fecha', fsel('date', 'Formato de fecha', [['local', 'Del sistema'], ['iso', 'Año-mes-día']])),
   f('Velocidad de datos', fsel('rate', 'Unidad de velocidad', [['kbps', 'kbps'], ['mbps', 'Mbps']])));
 function applyFmt() { durLbl.textContent = 'Duración (' + durUnit()[0] + ')'; sizeLbl.textContent = 'Tamaño mínimo (' + sizeUnit()[0] + ')'; draw(); if (stageFn) stageFn(); }
-const memory = h('details', { className: 'mm-filters' }, h('summary', { textContent: 'Opciones y memoria' }), h('p', { className: 'help', textContent: 'Cómo se muestran los datos (los filtros usan las mismas unidades):' }), fmtGrid, h('label', {}, autoBox, ' Buscar duplicados automáticamente tras 5 segundos sin tocar nada'), h('p', { className: 'help', textContent: 'Mientras no cierres la aplicación, lo ya analizado se conserva aunque cambies de pantalla. Si lo activas, también se guarda en este dispositivo (miniaturas y huellas, unos 8 KB por archivo) para no volver a analizar los mismos archivos; no guarda los archivos.' }), h('label', {}, keepBox, ' Recordar análisis en este dispositivo'), saved, btn('Borrar análisis guardados', async () => { if (confirm('¿Borrar todos los análisis guardados? Se volverán a calcular cuando hagan falta.')) { await idb('readwrite', s => s.clear()).catch(() => {}); stats(); } }));
+const memory = h('details', { className: 'mm-filters' }, h('summary', { textContent: 'Opciones y memoria' }), h('p', { className: 'help', textContent: 'Cómo se muestran los datos (los filtros usan las mismas unidades):' }), fmtGrid, h('label', {}, autoBox, ' Buscar duplicados automáticamente tras 5 segundos sin tocar nada'), h('label', {}, bgBox, ' Analizar los archivos en segundo plano en cuanto los añades (así el visor ya los tiene analizados; gasta batería y procesador)'), h('p', { className: 'help', textContent: 'Mientras no cierres la aplicación, lo ya analizado se conserva aunque cambies de pantalla. Si lo activas, también se guarda en este dispositivo (miniaturas y huellas, unos 8 KB por archivo) para no volver a analizar los mismos archivos; no guarda los archivos.' }), h('label', {}, keepBox, ' Recordar análisis en este dispositivo'), saved, btn('Borrar análisis guardados', async () => { if (confirm('¿Borrar todos los análisis guardados? Se volverán a calcular cuando hagan falta.')) { await idb('readwrite', s => s.clear()).catch(() => {}); stats(); } }));
 const banner = h('div', { className: 'alert warn mm-banner', hidden: true }, 'Mostrando solo duplicados. ', btn('Ver todos', () => { view = 'list'; draw(); ui(); }), btn('Quitar sobrantes exactos', bulkExact), btn('Copiar lista de sobrantes', copyList), h('small', { textContent: 'Quitar solo los saca de esta lista: para borrarlos de tu celular o carpeta hazlo desde tu gestor de archivos (usa «Copiar lista»).' }));
 const empty = h('p', { className: 'help', hidden: true });
 function ui() {
@@ -9230,9 +9249,9 @@ for (const c of [kind, sort, min, max, mb, height, text]) c.addEventListener('in
 let idle;
 function arm() { clearTimeout(idle); if (!dlg.open || !autoBox.checked) return; idle = setTimeout(async () => { if (!dlg.open) return; if (busy) return arm(); if (items.length > 1 && !isReady()) { await computeDups(true); draw(); ui(); } }, 5000); }
 for (const ev of ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart']) dlg.addEventListener(ev, arm, true);
-dlg.addEventListener('close', () => { stop = true; clearTimeout(idle); clearStage(); });
+dlg.addEventListener('close', () => { if (!bgBox.checked) stop = true; clearTimeout(idle); clearStage(); });
 dlg.addEventListener('keydown', e => { if (stage.firstChild && !e.target.matches('input,select,video') && /^Arrow(Left|Right)$/.test(e.key)) open(shown, at + (e.key === 'ArrowLeft' ? -1 : 1)); });
-Visor.on('change', () => { if (dlg.open) sync(); });
+Visor.on('change', () => { if (dlg.open) sync(); else if (bgBox.checked) bgSync(); });
 document.body.append(dlg);
 const ref = document.querySelector('#pj-open') || document.querySelector('header button');
 const entry = h('button', { type: 'button', className: ref ? ref.className : 'btn', textContent: '▶ Visor', title: 'Ver imágenes y videos de Mis archivos', onclick: () => { scope = Visor.workspace.entries.some(e => media(e.file) && Visor.workspace.isSelected(e.id)) ? 'sel' : 'all'; ui(); dlg.showModal(); sync(); } }); entry.setAttribute('aria-label', 'Visor multimedia');

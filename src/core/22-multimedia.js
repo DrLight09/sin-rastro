@@ -182,7 +182,7 @@ function compare(g) {
   new ResizeObserver(fit).observe(curtain);
   Object.entries({ role: 'slider', tabindex: '0', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '50', 'aria-label': 'Divisor entre A y B: arrástralo o usa las flechas' }).forEach(([k, v]) => line.setAttribute(k, v));
   line.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setX(+line.getAttribute('aria-valuenow') + (e.key === 'ArrowLeft' ? -2 : 2)); } });
-  const setX = v => { v = Math.max(0, Math.min(100, v)); cB.style.clipPath = 'inset(0 0 0 ' + v + '%)'; line.style.left = 'calc(' + v + '% - 1.5px)'; line.setAttribute('aria-valuenow', String(Math.round(v))); };
+  const setX = v => { v = Math.max(0, Math.min(100, v)); cB.style.clipPath = 'inset(0 0 0 ' + v + '%)'; line.style.setProperty('--kt', v > 90 ? '-100%' : v < 10 ? '0%' : '-50%'); line.style.left = 'calc(' + v + '% - 1.5px)'; line.setAttribute('aria-valuenow', String(Math.round(v))); };
   const drag = e => { const r = wrap.getBoundingClientRect(); setX((e.clientX - r.left) / r.width * 100); };
   wrap.addEventListener('pointerdown', e => { wrap.setPointerCapture(e.pointerId); drag(e); wrap.onpointermove = drag; }); wrap.addEventListener('pointerup', () => { wrap.onpointermove = null; });
   const timeTxt = h('input', { type: 'text', value: '0:00', size: 7, inputMode: 'numeric', onchange: () => { const t = parseT(timeTxt.value); if (Number.isFinite(t)) time.value = Math.min(Math.max(t, 0), maxDur); timeTxt.value = clock(time.value); render(); } }); timeTxt.setAttribute('aria-label', 'Momento (minutos:segundos)');
@@ -317,6 +317,9 @@ const stopBtn = btn('Detener', () => { stop = true; }), dupBtn = btn('Buscar dup
 const filters = h('details', { className: 'mm-filters', open: true }, h('summary', { textContent: 'Filtros y orden' }), h('div', { className: 'mm-fgrid' }, f('Tipo', kind), h('label', { className: 'mm-f' }, durLbl, h('div', { className: 'mm-pair' }, min, h('span', { textContent: '–', 'aria-hidden': 'true' }), max)), h('label', { className: 'mm-f' }, sizeLbl, mb), f('Alto mínimo (px)', height), f('Buscar', text)), clearF);
 const autoBox = h('input', { type: 'checkbox', checked: true, onchange: () => { try { localStorage.setItem('sr-mm-auto', autoBox.checked ? '1' : '0'); } catch (_) {} arm(); } });
 try { autoBox.checked = localStorage.getItem('sr-mm-auto') !== '0'; } catch (_) {}
+const BG = 'sr-mm-bg', bgBox = h('input', { type: 'checkbox', checked: false, onchange: () => { try { localStorage.setItem(BG, bgBox.checked ? '1' : '0'); } catch (_) {} if (bgBox.checked) bgSync(); } });
+try { bgBox.checked = localStorage.getItem(BG) === '1'; } catch (_) {}
+const bgSync = () => { const k = scope; scope = 'all'; sync(); scope = k; };
 const keepBox = h('input', { type: 'checkbox', checked: keep(), onchange: () => { try { localStorage.setItem(KEEP, keepBox.checked ? '1' : '0'); } catch (_) {} stats(); } });
 const saved = h('p', { className: 'help' });
 async function stats() { try { const all = await idb('readonly', s => s.getAll()); saved.textContent = all.length ? all.length + ' análisis guardados (≈ ' + Math.max(1, Math.round(all.reduce((a, r) => a + (r.thumb ? r.thumb.length : 0) + 200, 0) / 1024)) + ' KB).' : 'No hay análisis guardados.'; } catch (_) { saved.textContent = ''; } }
@@ -328,7 +331,7 @@ const fmtGrid = h('div', { className: 'mm-fgrid' },
   f('Fecha', fsel('date', 'Formato de fecha', [['local', 'Del sistema'], ['iso', 'Año-mes-día']])),
   f('Velocidad de datos', fsel('rate', 'Unidad de velocidad', [['kbps', 'kbps'], ['mbps', 'Mbps']])));
 function applyFmt() { durLbl.textContent = 'Duración (' + durUnit()[0] + ')'; sizeLbl.textContent = 'Tamaño mínimo (' + sizeUnit()[0] + ')'; draw(); if (stageFn) stageFn(); }
-const memory = h('details', { className: 'mm-filters' }, h('summary', { textContent: 'Opciones y memoria' }), h('p', { className: 'help', textContent: 'Cómo se muestran los datos (los filtros usan las mismas unidades):' }), fmtGrid, h('label', {}, autoBox, ' Buscar duplicados automáticamente tras 5 segundos sin tocar nada'), h('p', { className: 'help', textContent: 'Mientras no cierres la aplicación, lo ya analizado se conserva aunque cambies de pantalla. Si lo activas, también se guarda en este dispositivo (miniaturas y huellas, unos 8 KB por archivo) para no volver a analizar los mismos archivos; no guarda los archivos.' }), h('label', {}, keepBox, ' Recordar análisis en este dispositivo'), saved, btn('Borrar análisis guardados', async () => { if (confirm('¿Borrar todos los análisis guardados? Se volverán a calcular cuando hagan falta.')) { await idb('readwrite', s => s.clear()).catch(() => {}); stats(); } }));
+const memory = h('details', { className: 'mm-filters' }, h('summary', { textContent: 'Opciones y memoria' }), h('p', { className: 'help', textContent: 'Cómo se muestran los datos (los filtros usan las mismas unidades):' }), fmtGrid, h('label', {}, autoBox, ' Buscar duplicados automáticamente tras 5 segundos sin tocar nada'), h('label', {}, bgBox, ' Analizar los archivos en segundo plano en cuanto los añades (así el visor ya los tiene analizados; gasta batería y procesador)'), h('p', { className: 'help', textContent: 'Mientras no cierres la aplicación, lo ya analizado se conserva aunque cambies de pantalla. Si lo activas, también se guarda en este dispositivo (miniaturas y huellas, unos 8 KB por archivo) para no volver a analizar los mismos archivos; no guarda los archivos.' }), h('label', {}, keepBox, ' Recordar análisis en este dispositivo'), saved, btn('Borrar análisis guardados', async () => { if (confirm('¿Borrar todos los análisis guardados? Se volverán a calcular cuando hagan falta.')) { await idb('readwrite', s => s.clear()).catch(() => {}); stats(); } }));
 const banner = h('div', { className: 'alert warn mm-banner', hidden: true }, 'Mostrando solo duplicados. ', btn('Ver todos', () => { view = 'list'; draw(); ui(); }), btn('Quitar sobrantes exactos', bulkExact), btn('Copiar lista de sobrantes', copyList), h('small', { textContent: 'Quitar solo los saca de esta lista: para borrarlos de tu celular o carpeta hazlo desde tu gestor de archivos (usa «Copiar lista»).' }));
 const empty = h('p', { className: 'help', hidden: true });
 function ui() {
@@ -341,9 +344,9 @@ for (const c of [kind, sort, min, max, mb, height, text]) c.addEventListener('in
 let idle;
 function arm() { clearTimeout(idle); if (!dlg.open || !autoBox.checked) return; idle = setTimeout(async () => { if (!dlg.open) return; if (busy) return arm(); if (items.length > 1 && !isReady()) { await computeDups(true); draw(); ui(); } }, 5000); }
 for (const ev of ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart']) dlg.addEventListener(ev, arm, true);
-dlg.addEventListener('close', () => { stop = true; clearTimeout(idle); clearStage(); });
+dlg.addEventListener('close', () => { if (!bgBox.checked) stop = true; clearTimeout(idle); clearStage(); });
 dlg.addEventListener('keydown', e => { if (stage.firstChild && !e.target.matches('input,select,video') && /^Arrow(Left|Right)$/.test(e.key)) open(shown, at + (e.key === 'ArrowLeft' ? -1 : 1)); });
-Visor.on('change', () => { if (dlg.open) sync(); });
+Visor.on('change', () => { if (dlg.open) sync(); else if (bgBox.checked) bgSync(); });
 document.body.append(dlg);
 const ref = document.querySelector('#pj-open') || document.querySelector('header button');
 const entry = h('button', { type: 'button', className: ref ? ref.className : 'btn', textContent: '▶ Visor', title: 'Ver imágenes y videos de Mis archivos', onclick: () => { scope = Visor.workspace.entries.some(e => media(e.file) && Visor.workspace.isSelected(e.id)) ? 'sel' : 'all'; ui(); dlg.showModal(); sync(); } }); entry.setAttribute('aria-label', 'Visor multimedia');

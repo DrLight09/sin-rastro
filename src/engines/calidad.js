@@ -332,11 +332,21 @@ function wipeView(A, B) {
   const a = mk(A), b = mk(B), top = h('div', { class: 'qtop' }, a), line = h('i', { class: 'qline' });
   const inner = h('div', { class: 'qinner' }, b, top, line), stage = h('div', { class: 'qstage' }, inner);
   stage.style.aspectRatio = A.w + ' / ' + A.h;
-  const range = h('input', { type: 'range', min: 0, max: 100, value: 50, 'aria-label': 'Divisor entre A y B' });
-  const set = () => { const z = +zoom.value, edge = (stage.scrollLeft + stage.clientWidth * range.value / 100) / (stage.clientWidth * z) * 100; top.style.clipPath = `inset(0 ${100 - edge}% 0 0)`; line.style.left = edge + '%'; };
+  const pos = { v: 50 };   // posición del divisor, en % de la parte visible del recuadro
   const zoom = h('select', { 'aria-label': 'Zoom', onchange: () => { inner.style.width = inner.style.height = zoom.value * 100 + '%'; set(); } }, [1, 2, 4, 8].map(z => h('option', { value: z, text: 'Zoom ' + z + '×' })));
-  range.oninput = set; stage.onscroll = set; set();
-  const box = h('div', { class: 'tpanel' }, h('h2', { text: 'Comparador visual' }), h('p', { class: 'help', text: 'A se ve a la izquierda del divisor y B a la derecha. Con zoom, desplaza la imagen para revisar detalles.' }), stage, range, h('div', { class: 'trow' }, zoom));
+  const set = () => {
+    const z = +zoom.value, w = stage.clientWidth || 1, edge = Math.max(0, Math.min(100, (stage.scrollLeft / w + pos.v / 100) / z * 100));
+    top.style.clipPath = `inset(0 ${100 - edge}% 0 0)`; line.style.left = edge + '%';
+    line.style.setProperty('--ky', (stage.scrollTop + stage.clientHeight / 2) + 'px'); line.style.setProperty('--kt', pos.v > 90 ? '-100%' : pos.v < 10 ? '0%' : '-50%');
+    line.setAttribute('aria-valuenow', String(Math.round(pos.v)));
+  };
+  Object.entries({ role: 'slider', tabindex: '0', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': 'Divisor entre A y B: arrástralo o usa las flechas' }).forEach(([k, v]) => line.setAttribute(k, v));
+  const drag = e => { const r = stage.getBoundingClientRect(); pos.v = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)); set(); };
+  line.addEventListener('pointerdown', e => { e.preventDefault(); line.setPointerCapture(e.pointerId); line.onpointermove = drag; });
+  for (const ev of ['pointerup', 'pointercancel']) line.addEventListener(ev, () => { line.onpointermove = null; });
+  line.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); pos.v = Math.max(0, Math.min(100, pos.v + (e.key === 'ArrowLeft' ? -2 : 2))); set(); } });
+  stage.onscroll = set; new ResizeObserver(set).observe(stage); set();   // se recalcula al tener tamaño real (antes quedaba a la izquierda)
+  const box = h('div', { class: 'tpanel' }, h('h2', { text: 'Comparador visual' }), h('p', { class: 'help', text: 'A se ve a la izquierda del divisor y B a la derecha. Arrastra el divisor sobre la imagen. Con zoom, desplaza la imagen para revisar detalles.' }), stage, h('div', { class: 'trow' }, zoom));
   if (A.kind === 'video') {
     const time = h('input', { type: 'range', min: 0, max: Math.min(A.secs, B.secs), step: .01, value: 0, 'aria-label': 'Momento del video' });
     const stop = () => { a.pause(); b.pause(); play.textContent = 'Reproducir ambos'; };
