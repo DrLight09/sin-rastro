@@ -33,12 +33,12 @@ async function fidelity(originalUrl, outputUrl, start, secs) {
   return sum / 5;
 }
 
-async function compress(file, { codec, mbps, start, secs, hardware, progress }) {
+async function compress(file, { codec, mbps, width, height, start, secs, hardware, progress }) {
   const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
   const output = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });
   const conversion = await Conversion.init({
     input, output, trim: { start, end: start + secs },
-    video: { codec, quality: new Quality({ bitrate: mbps * MB }), forceTranscode: true, ...(hardware ? { hardwareAcceleration: 'prefer-hardware' } : {}) },
+    video: { codec, width, height, fit: 'fill', quality: new Quality({ bitrate: mbps * MB }), forceTranscode: true, ...(hardware ? { hardwareAcceleration: 'prefer-hardware' } : {}) },
   });
   if (!conversion.isValid) throw new Error('El navegador no puede convertirlo: ' + conversion.discardedTracks.map(d => d.reason).join(', '));
   current = conversion;
@@ -65,20 +65,25 @@ async function run() {
     const duration = await input.computeDuration();
     const width = await track.getDisplayWidth(), height = await track.getDisplayHeight();
     const stats = await track.computePacketStats(300);
+    /* H.264 y H.265 exigen medidas pares (un video puede mostrarse a 1081 px de ancho) */
+    const outW = width - width % 2, outH = height - height % 2;
+    /* las tasas salen de la del original: pedir tanto o más que él no ahorra nada */
+    const source = file.size * 8 / duration / MB;
     const secs = Math.min(30, duration), start = Math.max(0, Math.min(duration - secs, duration / 2));
     report.push(`Equipo: ${navigator.userAgent}`,
       `Original: ${width}×${height}, ${n(stats.averagePacketRate, 2)} fps, ${n(duration)} s, ${n(file.size / MB)} MB, códec ${await track.getCodec()}`,
       `Tramo: ${n(secs)} s desde el segundo ${n(start)}`);
     const originalUrl = URL.createObjectURL(file); urls.push(originalUrl);
-    const codec = $('#codec').value, rates = [4, 6, 8];
-    if (!await canEncodeVideo(codec, { width, height, quality: new Quality({ bitrate: 6 * MB }) })) throw new Error(`Este equipo no puede codificar ${codec === 'avc' ? 'H.264' : 'H.265'} a ${width}×${height}.`);
-    const probe = await VideoEncoder.isConfigSupported({ codec: codec === 'avc' ? 'avc1.640034' : 'hvc1.1.6.L153.B0', width, height, bitrate: 6 * MB, hardwareAcceleration: 'prefer-hardware' }).catch(() => null);
+    const codec = $('#codec').value, rates = [.3, .45, .65].map(f => Math.round(source * f * 10) / 10);
+    if (!await canEncodeVideo(codec, { width: outW, height: outH, quality: new Quality({ bitrate: 6 * MB }) })) throw new Error(`Este equipo no puede codificar ${codec === 'avc' ? 'H.264' : 'H.265'} a ${outW}×${outH}.`);
+    const probe = await VideoEncoder.isConfigSupported({ codec: codec === 'avc' ? 'avc1.640034' : 'hvc1.1.6.L153.B0', width: outW, height: outH, bitrate: 6 * MB, hardwareAcceleration: 'prefer-hardware' }).catch(() => null);
     const hardware = !!probe?.supported;
+    report.push(`Salida: ${outW}×${outH}; original ≈ ${n(source)} Mbps`);
     report.push(`Códec de salida: ${codec}; codificador por hardware: ${hardware ? 'disponible' : 'no anunciado'}`);
     for (const [i, mbps] of rates.entries()) {
       if (cancelled) break;
       const label = `Prueba ${i + 1} de ${rates.length} (${mbps} Mbps)`;
-      const r = await compress(file, { codec, mbps, start, secs, hardware, progress: p => say(`${label}: ${Math.round(p * 100)} %`, p) });
+      const r = await compress(file, { codec, mbps, width: outW, height: outH, start, secs, hardware, progress: p => say(`${label}: ${Math.round(p * 100)} %`, p) });
       say(`${label}: midiendo el parecido…`);
       const url = URL.createObjectURL(r.blob); urls.push(url);
       const ssim = await fidelity(originalUrl, url, start, secs).catch(() => null);
