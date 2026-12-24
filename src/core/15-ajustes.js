@@ -20,7 +20,7 @@
 
   const files = Visor.nav.add({ id: 'tray', domId: 'sh-hide', order: 10, label: 'Ocultar archivos', icon: 'M3 5h18v14H3zM9 5v14',
     run: () => prefs.set('hideTray', !P.hideTray), visible: () => document.body.classList.contains('is-working') });
-  Visor.nav.add({ id: 'settings', domId: 'cfg-open', order: 40, label: 'Ajustes', bar: true, icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z', run: () => openDialog() });
+  Visor.nav.add({ id: 'settings', domId: 'cfg-open', order: 40, label: 'Ajustes', bar: true, icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z', run: () => openScreen() });
   function apply() {
     const b = document.body;
     b.classList.toggle('hide-install', !P.showInstall);
@@ -37,23 +37,29 @@
   };
   Visor.prefs = prefs;
 
-  function openDialog() {
-    const dlg = t('dialog', { class: 'pwdlg cfg-dlg', 'aria-label': 'Ajustes' });
+  /* pantalla completa (como el Visor): «atrás» del teléfono, Esc o la flecha la cierran */
+  let screen = null;
+  function openScreen() {
+    if (screen) return;
+    const dlg = screen = t('dialog', { class: 'cfg-screen', 'aria-label': 'Ajustes' });
+    const close = Visor.router.openLayer(() => { screen = null; dlg.close(); dlg.remove(); }, 5);
     const opt = (key, title, desc, invert) => {
       const id = 'cfg-' + key, cb = t('input', { type: 'checkbox', id, checked: invert ? !P[key] : !!P[key], onchange: () => prefs.set(key, invert ? !cb.checked : cb.checked) });
       return t('div', { class: 'cfg-row' }, cb, t('label', { htmlFor: id }, t('b', { text: title }), t('small', { text: desc })));
     };
-    const done = t('button', { type: 'button', class: 'btn primary', text: 'Listo', onclick: () => dlg.close() });
-    const reset = t('button', { type: 'button', class: 'btn', text: 'Restablecer', onclick: () => { prefs.reset(); dlg.close(); } });
-    dlg.append(t('h2', { text: 'Ajustes', style: 'margin:0 0 4px' }),
+    const back = t('button', { type: 'button', class: 'btn cfg-back', 'aria-label': 'Volver', onclick: () => close() });
+    back.innerHTML = SVG('M15 5l-7 7 7 7');
+    const reset = t('button', { type: 'button', class: 'btn', text: 'Restablecer', onclick: () => { prefs.reset(); dlg.querySelectorAll('input').forEach(cb => { const k = cb.id.slice(4); cb.checked = !!P[k]; }); } });
+    dlg.append(t('div', { class: 'cfg-top' }, back, t('h2', { text: 'Ajustes' })), t('div', { class: 'cfg-body' },
       t('p', { class: 'md-info', style: 'margin:0 0 10px', text: 'Solo se recuerdan estas preferencias de pantalla en este navegador. Tus archivos solo se guardan si tú creas un proyecto (botón «Proyectos»), y solo en este navegador.' }),
       opt('showInstall', 'Mostrar el botón «Instalar app»', 'Aparece solo si el navegador permite instalarla.'),
       opt('autoOpen', 'Abrir la primera acción al subir un archivo', 'Si está apagado, al subir un archivo eliges tú qué hacer con él.'),
       opt('hideTray', 'Ocultar la lista de archivos mientras edito', 'Deja más espacio para el contenido. También puedes usar el botón «Ocultar archivos» de arriba.'),
       opt('zipDate', 'Descargar en un .zip con la fecha original', 'El navegador no puede cambiar la fecha de un archivo que descarga. Dentro de un .zip la conserva: al extraerlo, el archivo vuelve a tener su fecha original y mantiene su lugar en la galería.'),
       opt('warnClose', 'Avisar al cerrar la pestaña con cambios sin guardar', 'Es el único aviso que muestra el propio navegador (no se puede personalizar). Si lo apagas, la app nunca usa ventanas del navegador.'),
-      t('div', { class: 'btns', style: 'margin-top:14px' }, done, reset));
-    dlg.addEventListener('close', () => dlg.remove());
+      t('div', { class: 'btns', style: 'margin-top:14px' }, reset)));
+    dlg.addEventListener('cancel', e => { e.preventDefault(); close(); });
+    dlg.addEventListener('close', () => close());
     document.body.append(dlg); dlg.showModal();
   }
   apply();

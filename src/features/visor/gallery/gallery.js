@@ -58,7 +58,7 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
   const meter = h('progress', { max: 1, 'aria-label': 'Progreso del análisis' });
   const statusBar = h('div', { class: 'vz-status' }, status, stop, again, meter);
   const grid = h('div', { class: 'vz-grid' });
-  const body = h('div', { class: 'vz-body' }, grid);
+  const body = h('div', { class: 'vz-body' });
 
   const selText = h('strong');
   const compareBtn = textBtn('Comparar', () => onCompare(state.items.filter(i => selected.has(i.id))), 'primary');
@@ -85,11 +85,13 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
     h('header', { class: 'vz-bar' },
       button('btn vz-icon', 'Cerrar el visor', onClose, icon('back')),
       h('div', { class: 'vz-title' }, h('h2', { text: 'Visor' }), count),
-      h('div', { class: 'vz-tools' }, textBtn('Carpeta', openFolder), folder, search, sort, dir, filterBtn,
-        button('btn vz-icon', 'Opciones', onSettings, icon('more')),
-        button('btn vz-icon primary', 'Añadir archivos', () => document.querySelector('#file').click(), icon('plus')))),
+      textBtn('Carpeta', openFolder), folder),
     h('nav', { class: 'vz-tabs', 'aria-label': 'Qué mostrar' }, tabs, marked),
-    filterPanel, statusBar, keepBar, body, selBar, dups.bar);
+    statusBar, body, selBar, dups.bar);
+  body.append(h('div', { class: 'vz-tools' }, search, sort, dir, filterBtn,
+    button('btn vz-icon', 'Opciones', onSettings, icon('more')),
+    button('btn vz-icon primary', 'Añadir archivos', () => document.querySelector('#file').click(), icon('plus'))),
+    filterPanel, keepBar, grid);
 
   function toggle(it, range) {
     if (range && last) {
@@ -146,7 +148,7 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
     for (const b of tabs) {
       b.setAttribute('aria-pressed', String(b.dataset.value === ui.tab));
       if (b.dataset.value === 'a') b.hidden = !all.some(i => i.audio);
-      if (b.dataset.value === 'dups') { b.textContent = groupCount == null ? 'Duplicados' : `Duplicados (${groupCount})`; b.disabled = all.length < 2; }
+      if (b.dataset.value === 'dups') { b.textContent = state.busy === 'dups' ? 'Duplicados…' : groupCount == null ? 'Duplicados' : `Duplicados (${groupCount})`; b.disabled = all.length < 2; }
     }
     marked.hidden = !canFilterMarked;
     marked.textContent = `Solo los marcados (${markedCount})`;
@@ -160,7 +162,9 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
     } else if (ui.tab === 'dups') {
       if (duplicatesReady()) {
         nodes = dups.render(pass, order);
-      } else if (!state.busy) nodes = [emptyState('La búsqueda no ha terminado.', textBtn('Buscar duplicados', computeDuplicates, 'primary'))];
+      } else if (state.busy) {
+        nodes = [emptyState(state.busy === 'dups' ? 'Buscando duplicados… Aparecerán aquí al terminar.' : 'Primero termino de analizar los archivos; después busco los duplicados.')];
+      } else nodes = [emptyState('La búsqueda no ha terminado.', textBtn('Buscar duplicados', computeDuplicates, 'primary'))];
     } else {
       shown = all.filter(pass).sort(order);
       nodes = shown.length ? [h('div', { class: 'vz-cards' }, shown.map(i => card(i, shown)))] : [emptyState('Ningún archivo coincide.', textBtn('Limpiar filtros', () => { search.value = ''; ui.filters.text = ''; clearFilters(); }))];
@@ -175,10 +179,10 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
       unread && `${unread} no se pudieron leer.`,
       state.failed && `${state.failed} comparaciones fallaron.`,
     ].filter(Boolean).join(' ');
-    status.textContent = state.progress || problems || ui.note;
+    status.textContent = state.progress || (state.busy === 'dups' ? 'Buscando duplicados…' : problems || ui.note);
     statusBar.hidden = !status.textContent;
-    stop.hidden = meter.hidden = !state.progress;
-    again.hidden = !problems || !!state.progress;
+    stop.hidden = meter.hidden = !state.busy;
+    again.hidden = !problems || !!state.busy;
     meter.value = state.ratio;
     keepBar.hidden = flag('sr-mm-keep') || all.length < 8;
     selBar.hidden = !selected.size;

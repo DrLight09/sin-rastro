@@ -4,6 +4,8 @@
 .vzd-seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
 .vzd-summary{margin:0 0 16px;font-weight:600}
 .vzd-card{min-width:0;display:flex;flex-direction:column;gap:2px}
+.vzd-card .vzd-state{margin-top:auto}
+.vzd-card .vz-meta:last-of-type,.vzd-card .vz-suggest{margin-bottom:4px}
 .vzd-card.out .vz-thumb{opacity:.4}
 .vzd-card p{margin:0}
 .vzd-state,.vzd-only{min-height:38px;margin-top:4px;font:inherit;font-size:.875rem;font-weight:600;color:inherit;background:none;border:1px solid var(--line-strong);border-radius:10px;cursor:pointer}

@@ -888,6 +888,12 @@ body.is-working #sh-hide{display:inline-flex}
 body.hide-install #pwa-install{display:none!important}
 @media(max-width:600px){#sh-hide span{display:none}header .hd-btn{padding:0 9px}}
 .cfg-dlg{max-width:440px}
+.cfg-screen{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--bg);color:var(--ink);overflow-y:auto}
+.cfg-top{position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+.cfg-top h2{margin:0;font-size:1.25rem}
+.cfg-top .cfg-back{flex:none;width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.cfg-back svg{flex:none}
+.cfg-body{max-width:640px;margin:0 auto;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 24px)}
 .cfg-row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
 .cfg-row input{flex:none;width:22px;height:22px;margin-top:2px;accent-color:var(--accent)}
 .cfg-row label{display:grid;gap:2px;cursor:pointer}
@@ -1230,6 +1236,8 @@ body:not(.has-files) #drop .drop-ico{width:48px;height:48px;margin-bottom:8px;ba
 .vzd-seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
 .vzd-summary{margin:0 0 16px;font-weight:600}
 .vzd-card{min-width:0;display:flex;flex-direction:column;gap:2px}
+.vzd-card .vzd-state{margin-top:auto}
+.vzd-card .vz-meta:last-of-type,.vzd-card .vz-suggest{margin-bottom:4px}
 .vzd-card.out .vz-thumb{opacity:.4}
 .vzd-card p{margin:0}
 .vzd-state,.vzd-only{min-height:38px;margin-top:4px;font:inherit;font-size:.875rem;font-weight:600;color:inherit;background:none;border:1px solid var(--line-strong);border-radius:10px;cursor:pointer}
@@ -1257,7 +1265,7 @@ body:not(.has-files) #drop .drop-ico{width:48px;height:48px;margin-bottom:8px;ba
 .vz-title{display:flex;align-items:baseline;gap:8px;margin-right:auto;min-width:0}
 .vz-title h2{margin:0;font-size:1.25rem}
 .vz-count,.vz-meta{color:var(--muted,#667);font-size:.8125rem}
-.vz-tools{display:flex;align-items:center;gap:8px}
+.vz-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:12px}
 .vz-field{min-width:0;min-height:var(--ctl-h,40px);padding:0 10px;font:inherit;font-size:.9375rem;color:inherit;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-ctl,10px)}
 .vz-search{width:14rem}
 .vz-tabs{display:flex;gap:4px;padding:0 16px;overflow-x:auto;border-bottom:1px solid var(--line-strong)}
@@ -1266,7 +1274,7 @@ body:not(.has-files) #drop .drop-ico{width:48px;height:48px;margin-bottom:8px;ba
 .vz-tab:disabled{opacity:.3;cursor:default}
 .vz-chip{flex:none;align-self:center;margin-left:auto;min-height:34px;padding:0 12px;font:inherit;font-size:.8125rem;color:inherit;background:none;border:1px solid var(--line-strong);border-radius:17px;cursor:pointer}
 .vz-chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.vz-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));align-items:end;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line-strong)}
+.vz-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));align-items:end;gap:10px;padding:0 0 12px;margin-bottom:12px;border-bottom:1px solid var(--line-strong)}
 .vz-label{display:grid;gap:4px;font-size:.8125rem;font-weight:600}
 .vz-status{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 16px;font-size:.875rem}
 .vz .vz-small{min-height:32px}
@@ -1325,9 +1333,10 @@ body:not(.has-files) #drop .drop-ico{width:48px;height:48px;margin-bottom:8px;ba
 .vz-nopreview{margin:auto;max-width:28rem;padding:16px;text-align:center}
 .vz-quality{margin-top:14px}
 .vz-quality>.btn[hidden]{display:none}
-.vz .vz-bar .vz-icon[aria-expanded="true"]{background:var(--accent)!important;color:var(--on-accent)!important;border-color:var(--accent)!important}
+.vz .vz-tools .vz-icon[aria-expanded="true"]{background:var(--accent)!important;color:var(--on-accent)!important;border-color:var(--accent)!important}
 
 .vz-status{flex-wrap:wrap}
+.vz-body>.vz-status{padding:0 0 12px}
 .vz-status progress{order:1;width:100%;height:6px;accent-color:currentColor}
 .vz-status [hidden]{display:none}
 </style>
@@ -8239,7 +8248,7 @@ window.Visor = (() => {
 
   const files = Visor.nav.add({ id: 'tray', domId: 'sh-hide', order: 10, label: 'Ocultar archivos', icon: 'M3 5h18v14H3zM9 5v14',
     run: () => prefs.set('hideTray', !P.hideTray), visible: () => document.body.classList.contains('is-working') });
-  Visor.nav.add({ id: 'settings', domId: 'cfg-open', order: 40, label: 'Ajustes', bar: true, icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z', run: () => openDialog() });
+  Visor.nav.add({ id: 'settings', domId: 'cfg-open', order: 40, label: 'Ajustes', bar: true, icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z', run: () => openScreen() });
   function apply() {
     const b = document.body;
     b.classList.toggle('hide-install', !P.showInstall);
@@ -8256,23 +8265,29 @@ window.Visor = (() => {
   };
   Visor.prefs = prefs;
 
-  function openDialog() {
-    const dlg = t('dialog', { class: 'pwdlg cfg-dlg', 'aria-label': 'Ajustes' });
+  /* pantalla completa (como el Visor): «atrás» del teléfono, Esc o la flecha la cierran */
+  let screen = null;
+  function openScreen() {
+    if (screen) return;
+    const dlg = screen = t('dialog', { class: 'cfg-screen', 'aria-label': 'Ajustes' });
+    const close = Visor.router.openLayer(() => { screen = null; dlg.close(); dlg.remove(); }, 5);
     const opt = (key, title, desc, invert) => {
       const id = 'cfg-' + key, cb = t('input', { type: 'checkbox', id, checked: invert ? !P[key] : !!P[key], onchange: () => prefs.set(key, invert ? !cb.checked : cb.checked) });
       return t('div', { class: 'cfg-row' }, cb, t('label', { htmlFor: id }, t('b', { text: title }), t('small', { text: desc })));
     };
-    const done = t('button', { type: 'button', class: 'btn primary', text: 'Listo', onclick: () => dlg.close() });
-    const reset = t('button', { type: 'button', class: 'btn', text: 'Restablecer', onclick: () => { prefs.reset(); dlg.close(); } });
-    dlg.append(t('h2', { text: 'Ajustes', style: 'margin:0 0 4px' }),
+    const back = t('button', { type: 'button', class: 'btn cfg-back', 'aria-label': 'Volver', onclick: () => close() });
+    back.innerHTML = SVG('M15 5l-7 7 7 7');
+    const reset = t('button', { type: 'button', class: 'btn', text: 'Restablecer', onclick: () => { prefs.reset(); dlg.querySelectorAll('input').forEach(cb => { const k = cb.id.slice(4); cb.checked = !!P[k]; }); } });
+    dlg.append(t('div', { class: 'cfg-top' }, back, t('h2', { text: 'Ajustes' })), t('div', { class: 'cfg-body' },
       t('p', { class: 'md-info', style: 'margin:0 0 10px', text: 'Solo se recuerdan estas preferencias de pantalla en este navegador. Tus archivos solo se guardan si tú creas un proyecto (botón «Proyectos»), y solo en este navegador.' }),
       opt('showInstall', 'Mostrar el botón «Instalar app»', 'Aparece solo si el navegador permite instalarla.'),
       opt('autoOpen', 'Abrir la primera acción al subir un archivo', 'Si está apagado, al subir un archivo eliges tú qué hacer con él.'),
       opt('hideTray', 'Ocultar la lista de archivos mientras edito', 'Deja más espacio para el contenido. También puedes usar el botón «Ocultar archivos» de arriba.'),
       opt('zipDate', 'Descargar en un .zip con la fecha original', 'El navegador no puede cambiar la fecha de un archivo que descarga. Dentro de un .zip la conserva: al extraerlo, el archivo vuelve a tener su fecha original y mantiene su lugar en la galería.'),
       opt('warnClose', 'Avisar al cerrar la pestaña con cambios sin guardar', 'Es el único aviso que muestra el propio navegador (no se puede personalizar). Si lo apagas, la app nunca usa ventanas del navegador.'),
-      t('div', { class: 'btns', style: 'margin-top:14px' }, done, reset));
-    dlg.addEventListener('close', () => dlg.remove());
+      t('div', { class: 'btns', style: 'margin-top:14px' }, reset)));
+    dlg.addEventListener('cancel', e => { e.preventDefault(); close(); });
+    dlg.addEventListener('close', () => close());
     document.body.append(dlg); dlg.showModal();
   }
   apply();
@@ -9327,7 +9342,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     clusters.sort((a, b) => lead(a[0], b[0]));
     const used = /* @__PURE__ */ new Set(), groups = [];
     const pairs = clusters.length * (clusters.length - 1) / 2;
-    let done = 0, failed = 0;
+    let done = 0, failed = 0, painted = Date.now();
     for (const [i, c] of clusters.entries()) {
       if (stopped2()) return null;
       const rest = clusters.length - i - 1;
@@ -9339,6 +9354,10 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       let sim = 1, trimmed = false;
       for (const other of clusters.slice(i + 1)) {
         progress(false, done++, pairs);
+        if (Date.now() - painted > 100) {
+          await new Promise((r) => setTimeout(r));
+          painted = Date.now();
+        }
         if (stopped2()) return null;
         if (used.has(other) || dismissed2.has(pairKey(c[0], other[0]))) continue;
         const hit = matchPair(c[0], other[0], level2);
@@ -9352,7 +9371,6 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       }
       const g = members.flat();
       if (g.length > 1) groups.push({ exact: members.length === 1, sim, trimmed, g, twins: new Map(members.flatMap((m, k) => m.map((x) => [x, m.length > 1 ? k : -1]))) });
-      if (i % 20 === 0) await new Promise((r) => setTimeout(r));
     }
     return stopped2() ? null : Object.assign(groups, { failed });
   }
@@ -9552,10 +9570,13 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   }
   var rerun = false;
   var dupsRun = null;
+  var running = "";
   function computeDuplicates() {
     if (state.busy === "dups") {
-      rerun = true;
-      stop = true;
+      if (running !== level) {
+        rerun = true;
+        stop = true;
+      }
       return dupsRun;
     }
     if (state.busy || syncing) return Promise.resolve();
@@ -9563,6 +9584,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   }
   async function runDuplicates() {
     const used = level, snapshot = state.items.slice(), since = Date.now();
+    running = used;
     state.busy = "dups";
     stop = false;
     state.ratio = 0;
@@ -9891,7 +9913,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     const meter = h("progress", { max: 1, "aria-label": "Progreso del análisis" });
     const statusBar = h("div", { class: "vz-status" }, status, stop2, again2, meter);
     const grid = h("div", { class: "vz-grid" });
-    const body = h("div", { class: "vz-body" }, grid);
+    const body = h("div", { class: "vz-body" });
     const selText = h("strong");
     const compareBtn = textBtn("Comparar", () => onCompare(state.items.filter((i) => selected.has(i.id))), "primary");
     const removeBtn = textBtn("Quitar", async () => {
@@ -9929,26 +9951,29 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         { class: "vz-bar" },
         button("btn vz-icon", "Cerrar el visor", onClose, icon("back")),
         h("div", { class: "vz-title" }, h("h2", { text: "Visor" }), count),
-        h(
-          "div",
-          { class: "vz-tools" },
-          textBtn("Carpeta", openFolder),
-          folder,
-          search,
-          sort,
-          dir,
-          filterBtn,
-          button("btn vz-icon", "Opciones", onSettings, icon("more")),
-          button("btn vz-icon primary", "Añadir archivos", () => document.querySelector("#file").click(), icon("plus"))
-        )
+        textBtn("Carpeta", openFolder),
+        folder
       ),
       h("nav", { class: "vz-tabs", "aria-label": "Qué mostrar" }, tabs, marked),
-      filterPanel,
       statusBar,
-      keepBar,
       body,
       selBar,
       dups.bar
+    );
+    body.append(
+      h(
+        "div",
+        { class: "vz-tools" },
+        search,
+        sort,
+        dir,
+        filterBtn,
+        button("btn vz-icon", "Opciones", onSettings, icon("more")),
+        button("btn vz-icon primary", "Añadir archivos", () => document.querySelector("#file").click(), icon("plus"))
+      ),
+      filterPanel,
+      keepBar,
+      grid
     );
     function toggle(it, range) {
       if (range && last) {
@@ -10019,7 +10044,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         b.setAttribute("aria-pressed", String(b.dataset.value === ui.tab));
         if (b.dataset.value === "a") b.hidden = !all.some((i) => i.audio);
         if (b.dataset.value === "dups") {
-          b.textContent = groupCount == null ? "Duplicados" : `Duplicados (${groupCount})`;
+          b.textContent = state.busy === "dups" ? "Duplicados…" : groupCount == null ? "Duplicados" : `Duplicados (${groupCount})`;
           b.disabled = all.length < 2;
         }
       }
@@ -10034,7 +10059,9 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       } else if (ui.tab === "dups") {
         if (duplicatesReady()) {
           nodes = dups.render(pass, order);
-        } else if (!state.busy) nodes = [emptyState("La búsqueda no ha terminado.", textBtn("Buscar duplicados", computeDuplicates, "primary"))];
+        } else if (state.busy) {
+          nodes = [emptyState(state.busy === "dups" ? "Buscando duplicados… Aparecerán aquí al terminar." : "Primero termino de analizar los archivos; después busco los duplicados.")];
+        } else nodes = [emptyState("La búsqueda no ha terminado.", textBtn("Buscar duplicados", computeDuplicates, "primary"))];
       } else {
         shown = all.filter(pass).sort(order);
         nodes = shown.length ? [h("div", { class: "vz-cards" }, shown.map((i) => card(i, shown)))] : [emptyState("Ningún archivo coincide.", textBtn("Limpiar filtros", () => {
@@ -10052,10 +10079,10 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         unread && `${unread} no se pudieron leer.`,
         state.failed && `${state.failed} comparaciones fallaron.`
       ].filter(Boolean).join(" ");
-      status.textContent = state.progress || problems || ui.note;
+      status.textContent = state.progress || (state.busy === "dups" ? "Buscando duplicados…" : problems || ui.note);
       statusBar.hidden = !status.textContent;
-      stop2.hidden = meter.hidden = !state.progress;
-      again2.hidden = !problems || !!state.progress;
+      stop2.hidden = meter.hidden = !state.busy;
+      again2.hidden = !problems || !!state.busy;
       meter.value = state.ratio;
       keepBar.hidden = flag("sr-mm-keep") || all.length < 8;
       selBar.hidden = !selected.size;
@@ -10705,7 +10732,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         select("Fecha", "date", [["local", "Del sistema"], ["iso", "Año-mes-día"]]),
         select("Velocidad de datos", "rate", [["kbps", "kbps"], ["mbps", "Mbps"]])
       ),
-      check2("Buscar duplicados tras 5 segundos sin tocar nada", "sr-mm-auto", true, onChange),
+      check2("Buscar duplicados automáticamente al terminar el análisis", "sr-mm-auto", true, onChange),
       check2("Analizar los archivos en cuanto los añades (gasta batería y procesador)", "sr-mm-bg", false, onChange),
       check2("Recordar el análisis en este dispositivo (miniaturas y huellas, no los archivos)", "sr-mm-keep", false, stats),
       saved,
@@ -11517,7 +11544,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       clearTimeout(idle);
     });
     gallery.render();
-    sync().then(arm);
+    sync().then(findNow);
   }
   async function show(files) {
     if (dialog.open) return;
@@ -11543,6 +11570,10 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       show(files);
     }
   });
+  function findNow() {
+    if (dialog.open && flag("sr-mm-auto", true) && !state.busy && state.items.length > 1 && !duplicatesReady() && !closeCompare) computeDuplicates();
+    arm();
+  }
   function arm() {
     clearTimeout(idle);
     if (!dialog.open || !flag("sr-mm-auto", true)) return;
@@ -11582,7 +11613,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     }, 150);
   });
   V3.on("change", () => {
-    if (dialog.open || state.busy || flag("sr-mm-bg")) sync().then(arm);
+    if (dialog.open || state.busy || flag("sr-mm-bg")) sync().then(findNow);
   });
   V3.on("rename", () => {
     if (dialog.open) gallery.render();

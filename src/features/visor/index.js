@@ -46,7 +46,7 @@ function open() {
   closeGallery = openLayer(() => { places = [...gallery.root.querySelectorAll('*'), gallery.root].filter(el => el.scrollTop).map(el => [el, el.scrollTop]);
     dialog.close(); closeGallery = null; clearTimeout(idle); });   // el análisis sigue: solo «Detener» lo para
   gallery.render();
-  sync().then(arm);
+  sync().then(findNow);
 }
 
 /* Abre el visor sobre unos archivos concretos y los mide: 1 en grande, 2 a 4 comparados, más en la galería. */
@@ -71,6 +71,11 @@ V.actions.register({
   run: files => { show(files); },
 });
 
+/* al terminar el análisis sigue la búsqueda de duplicados, sin esperar */
+function findNow() {
+  if (dialog.open && flag('sr-mm-auto', true) && !state.busy && state.items.length > 1 && !duplicatesReady() && !closeCompare) computeDuplicates();
+  arm();
+}
 /* duplicados en segundo plano cuando la persona deja de tocar */
 function arm() {
   clearTimeout(idle);
@@ -99,7 +104,7 @@ dialog.addEventListener('close', () => { closeCompare?.(); closeViewer?.(); clos
 
 let painting = 0;   // repintar la cuadrícula en cada avance la hacía parpadear y frenaba el análisis
 subscribe(() => { painting ||= setTimeout(() => { painting = 0; if (dialog.open && !gallery.root.hidden) gallery.render(); }, 150); });
-V.on('change', () => { if (dialog.open || state.busy || flag('sr-mm-bg')) sync().then(arm); });
+V.on('change', () => { if (dialog.open || state.busy || flag('sr-mm-bg')) sync().then(findNow); });
 V.on('rename', () => { if (dialog.open) gallery.render(); });
 
 /* navegación principal */

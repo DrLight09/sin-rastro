@@ -23,7 +23,7 @@ export function openSettings(onChange) {
       select('Tamaño', 'size', [['auto', 'Automático (KB, MB, GB)'], ['mb', 'Megabytes'], ['gb', 'Gigabytes']]),
       select('Fecha', 'date', [['local', 'Del sistema'], ['iso', 'Año-mes-día']]),
       select('Velocidad de datos', 'rate', [['kbps', 'kbps'], ['mbps', 'Mbps']])),
-    check('Buscar duplicados tras 5 segundos sin tocar nada', 'sr-mm-auto', true, onChange),
+    check('Buscar duplicados automáticamente al terminar el análisis', 'sr-mm-auto', true, onChange),
     check('Analizar los archivos en cuanto los añades (gasta batería y procesador)', 'sr-mm-bg', false, onChange),
     check('Recordar el análisis en este dispositivo (miniaturas y huellas, no los archivos)', 'sr-mm-keep', false, stats),
     saved,

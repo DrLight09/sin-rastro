@@ -143,3 +143,10 @@ Cambios: orden total; `seekTo`; reintentos y botón «Reintentar»; aviso de an�
 % de parecido por grupo; caché de análisis v7 (lo guardado antes se recalcula).
 Comprobado: `npm test` (19 pruebas) y 4 escaneos iguales en Chromium de escritorio con videos cortos.
 Sin comprobar: en el teléfono con la carpeta real.
+
+## 13. Ajustes, cabecera del Visor y aviso de duplicados (24 dic 2026)
+- Ajustes es pantalla completa (dialog + `Visor.router`, nivel 5). «Opciones del visor» sigue siendo ventana.
+- Visor: «Carpeta» arriba a la derecha; buscador, orden y filtros se desplazan con el contenido; quedan fijos cabecera y pestañas.
+- Los duplicados se buscan al terminar el análisis, con aviso y barra; tocar la pestaña ya no reinicia la búsqueda.
+- Tarjetas de duplicados con botones alineados.
+- Comprobado en Chromium a 390 px con videos cortos; falta en el teléfono.

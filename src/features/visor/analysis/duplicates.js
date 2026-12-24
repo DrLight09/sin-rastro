@@ -41,7 +41,7 @@ export async function findDuplicates(items, { level, dismissed = new Set(), stop
   clusters.sort((a, b) => lead(a[0], b[0]));
   const used = new Set(), groups = [];
   const pairs = clusters.length * (clusters.length - 1) / 2;
-  let done = 0, failed = 0;
+  let done = 0, failed = 0, painted = Date.now();
   for (const [i, c] of clusters.entries()) {
     if (stopped()) return null;
     const rest = clusters.length - i - 1;
@@ -50,6 +50,7 @@ export async function findDuplicates(items, { level, dismissed = new Set(), stop
     let sim = 1, trimmed = false;
     for (const other of clusters.slice(i + 1)) {
       progress(false, done++, pairs);
+      if (Date.now() - painted > 100) { await new Promise(r => setTimeout(r)); painted = Date.now(); }   // deja pintar el avance
       if (stopped()) return null;
       if (used.has(other) || dismissed.has(pairKey(c[0], other[0]))) continue;
       const hit = matchPair(c[0], other[0], level);
@@ -61,7 +62,6 @@ export async function findDuplicates(items, { level, dismissed = new Set(), stop
     }
     const g = members.flat();
     if (g.length > 1) groups.push({ exact: members.length === 1, sim, trimmed, g, twins: new Map(members.flatMap((m, k) => m.map(x => [x, m.length > 1 ? k : -1]))) });
-    if (i % 20 === 0) await new Promise(r => setTimeout(r));
   }
   return stopped() ? null : Object.assign(groups, { failed });
 }

@@ -141,15 +141,18 @@ export async function retry() {
   await computeDuplicates();
 }
 
-let rerun = false, dupsRun = null;
+let rerun = false, dupsRun = null, running = '';
 export function computeDuplicates() {
-  if (state.busy === 'dups') { rerun = true; stop = true; return dupsRun; }   // cambió la exigencia a mitad de camino
+  if (state.busy === 'dups') {   // tocar la pestaña no reinicia; solo cambiar la exigencia
+    if (running !== level) { rerun = true; stop = true; }
+    return dupsRun;
+  }
   if (state.busy || syncing) return Promise.resolve();
   return dupsRun = runDuplicates();
 }
 async function runDuplicates() {
   const used = level, snapshot = state.items.slice(), since = Date.now();
-  state.busy = 'dups'; stop = false; state.ratio = 0; keepAwake(true); emit();
+  running = used; state.busy = 'dups'; stop = false; state.ratio = 0; keepAwake(true); emit();
   try {
     const groups = await findDuplicates(snapshot, {
       level: LEVELS[used], dismissed, stopped, verify: deepMatch,

@@ -9,7 +9,7 @@
 .vz-title{display:flex;align-items:baseline;gap:8px;margin-right:auto;min-width:0}
 .vz-title h2{margin:0;font-size:1.25rem}
 .vz-count,.vz-meta{color:var(--muted,#667);font-size:.8125rem}
-.vz-tools{display:flex;align-items:center;gap:8px}
+.vz-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:12px}
 .vz-field{min-width:0;min-height:var(--ctl-h,40px);padding:0 10px;font:inherit;font-size:.9375rem;color:inherit;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-ctl,10px)}
 .vz-search{width:14rem}
 .vz-tabs{display:flex;gap:4px;padding:0 16px;overflow-x:auto;border-bottom:1px solid var(--line-strong)}
@@ -18,7 +18,7 @@
 .vz-tab:disabled{opacity:.3;cursor:default}
 .vz-chip{flex:none;align-self:center;margin-left:auto;min-height:34px;padding:0 12px;font:inherit;font-size:.8125rem;color:inherit;background:none;border:1px solid var(--line-strong);border-radius:17px;cursor:pointer}
 .vz-chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.vz-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));align-items:end;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line-strong)}
+.vz-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));align-items:end;gap:10px;padding:0 0 12px;margin-bottom:12px;border-bottom:1px solid var(--line-strong)}
 .vz-label{display:grid;gap:4px;font-size:.8125rem;font-weight:600}
 .vz-status{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 16px;font-size:.875rem}
 .vz .vz-small{min-height:32px}
@@ -77,8 +77,9 @@
 .vz-nopreview{margin:auto;max-width:28rem;padding:16px;text-align:center}
 .vz-quality{margin-top:14px}
 .vz-quality>.btn[hidden]{display:none}
-.vz .vz-bar .vz-icon[aria-expanded="true"]{background:var(--accent)!important;color:var(--on-accent)!important;border-color:var(--accent)!important}
+.vz .vz-tools .vz-icon[aria-expanded="true"]{background:var(--accent)!important;color:var(--on-accent)!important;border-color:var(--accent)!important}
 
 .vz-status{flex-wrap:wrap}
+.vz-body>.vz-status{padding:0 0 12px}
 .vz-status progress{order:1;width:100%;height:6px;accent-color:currentColor}
 .vz-status [hidden]{display:none}
