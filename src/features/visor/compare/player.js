@@ -1,11 +1,12 @@
 /* Un solo reproductor para todos los videos comparados: mismo instante, desfase y sonido en cualquier modo. */
-import { timelineEnd, localTime, covers, correction } from './sync-math.js';
+import { range, localTime, covers, correction } from './sync-math.js';
 
 export function createPlayer(items, media, onTick) {
   const offsets = items.map(() => 0);
   let waited = 0, t = 0, playing = false, frame = 0, previous = 0, audible = -1;
   const videos = () => items.map((it, k) => [it, media[k], k]).filter(([it]) => it.timed);
-  const end = () => timelineEnd(items, offsets);
+  const start = () => range(items, offsets)[0], end = () => range(items, offsets)[1];
+  const fit = v => Math.max(start(), Math.min(v, end()));
 
   function place() {
     for (const [it, v, k] of videos()) v.currentTime = localTime(it, offsets[k], t);
@@ -45,7 +46,8 @@ export function createPlayer(items, media, onTick) {
   }
   function play() {
     if (!videos().length) return;
-    if (t >= end() - .1) t = 0;
+    if (t >= end() - .1) t = start();
+    t = fit(t);
     playing = true; previous = performance.now();
     place();
     for (const [it, v, k] of videos()) if (covers(it, offsets[k], t)) v.play().catch(() => {});
@@ -58,9 +60,10 @@ export function createPlayer(items, media, onTick) {
     get playing() { return playing; },
     get audible() { return audible; },
     get duration() { return end(); },
+    get start() { return start(); },
     toggle: () => playing ? pause() : play(),
-    seek(value) { t = Math.max(0, Math.min(value, end())); place(); onTick(); },
-    setOffset(k, value) { offsets[k] = value; t = Math.min(t, end()); place(); onTick(); },
+    seek(value) { t = fit(value); place(); onTick(); },
+    setOffset(k, value) { offsets[k] = value; t = fit(t); place(); onTick(); },
     listen(k) { audible = k; media.forEach((m, i) => { if (items[i].timed) m.muted = i !== k; }); },
   };
 }

@@ -73,7 +73,7 @@ V.actions.register({
 
 /* al terminar el análisis sigue la búsqueda de duplicados, sin esperar */
 function findNow() {
-  if (dialog.open && flag('sr-mm-auto', true) && !state.busy && state.items.length > 1 && !duplicatesReady() && !closeCompare) computeDuplicates();
+  if (flag('sr-mm-auto', true) && !state.busy && state.items.length > 1 && !duplicatesReady() && !closeCompare) computeDuplicates();
   arm();
 }
 /* duplicados en segundo plano cuando la persona deja de tocar */

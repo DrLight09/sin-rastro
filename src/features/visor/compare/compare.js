@@ -2,8 +2,7 @@
 import { h, icon } from '../../../shared/dom.js';
 import * as fmt from '../../../shared/format.js';
 import { measureFps, waitFor } from '../analysis/probe.js';
-import { signatureOf } from '../analysis/signature.js';
-import { findOffset } from '../analysis/offset.js';
+import { sameMoment, needsMoment } from '../analysis/moment.js';
 import { removeItems } from '../library.js';
 import { measure, qualityTable } from '../quality-view.js';
 import { similarity } from '../analysis/quality/image.js';
@@ -12,26 +11,10 @@ import { createPlayer } from './player.js';
 import { fillPanel } from './panel.js';
 
 const MODES = [['side', 'Lado a lado'], ['curtain', 'Cortina'], ['flip', 'Alternar'], ['diff', 'Diferencia']];
-const HINTS = { diff: 'Lo negro es idéntico; lo que brilla es distinto.', side: '', curtain: 'Arrastra el divisor.', flip: 'Mantén pulsada la imagen (o la tecla B) para ver el otro.' };
+const HINTS = { diff: 'Lo negro es idéntico; lo que brilla es distinto.', side: '', curtain: 'Arrastra el divisor.', flip: 'Toca la imagen para cambiar de archivo.' };
 const SURE = .97, GOOD = .9;   // parecido mínimo para fiarse de un desfase
 const stamp = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0').replace('.', ',')}`;
 const wide = () => matchMedia('(min-width: 800px)').matches;
-
-/* un video aparte para leer fotogramas sin mover el que se está viendo */
-async function sampler(url) {
-  const v = h('video', { muted: true, preload: 'auto' });
-  const ready = waitFor(v, 'loadeddata');
-  v.src = url;
-  await ready;
-  return {
-    async at(t) {
-      const time = Math.max(0, Math.min(t, v.duration - .05));
-      if (Math.abs(v.currentTime - time) > .001) { const seek = waitFor(v, 'seeked'); v.currentTime = time; await seek; }
-      return signatureOf(v);
-    },
-    free() { v.removeAttribute('src'); v.load(); },
-  };
-}
 
 export function createCompare({ onClose }) {
   const root = h('section', { class: 'cmpv', hidden: true });
@@ -84,53 +67,39 @@ export function createCompare({ onClose }) {
     const offsetInputs = [];
     const offsetRows = L.flatMap((it, k) => {
       if (!k || !it.video) return [];
-      const input = offsetInputs[k] = h('input', { type: 'number', step: .05, value: 0, class: 'cmpv-num', 'aria-label': 'Desfase de ' + letter(k) + ' en segundos', onchange: () => player.setOffset(k, +input.value || 0) });
-      const nudge = d => btn((d > 0 ? '+' : '−') + Math.abs(d), () => { input.value = Math.round((player.offsets[k] + d) * 100) / 100; player.setOffset(k, +input.value); });
-      return [h('div', { class: 'cmpv-offset' }, h('span', { text: `Desfase ${letter(k)} (s)` }), nudge(-.1), input, nudge(.1), btn('Alinear solo', () => autoAlign(k)))];
+      const input = offsetInputs[k] = h('input', { type: 'number', step: .05, value: 0, class: 'cmpv-num', 'aria-label': 'Desfase de ' + letter(k) + ' en segundos', onchange: () => { touched.add(k); player.setOffset(k, +input.value || 0); } });
+      const nudge = d => btn((d > 0 ? '+' : '−') + Math.abs(d), () => { touched.add(k); input.value = Math.round((player.offsets[k] + d) * 100) / 100; player.setOffset(k, +input.value); });
+      return [h('div', { class: 'cmpv-offset' }, h('span', { text: `Desfase ${letter(k)} (s)` }), nudge(-.1), input, nudge(.1), btn('Alinear solo', () => autoAlign(k, true)))];
     });
     const offsets = h('div', { class: 'cmpv-offsets', hidden: true }, offsetRows);
     const offsetBtn = alignable ? btn('Desfase', () => { offsets.hidden = !offsets.hidden; offsetBtn.setAttribute('aria-pressed', String(!offsets.hidden)); }) : null;
 
-    async function autoAlign(k) {
-      const id = ++s.search, stale = () => !s.alive || id !== s.search;
-      player.pause();
-      let a, b;
+    const touched = new Set();
+    async function autoAlign(k, force) {
       try {
-        say('Buscando el mismo momento…');
-        a = await sampler(urls[0]); b = await sampler(urls[k]);
-        /* se prueban varios momentos: el principio de A puede no existir en B */
-        const shorter = Math.min(L[0].duration, L[k].duration);
-        const moments = [...(player.time > 1 ? [player.time] : []), shorter * .5, shorter * .7, shorter * .3];
-        let r = null, flat = true;
-        for (const [i, moment] of moments.entries()) {
-          const found = await findOffset({
-            sampleA: a.at, sampleB: b.at, at: Math.max(0, Math.min(moment, L[0].duration - 4)), durationA: L[0].duration, durationB: L[k].duration,
-            cancelled: stale, progress: p => say(`Buscando el mismo momento… ${Math.round((i + p) / moments.length * 100)} %`),
-          });
-          if (stale()) return;
-          if (found.error) continue;
-          flat = false;
-          if (!r || found.quality > r.quality) r = found;
-          if (r.quality >= SURE) break;
-        }
-        if (flat) return say('La imagen es demasiado lisa para alinear. Ajusta el desfase a mano.');
-        if (r.quality < GOOD) return say('No encontré un momento que coincida bien. No cambié el desfase.');
-        offsetInputs[k].value = r.offset; player.setOffset(k, r.offset);
-        say(`Desfase de ${letter(k)}: ${r.offset.toLocaleString('es-CO')} s. ${r.quality >= SURE ? 'Buen ajuste.' : 'Coincidencia aproximada, revísalo a ojo.'}`);
-      } catch (e) { if (!stale()) say('No pude alinear: ' + e.message); }
-      finally { a?.free(); b?.free(); }
+        const name = letter(k);
+        say(`Buscando el mismo momento de ${name}…`);
+        const r = await sameMoment(L[0], L[k], { force, progress: p => { if (s.alive) say(`Buscando el mismo momento de ${name}… ${Math.round(p * 100)} %`); } });
+        if (!s.alive || (!force && touched.has(k))) return;
+        if (!r || r.quality < GOOD) return say(`No encontré el mismo momento en ${name}. Ajusta el desfase a mano.`);
+        offsetInputs[k].value = r.offset; player.setOffset(k, r.offset); player.seek(player.start);
+        say(`${name} alineado (${r.offset.toLocaleString('es-CO')} s). Se compara solo el tramo común.${r.quality >= SURE ? '' : ' Revísalo a ojo.'}`);
+      } catch (e) { if (s.alive) say('No pude alinear: ' + e.message); }
+    }
+    async function alignAll() {
+      for (let k = 1; k < L.length && s.alive; k++) if (needsMoment(L[0], L[k])) await autoAlign(k);
     }
 
     function tick() {
-      seek.max = player.duration || 1; seek.value = player.time;
+      seek.min = player.start; seek.max = player.duration || 1; seek.value = player.time;
       const rate = Math.max(0, ...L.map(i => i.fps || 0));
-      clock.textContent = player.playing ? `${fmt.duration(Math.floor(player.time), 'auto')} / ${fmt.duration(player.duration, 'auto')}`
+      clock.textContent = player.playing ? `${fmt.duration(Math.floor(player.time - player.start), 'auto')} / ${fmt.duration(player.duration - player.start, 'auto')}`
         : `${stamp(player.time)}${rate ? `, cuadro ${Math.floor(player.time * rate + .01)}` : ''}`;
       play.textContent = player.playing ? 'Pausa' : 'Reproducir';
     }
     /* medidas de calidad, y parecido SSIM/PSNR de los dos elegidos con el desfase que se esté usando */
     const quality = h('div', { class: 'cmpv-quality' });
-    const measureBtn = h('button', { type: 'button', class: 'btn primary', text: 'Medir calidad y parecido', onclick: () => runQuality() });
+    const measureBtn = h('button', { type: 'button', class: 'btn primary', text: '¿Cuál tiene mejor calidad?', onclick: () => runQuality() });
     async function fidelity(a, b) {
       const [x, y] = [L[a], L[b]];
       if (x.audio || y.audio || x.unreadable || y.unreadable) return null;
@@ -179,8 +148,7 @@ export function createCompare({ onClose }) {
           catch (e) { reports.push({ rows: [], notes: [e.message || 'No pude medirlo.'] }); }
           if (stale()) return;
         }
-        /* versiones de distinta duración: primero se busca el mismo momento */
-        if (a === 0 && L[a].video && L[b].video && !L[b].unreadable && !player.offsets[b] && Math.abs(L[a].duration - L[b].duration) > .5) await autoAlign(b);
+        await alignAll();
         if (stale()) return;
         line('Calculando el parecido…');
         const fid = await fidelity(a, b).catch(() => 'No pude comparar los fotogramas.');
@@ -190,7 +158,7 @@ export function createCompare({ onClose }) {
     }
 
     const refill = () => fillPanel(panel, L, stage.view, {
-      extra: [measureBtn, quality],
+      extra: [h('p', { class: 'cmpv-like', text: 'Análisis opcional y más lento: mide nitidez, ruido, audio y cuánto difieren, para decidir cuál conservar.' }), measureBtn, quality],
       actions: !options.review,
       keep: async it => { player.pause(); if (await removeItems(L.filter(x => x !== it), (L.length - 1) + ' archivos de esta comparación')) onClose(); },
       remove: async it => { player.pause(); if (await removeItems([it], '«' + it.file.name + '»')) onClose(); },
@@ -240,7 +208,7 @@ export function createCompare({ onClose }) {
     root.hidden = false;
     setMode('side'); showPanel(wide() || !!options.measure); refill(); tick();
     if (options.measure) runQuality();
-    else if (review && L[0].video && L[1].video && !L[1].unreadable && Math.abs(L[0].duration - L[1].duration) > .5) autoAlign(1);
+    else alignAll();
 
     (async () => {
       for (const it of L) {

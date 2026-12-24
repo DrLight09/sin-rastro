@@ -5,7 +5,7 @@ import { ncc } from './signature.js';
 const REFS = [0, 1.5, 3];
 const round = t => Math.round(t * 100) / 100;
 
-export async function findOffset({ sampleA, sampleB, at, durationA, durationB, range = 15, progress = () => {}, cancelled = () => false }) {
+export async function findOffset({ sampleA, sampleB, at, durationA, durationB, range = 15, from = -range, to = range, progress = () => {}, cancelled = () => false }) {
   const refs = [];
   for (const d of REFS) {
     const t = Math.min(at + d, durationA - .1), f = await sampleA(t);
@@ -46,7 +46,7 @@ export async function findOffset({ sampleA, sampleB, at, durationA, durationB, r
     const top = Math.max(...tried.map(x => x.q));
     return tried.filter(x => x.q >= top - .002).sort((a, b) => Math.abs(a.shift) - Math.abs(b.shift))[0];
   };
-  if (!await scan(-range, range, .5, 0, .6)) return { error: 'cancelado' };
+  if (!await scan(from, to, .5, 0, .6)) return { error: 'cancelado' };
   /* se afinan los tres mejores candidatos separados: la pasada gruesa puede quedar entre dos fotogramas */
   const candidates = [pick().shift];
   for (const { shift } of tried.slice().sort((x, y) => y.q - x.q)) {

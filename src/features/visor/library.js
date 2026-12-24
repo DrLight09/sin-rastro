@@ -2,6 +2,8 @@
 import { setRoot } from '../../shared/format.js';
 import { deepMatch } from './analysis/deep.js';
 import { timeLeft } from './analysis/eta.js';
+import { best } from './analysis/rank.js';
+import { needsMoment, prepareMoments } from './analysis/moment.js';
 import { probe, blank, isMediaFile, isVideoFile } from './analysis/probe.js';
 import { findDuplicates, pairKey } from './analysis/duplicates.js';
 import { LEVELS } from './analysis/match.js';
@@ -164,7 +166,9 @@ async function runDuplicates() {
         emit();
       },
     });
-    if (groups) { state.groups = groups; state.level = used; state.failed = groups.failed; state.checked = new Set(snapshot); }
+    if (groups) { state.groups = groups; state.level = used; state.failed = groups.failed; state.checked = new Set(snapshot);
+      prepareMoments(groups.flatMap(({ g }) => { const a = best(g); return g.filter(b => b !== a).slice(0, 3).filter(b => needsMoment(a, b)).map(b => [a, b]); }), () => !!state.busy);
+    }
   } finally { keepAwake(false); state.busy = ''; state.progress = ''; emit(); }
   if (rerun) { rerun = false; await runDuplicates(); }
 }

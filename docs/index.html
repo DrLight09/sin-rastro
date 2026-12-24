@@ -9260,6 +9260,158 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     return m < 60 ? `quedan unos ${m} min` : `quedan unas ${Math.floor(m / 60)} h ${m % 60} min`;
   }
 
+  // src/features/visor/analysis/rank.js
+  var dataRate = (it) => it.video ? it.duration ? it.file.size / it.duration : 0 : it.file.size / Math.max(1, it.w * it.h);
+  var byRate = (a, b) => {
+    const x = dataRate(a), y = dataRate(b);
+    return Math.abs(x - y) <= 0.02 * Math.max(x, y) ? 0 : y - x;
+  };
+  var byAge = (a, b) => {
+    const d = a.file.lastModified - b.file.lastModified;
+    return Math.abs(d) <= 6e4 ? 0 : d;
+  };
+  var quality = (a, b) => b.w * b.h - a.w * a.h || byRate(a, b) || b.file.size - a.file.size || byAge(a, b) || a.file.name.localeCompare(b.file.name);
+  var best = (group) => group.slice().sort(quality)[0];
+  function why(group, pick) {
+    const others = group.filter((x) => x !== pick);
+    if (others.some((x) => x.w * x.h !== pick.w * pick.h)) return "mayor resolución";
+    if (others.some((x) => byRate(pick, x) !== 0)) return "más datos por segundo";
+    if (others.some((x) => x.file.size !== pick.file.size)) return "más pesado";
+    if (others.some((x) => byAge(pick, x) < 0)) return "más antiguo";
+    return "son prácticamente idénticos";
+  }
+
+  // src/features/visor/analysis/offset.js
+  var REFS = [0, 1.5, 3];
+  var round = (t) => Math.round(t * 100) / 100;
+  async function findOffset({ sampleA, sampleB, at, durationA, durationB, range: range2 = 15, from = -range2, to = range2, progress = () => {
+  }, cancelled = () => false }) {
+    const refs = [];
+    for (const d of REFS) {
+      const t = Math.min(at + d, durationA - 0.1), f = await sampleA(t);
+      if (f) refs.push({ t, f });
+    }
+    if (!refs.length) return { error: "liso" };
+    const seen2 = /* @__PURE__ */ new Map();
+    const frameB = async (t) => {
+      const key = round(t);
+      if (!seen2.has(key)) seen2.set(key, await sampleB(key));
+      return seen2.get(key);
+    };
+    const score = async (shift) => {
+      let sum = 0, n = 0;
+      for (const r of refs) {
+        const t = r.t + shift;
+        if (t < 0 || t > durationB - 0.05) continue;
+        const f = await frameB(t);
+        sum += f ? ncc(r.f, f) : 0;
+        n++;
+      }
+      return n >= Math.min(2, refs.length) ? sum / n : -1;
+    };
+    const tried = [];
+    const scan = async (from2, to2, step, done, share) => {
+      const n = Math.round((to2 - from2) / step);
+      for (let i = 0; i <= n; i++) {
+        if (cancelled()) return false;
+        const shift = round(from2 + i * step);
+        tried.push({ shift, q: await score(shift) });
+        progress(done + share * i / n);
+      }
+      return true;
+    };
+    const pick = () => {
+      const top = Math.max(...tried.map((x) => x.q));
+      return tried.filter((x) => x.q >= top - 2e-3).sort((a, b) => Math.abs(a.shift) - Math.abs(b.shift))[0];
+    };
+    if (!await scan(from, to, 0.5, 0, 0.6)) return { error: "cancelado" };
+    const candidates = [pick().shift];
+    for (const { shift } of tried.slice().sort((x, y) => y.q - x.q)) {
+      if (candidates.length < 3 && candidates.every((c) => Math.abs(c - shift) > 1)) candidates.push(shift);
+    }
+    for (const [i, c] of candidates.entries()) {
+      if (!await scan(c - 0.5, c + 0.5, 0.05, 0.6 + i * 0.4 / candidates.length, 0.4 / candidates.length)) return { error: "cancelado" };
+    }
+    const best2 = pick();
+    return { offset: best2.shift, quality: best2.q };
+  }
+
+  // src/features/visor/analysis/moment.js
+  var memo2 = /* @__PURE__ */ new WeakMap();
+  var needsMoment = (a, b) => a.video && b.video && !a.unreadable && !b.unreadable && Math.abs(a.duration - b.duration) > 0.5;
+  async function sampler(file) {
+    const v = Object.assign(document.createElement("video"), { muted: true, preload: "auto" }), url = URL.createObjectURL(file);
+    const free = () => {
+      v.removeAttribute("src");
+      v.load();
+      URL.revokeObjectURL(url);
+    };
+    try {
+      const ready = waitFor(v, "loadeddata");
+      v.src = url;
+      await ready;
+    } catch (e) {
+      free();
+      throw e;
+    }
+    return { free, async at(t) {
+      await seekTo(v, Math.max(0, Math.min(t, v.duration - 0.05)));
+      return signatureOf(v);
+    } };
+  }
+  async function search(a, b, progress) {
+    const swap = b.duration < a.duration, short = swap ? b : a, long = swap ? a : b, extra = long.duration - short.duration;
+    const s = await sampler(short.file);
+    let l, best2 = null;
+    try {
+      l = await sampler(long.file);
+      for (const to of extra > 12 ? [15, extra + 3] : [15]) {
+        for (const part of [0.5, 0.2, 0.8]) {
+          const r = await findOffset({
+            sampleA: s.at,
+            sampleB: l.at,
+            at: Math.max(0, Math.min(short.duration * part, short.duration - 4)),
+            durationA: short.duration,
+            durationB: long.duration,
+            from: -15,
+            to,
+            progress
+          });
+          if (!r.error && (!best2 || r.quality > best2.quality)) best2 = r;
+          if (best2?.quality >= 0.97) break;
+        }
+        if (best2?.quality >= 0.9) break;
+      }
+    } finally {
+      s.free();
+      l?.free();
+    }
+    return best2 && { offset: swap ? -best2.offset || 0 : best2.offset, quality: best2.quality };
+  }
+  function sameMoment(a, b, { progress = () => {
+  }, force = false } = {}) {
+    const map = memo2.get(a.file) || memo2.set(a.file, /* @__PURE__ */ new Map()).get(a.file);
+    let job = !force && map.get(b.file);
+    if (!job) {
+      const listeners2 = /* @__PURE__ */ new Set();
+      job = { listeners: listeners2, result: search(a, b, (p) => listeners2.forEach((fn) => fn(p))) };
+      map.set(b.file, job);
+      job.result.catch(() => map.delete(b.file));
+    }
+    job.listeners.add(progress);
+    return job.result;
+  }
+  var round2 = 0;
+  async function prepareMoments(pairs, busy) {
+    const mine = ++round2;
+    for (const [a, b] of pairs) {
+      while (busy() && mine === round2) await new Promise((r) => setTimeout(r, 1e3));
+      if (mine !== round2) return;
+      await sameMoment(a, b).catch(() => {
+      });
+    }
+  }
+
   // src/features/visor/analysis/match.js
   var LEVELS = {
     strict: { video: 0.95, image: 0.98, color: 10 },
@@ -9609,6 +9761,10 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         state.level = used;
         state.failed = groups.failed;
         state.checked = new Set(snapshot);
+        prepareMoments(groups.flatMap(({ g }) => {
+          const a = best(g);
+          return g.filter((b) => b !== a).slice(0, 3).filter((b) => needsMoment(a, b)).map((b) => [a, b]);
+        }), () => !!state.busy);
       }
     } finally {
       keepAwake(false);
@@ -9636,27 +9792,6 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     }
     entries.forEach((e) => V.workspace.remove(e.id));
     return true;
-  }
-
-  // src/features/visor/analysis/rank.js
-  var dataRate = (it) => it.video ? it.duration ? it.file.size / it.duration : 0 : it.file.size / Math.max(1, it.w * it.h);
-  var byRate = (a, b) => {
-    const x = dataRate(a), y = dataRate(b);
-    return Math.abs(x - y) <= 0.02 * Math.max(x, y) ? 0 : y - x;
-  };
-  var byAge = (a, b) => {
-    const d = a.file.lastModified - b.file.lastModified;
-    return Math.abs(d) <= 6e4 ? 0 : d;
-  };
-  var quality = (a, b) => b.w * b.h - a.w * a.h || byRate(a, b) || b.file.size - a.file.size || byAge(a, b) || a.file.name.localeCompare(b.file.name);
-  var best = (group) => group.slice().sort(quality)[0];
-  function why(group, pick) {
-    const others = group.filter((x) => x !== pick);
-    if (others.some((x) => x.w * x.h !== pick.w * pick.h)) return "mayor resolución";
-    if (others.some((x) => byRate(pick, x) !== 0)) return "más datos por segundo";
-    if (others.some((x) => x.file.size !== pick.file.size)) return "más pesado";
-    if (others.some((x) => byAge(pick, x) < 0)) return "más antiguo";
-    return "son prácticamente idénticos";
   }
 
   // src/features/visor/duplicates/view.js
@@ -9846,8 +9981,8 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     const button = (cls, label, onclick, ...kids) => h("button", { type: "button", class: cls, "aria-label": label, title: label, onclick }, ...kids);
     const textBtn = (text, onclick, cls = "") => h("button", { type: "button", class: "btn " + cls, text, onclick });
     const count = h("span", { class: "vz-count" });
-    const search = h("input", { type: "search", class: "vz-field vz-search", placeholder: "Buscar por nombre", "aria-label": "Buscar por nombre o formato", oninput: () => {
-      ui.filters.text = search.value;
+    const search2 = h("input", { type: "search", class: "vz-field vz-search", placeholder: "Buscar por nombre", "aria-label": "Buscar por nombre o formato", oninput: () => {
+      ui.filters.text = search2.value;
       render();
     } });
     const sort = h(
@@ -9964,7 +10099,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       h(
         "div",
         { class: "vz-tools" },
-        search,
+        search2,
         sort,
         dir,
         filterBtn,
@@ -9975,8 +10110,8 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       keepBar,
       grid
     );
-    function toggle(it, range) {
-      if (range && last) {
+    function toggle(it, range2) {
+      if (range2 && last) {
         const a = shown.indexOf(last), b = shown.indexOf(it);
         if (a >= 0 && b >= 0) shown.slice(Math.min(a, b), Math.max(a, b) + 1).forEach((x) => selected.add(x.id));
       } else selected.has(it.id) ? selected.delete(it.id) : selected.add(it.id);
@@ -10065,7 +10200,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       } else {
         shown = all.filter(pass).sort(order);
         nodes = shown.length ? [h("div", { class: "vz-cards" }, shown.map((i) => card(i, shown)))] : [emptyState("Ningún archivo coincide.", textBtn("Limpiar filtros", () => {
-          search.value = "";
+          search2.value = "";
           ui.filters.text = "";
           clearFilters();
         }))];
@@ -10755,61 +10890,6 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     stats();
   }
 
-  // src/features/visor/analysis/offset.js
-  var REFS = [0, 1.5, 3];
-  var round = (t) => Math.round(t * 100) / 100;
-  async function findOffset({ sampleA, sampleB, at, durationA, durationB, range = 15, progress = () => {
-  }, cancelled = () => false }) {
-    const refs = [];
-    for (const d of REFS) {
-      const t = Math.min(at + d, durationA - 0.1), f = await sampleA(t);
-      if (f) refs.push({ t, f });
-    }
-    if (!refs.length) return { error: "liso" };
-    const seen2 = /* @__PURE__ */ new Map();
-    const frameB = async (t) => {
-      const key = round(t);
-      if (!seen2.has(key)) seen2.set(key, await sampleB(key));
-      return seen2.get(key);
-    };
-    const score = async (shift) => {
-      let sum = 0, n = 0;
-      for (const r of refs) {
-        const t = r.t + shift;
-        if (t < 0 || t > durationB - 0.05) continue;
-        const f = await frameB(t);
-        sum += f ? ncc(r.f, f) : 0;
-        n++;
-      }
-      return n >= Math.min(2, refs.length) ? sum / n : -1;
-    };
-    const tried = [];
-    const scan = async (from, to, step, done, share) => {
-      const n = Math.round((to - from) / step);
-      for (let i = 0; i <= n; i++) {
-        if (cancelled()) return false;
-        const shift = round(from + i * step);
-        tried.push({ shift, q: await score(shift) });
-        progress(done + share * i / n);
-      }
-      return true;
-    };
-    const pick = () => {
-      const top = Math.max(...tried.map((x) => x.q));
-      return tried.filter((x) => x.q >= top - 2e-3).sort((a, b) => Math.abs(a.shift) - Math.abs(b.shift))[0];
-    };
-    if (!await scan(-range, range, 0.5, 0, 0.6)) return { error: "cancelado" };
-    const candidates = [pick().shift];
-    for (const { shift } of tried.slice().sort((x, y) => y.q - x.q)) {
-      if (candidates.length < 3 && candidates.every((c) => Math.abs(c - shift) > 1)) candidates.push(shift);
-    }
-    for (const [i, c] of candidates.entries()) {
-      if (!await scan(c - 0.5, c + 0.5, 0.05, 0.6 + i * 0.4 / candidates.length, 0.4 / candidates.length)) return { error: "cancelado" };
-    }
-    const best2 = pick();
-    return { offset: best2.shift, quality: best2.q };
-  }
-
   // src/features/visor/compare/stage.js
   var letter = (k) => String.fromCharCode(65 + k);
   function createStage(items, urls) {
@@ -10851,9 +10931,8 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     root2.addEventListener("pointerdown", (e) => {
       if (e.button > 0) return;
       const divider = view.mode === "curtain" && (view.zoom === 1 || e.target === handle);
-      drag = { divider, x: e.clientX, y: e.clientY };
+      drag = { divider, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
       root2.setPointerCapture(e.pointerId);
-      if (view.mode === "flip" && view.zoom === 1) set({ held: true });
       if (divider) move(e);
     });
     function move(e) {
@@ -10867,10 +10946,12 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         drag.y = e.clientY;
       }
     }
-    const release = () => {
+    const release = (e) => {
+      const tap = e.type === "pointerup" && drag && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 10;
       drag = null;
-      if (view.held) set({ held: false });
+      if (tap && view.mode === "flip") set({ held: !view.held });
     };
+    root2.addEventListener("contextmenu", (e) => e.preventDefault());
     root2.addEventListener("pointermove", move);
     root2.addEventListener("pointerup", release);
     root2.addEventListener("pointercancel", release);
@@ -10911,13 +10992,19 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     if (Math.abs(drift) > 0.04) return { seek: false, rate: drift > 0 ? 0.94 : 1.06 };
     return { seek: false, rate: 1 };
   }
+  function range(items, offsets) {
+    const timed = items.map((it, k) => [it, offsets[k]]).filter(([it]) => it.timed);
+    const lo = Math.max(0, ...timed.map(([, o]) => -o)), hi = Math.min(...timed.map(([it, o]) => it.duration - o));
+    return timed.length && hi - lo >= 0.5 ? [lo, hi] : [0, timelineEnd(items, offsets)];
+  }
 
   // src/features/visor/compare/player.js
   function createPlayer(items, media, onTick) {
     const offsets = items.map(() => 0);
     let waited = 0, t = 0, playing = false, frame = 0, previous = 0, audible = -1;
     const videos = () => items.map((it, k) => [it, media[k], k]).filter(([it]) => it.timed);
-    const end = () => timelineEnd(items, offsets);
+    const start = () => range(items, offsets)[0], end = () => range(items, offsets)[1];
+    const fit = (v) => Math.max(start(), Math.min(v, end()));
     function place() {
       for (const [it, v, k] of videos()) v.currentTime = localTime(it, offsets[k], t);
     }
@@ -10973,7 +11060,8 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     }
     function play() {
       if (!videos().length) return;
-      if (t >= end() - 0.1) t = 0;
+      if (t >= end() - 0.1) t = start();
+      t = fit(t);
       playing = true;
       previous = performance.now();
       place();
@@ -10998,15 +11086,18 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       get duration() {
         return end();
       },
+      get start() {
+        return start();
+      },
       toggle: () => playing ? pause() : play(),
       seek(value) {
-        t = Math.max(0, Math.min(value, end()));
+        t = fit(value);
         place();
         onTick();
       },
       setOffset(k, value) {
         offsets[k] = value;
-        t = Math.min(t, end());
+        t = fit(t);
         place();
         onTick();
       },
@@ -11106,32 +11197,11 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
 
   // src/features/visor/compare/compare.js
   var MODES = [["side", "Lado a lado"], ["curtain", "Cortina"], ["flip", "Alternar"], ["diff", "Diferencia"]];
-  var HINTS = { diff: "Lo negro es idéntico; lo que brilla es distinto.", side: "", curtain: "Arrastra el divisor.", flip: "Mantén pulsada la imagen (o la tecla B) para ver el otro." };
+  var HINTS = { diff: "Lo negro es idéntico; lo que brilla es distinto.", side: "", curtain: "Arrastra el divisor.", flip: "Toca la imagen para cambiar de archivo." };
   var SURE = 0.97;
   var GOOD = 0.9;
   var stamp = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, "0").replace(".", ",")}`;
   var wide2 = () => matchMedia("(min-width: 800px)").matches;
-  async function sampler(url) {
-    const v = h("video", { muted: true, preload: "auto" });
-    const ready = waitFor(v, "loadeddata");
-    v.src = url;
-    await ready;
-    return {
-      async at(t) {
-        const time = Math.max(0, Math.min(t, v.duration - 0.05));
-        if (Math.abs(v.currentTime - time) > 1e-3) {
-          const seek2 = waitFor(v, "seeked");
-          v.currentTime = time;
-          await seek2;
-        }
-        return signatureOf(v);
-      },
-      free() {
-        v.removeAttribute("src");
-        v.load();
-      }
-    };
-  }
   function createCompare({ onClose }) {
     const root2 = h("section", { class: "cmpv", hidden: true });
     let session = null;
@@ -11190,66 +11260,53 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       const offsetInputs = [];
       const offsetRows = L.flatMap((it, k) => {
         if (!k || !it.video) return [];
-        const input = offsetInputs[k] = h("input", { type: "number", step: 0.05, value: 0, class: "cmpv-num", "aria-label": "Desfase de " + letter(k) + " en segundos", onchange: () => player.setOffset(k, +input.value || 0) });
+        const input = offsetInputs[k] = h("input", { type: "number", step: 0.05, value: 0, class: "cmpv-num", "aria-label": "Desfase de " + letter(k) + " en segundos", onchange: () => {
+          touched.add(k);
+          player.setOffset(k, +input.value || 0);
+        } });
         const nudge = (d) => btn((d > 0 ? "+" : "−") + Math.abs(d), () => {
+          touched.add(k);
           input.value = Math.round((player.offsets[k] + d) * 100) / 100;
           player.setOffset(k, +input.value);
         });
-        return [h("div", { class: "cmpv-offset" }, h("span", { text: `Desfase ${letter(k)} (s)` }), nudge(-0.1), input, nudge(0.1), btn("Alinear solo", () => autoAlign(k)))];
+        return [h("div", { class: "cmpv-offset" }, h("span", { text: `Desfase ${letter(k)} (s)` }), nudge(-0.1), input, nudge(0.1), btn("Alinear solo", () => autoAlign(k, true)))];
       });
       const offsets = h("div", { class: "cmpv-offsets", hidden: true }, offsetRows);
       const offsetBtn = alignable ? btn("Desfase", () => {
         offsets.hidden = !offsets.hidden;
         offsetBtn.setAttribute("aria-pressed", String(!offsets.hidden));
       }) : null;
-      async function autoAlign(k) {
-        const id = ++s.search, stale = () => !s.alive || id !== s.search;
-        player.pause();
-        let a, b;
+      const touched = /* @__PURE__ */ new Set();
+      async function autoAlign(k, force) {
         try {
-          say("Buscando el mismo momento…");
-          a = await sampler(urls[0]);
-          b = await sampler(urls[k]);
-          const shorter = Math.min(L[0].duration, L[k].duration);
-          const moments = [...player.time > 1 ? [player.time] : [], shorter * 0.5, shorter * 0.7, shorter * 0.3];
-          let r = null, flat = true;
-          for (const [i, moment] of moments.entries()) {
-            const found = await findOffset({
-              sampleA: a.at,
-              sampleB: b.at,
-              at: Math.max(0, Math.min(moment, L[0].duration - 4)),
-              durationA: L[0].duration,
-              durationB: L[k].duration,
-              cancelled: stale,
-              progress: (p) => say(`Buscando el mismo momento… ${Math.round((i + p) / moments.length * 100)} %`)
-            });
-            if (stale()) return;
-            if (found.error) continue;
-            flat = false;
-            if (!r || found.quality > r.quality) r = found;
-            if (r.quality >= SURE) break;
-          }
-          if (flat) return say("La imagen es demasiado lisa para alinear. Ajusta el desfase a mano.");
-          if (r.quality < GOOD) return say("No encontré un momento que coincida bien. No cambié el desfase.");
+          const name = letter(k);
+          say(`Buscando el mismo momento de ${name}…`);
+          const r = await sameMoment(L[0], L[k], { force, progress: (p) => {
+            if (s.alive) say(`Buscando el mismo momento de ${name}… ${Math.round(p * 100)} %`);
+          } });
+          if (!s.alive || !force && touched.has(k)) return;
+          if (!r || r.quality < GOOD) return say(`No encontré el mismo momento en ${name}. Ajusta el desfase a mano.`);
           offsetInputs[k].value = r.offset;
           player.setOffset(k, r.offset);
-          say(`Desfase de ${letter(k)}: ${r.offset.toLocaleString("es-CO")} s. ${r.quality >= SURE ? "Buen ajuste." : "Coincidencia aproximada, revísalo a ojo."}`);
+          player.seek(player.start);
+          say(`${name} alineado (${r.offset.toLocaleString("es-CO")} s). Se compara solo el tramo común.${r.quality >= SURE ? "" : " Revísalo a ojo."}`);
         } catch (e) {
-          if (!stale()) say("No pude alinear: " + e.message);
-        } finally {
-          a?.free();
-          b?.free();
+          if (s.alive) say("No pude alinear: " + e.message);
         }
       }
+      async function alignAll() {
+        for (let k = 1; k < L.length && s.alive; k++) if (needsMoment(L[0], L[k])) await autoAlign(k);
+      }
       function tick2() {
+        seek2.min = player.start;
         seek2.max = player.duration || 1;
         seek2.value = player.time;
         const rate2 = Math.max(0, ...L.map((i) => i.fps || 0));
-        clock.textContent = player.playing ? `${duration(Math.floor(player.time), "auto")} / ${duration(player.duration, "auto")}` : `${stamp(player.time)}${rate2 ? `, cuadro ${Math.floor(player.time * rate2 + 0.01)}` : ""}`;
+        clock.textContent = player.playing ? `${duration(Math.floor(player.time - player.start), "auto")} / ${duration(player.duration - player.start, "auto")}` : `${stamp(player.time)}${rate2 ? `, cuadro ${Math.floor(player.time * rate2 + 0.01)}` : ""}`;
         play.textContent = player.playing ? "Pausa" : "Reproducir";
       }
       const quality2 = h("div", { class: "cmpv-quality" });
-      const measureBtn = h("button", { type: "button", class: "btn primary", text: "Medir calidad y parecido", onclick: () => runQuality() });
+      const measureBtn = h("button", { type: "button", class: "btn primary", text: "¿Cuál tiene mejor calidad?", onclick: () => runQuality() });
       async function fidelity(a, b) {
         const [x, y] = [L[a], L[b]];
         if (x.audio || y.audio || x.unreadable || y.unreadable) return null;
@@ -11311,7 +11368,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
             }
             if (stale()) return;
           }
-          if (a === 0 && L[a].video && L[b].video && !L[b].unreadable && !player.offsets[b] && Math.abs(L[a].duration - L[b].duration) > 0.5) await autoAlign(b);
+          await alignAll();
           if (stale()) return;
           line("Calculando el parecido…");
           const fid = await fidelity(a, b).catch(() => "No pude comparar los fotogramas.");
@@ -11329,7 +11386,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         }
       }
       const refill = () => fillPanel(panel, L, stage.view, {
-        extra: [measureBtn, quality2],
+        extra: [h("p", { class: "cmpv-like", text: "Análisis opcional y más lento: mide nitidez, ruido, audio y cuánto difieren, para decidir cuál conservar." }), measureBtn, quality2],
         actions: !options.review,
         keep: async (it) => {
           player.pause();
@@ -11426,7 +11483,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       refill();
       tick2();
       if (options.measure) runQuality();
-      else if (review && L[0].video && L[1].video && !L[1].unreadable && Math.abs(L[0].duration - L[1].duration) > 0.5) autoAlign(1);
+      else alignAll();
       (async () => {
         for (const it of L) {
           if (!it.video || it.fps != null) continue;
@@ -11571,7 +11628,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     }
   });
   function findNow() {
-    if (dialog.open && flag("sr-mm-auto", true) && !state.busy && state.items.length > 1 && !duplicatesReady() && !closeCompare) computeDuplicates();
+    if (flag("sr-mm-auto", true) && !state.busy && state.items.length > 1 && !duplicatesReady() && !closeCompare) computeDuplicates();
     arm();
   }
   function arm() {

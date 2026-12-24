@@ -43,9 +43,8 @@ export function createStage(items, urls) {
   root.addEventListener('pointerdown', e => {
     if (e.button > 0) return;
     const divider = view.mode === 'curtain' && (view.zoom === 1 || e.target === handle);
-    drag = { divider, x: e.clientX, y: e.clientY };
+    drag = { divider, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
     root.setPointerCapture(e.pointerId);
-    if (view.mode === 'flip' && view.zoom === 1) set({ held: true });
     if (divider) move(e);
   });
   function move(e) {
@@ -58,7 +57,13 @@ export function createStage(items, urls) {
       drag.x = e.clientX; drag.y = e.clientY;
     }
   }
-  const release = () => { drag = null; if (view.held) set({ held: false }); };
+  const release = e => {
+    const tap = e.type === 'pointerup' && drag && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 10;
+    drag = null;
+    if (tap && view.mode === 'flip') set({ held: !view.held });
+  };
+  /* sin menú de «descargar video» al dejar el dedo */
+  root.addEventListener('contextmenu', e => e.preventDefault());
   root.addEventListener('pointermove', move);
   root.addEventListener('pointerup', release);
   root.addEventListener('pointercancel', release);

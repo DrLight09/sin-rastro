@@ -9,3 +9,10 @@ export function correction(drift) {
   if (Math.abs(drift) > .04) return { seek: false, rate: drift > 0 ? .94 : 1.06 };
   return { seek: false, rate: 1 };
 }
+
+/* Tramo que comparten todos; si casi no hay, la línea de tiempo completa. */
+export function range(items, offsets) {
+  const timed = items.map((it, k) => [it, offsets[k]]).filter(([it]) => it.timed);
+  const lo = Math.max(0, ...timed.map(([, o]) => -o)), hi = Math.min(...timed.map(([it, o]) => it.duration - o));
+  return timed.length && hi - lo >= .5 ? [lo, hi] : [0, timelineEnd(items, offsets)];
+}
