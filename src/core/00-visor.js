@@ -36,7 +36,7 @@ window.Visor = (() => {
       const out = []; let added = false;
       for (const f of [...files]) {
         if (!f) continue;
-        const key = f.name + '|' + f.size + '|' + f.lastModified;
+        const key = (f.webkitRelativePath || f.name) + '|' + f.size + '|' + f.lastModified;   // la ruta: dos copias en carpetas distintas son dos archivos
         let e = entries.find(x => x.key === key);
         if (!e) { e = { id: ++seq, file: f, kind: kinds.of(f), name: f.name, size: f.size, key, from: opts.from || null }; entries.push(e); added = true; }
         out.push(e);

@@ -10,3 +10,4 @@
 .vzd-state[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .vzd-card.out .vzd-state{color:#c0392b;border-color:#c0392b}
 .vzd-only{border-color:transparent;text-decoration:underline}
+.vzd-start{margin-bottom:16px}

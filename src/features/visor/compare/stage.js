@@ -25,8 +25,8 @@ export function createStage(items, urls) {
     root.classList.toggle('zoomed', view.zoom > 1);
     layers.forEach((layer, k) => {
       const top = view.mode === 'flip' && view.held ? view.b : view.a;
-      layer.hidden = view.mode === 'flip' ? k !== top : view.mode === 'curtain' ? k !== view.a && k !== view.b : false;
-      layer.classList.toggle('cmpv-over', view.mode === 'curtain' && k === view.b);
+      layer.hidden = view.mode === 'flip' ? k !== top : view.mode === 'curtain' || view.mode === 'diff' ? k !== view.a && k !== view.b : false;
+      layer.classList.toggle('cmpv-over', (view.mode === 'curtain' || view.mode === 'diff') && k === view.b);
     });
     handle.hidden = view.mode !== 'curtain';
     handle.setAttribute('aria-valuenow', String(Math.round(view.split)));

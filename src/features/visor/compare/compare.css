@@ -60,3 +60,12 @@
 .cmpv-quality{margin-top:10px}
 .cmpv-ssim{font-weight:600}
 .cmpv-panel>.btn{width:100%}
+.cmpv-stage[data-mode=diff]{isolation:isolate;filter:brightness(4)}
+.cmpv-stage[data-mode=diff] .cmpv-layer{position:absolute;inset:0}
+.cmpv-stage[data-mode=diff] .cmpv-over{z-index:1;mix-blend-mode:difference}
+.cmpv-stage[data-mode=diff] .cmpv-tag{display:none}
+.cmpv-review{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 10px 8px}
+.cmpv .cmpv-review .cmpv-keep{background:var(--accent);color:var(--on-accent)}
+.cmpv .cmpv-btn:disabled{opacity:.35}
+@media(max-width:520px){.cmpv-review .cmpv-space{flex-basis:100%}.cmpv-seg .cmpv-btn{font-size:.8rem}.cmpv .cmpv-seg .cmpv-btn{padding:0 6px}}
+.cmpv .cmpv-review .cmpv-keep{min-width:44px}

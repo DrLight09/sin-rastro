@@ -35,6 +35,17 @@ export const subscribe = fn => listeners.add(fn);
 const emit = () => listeners.forEach(fn => fn());
 
 let stop = false, syncing = false, again = false;
+let lock = null;
+/* con la pantalla apagada el navegador frena o detiene el análisis */
+async function keepAwake(on) {
+  if (on) lock ||= await navigator.wakeLock?.request('screen').catch(() => null);
+  else { await lock?.release().catch(() => {}); lock = null; }
+}
+const remaining = (since, done, total) => {
+  if (done < 3) return '';
+  const s = (Date.now() - since) / done * (total - done);
+  return s < 60 ? ', queda menos de 1 min' : `, quedan unos ${Math.round(s / 60)} min`;
+};
 export const stopWork = () => { stop = true; };
 const stopped = () => stop;
 const mediaEntries = () => V.workspace.entries.filter(e => isMediaFile(e.file));
@@ -71,9 +82,11 @@ export async function sync() {
   const todo = mediaEntries().filter(e => !cache.has(e.id));
   rebuild(); state.busy = todo.length ? 'scan' : ''; emit();
   let n = 0;
+  const since = Date.now();
+  if (todo.length) keepAwake(true);
   for (const e of todo) {
     if (stop) break;
-    state.progress = `Analizando ${++n} de ${todo.length}…`; emit();
+    n++; state.progress = `Analizando ${n} de ${todo.length}${remaining(since, n - 1, todo.length)}`; emit();
     try {
       const keep = flag(KEEP);
       let r = keep ? await idb('readonly', s => s.get(keyOf(e))).catch(() => null) : null;
@@ -88,6 +101,7 @@ export async function sync() {
     }
     rebuild();
   }
+  keepAwake(false);
   syncing = false; state.busy = ''; state.progress = ''; rebuild(); emit();
   if (again) { again = false; await sync(); }
 }
@@ -95,14 +109,14 @@ export async function sync() {
 export async function computeDuplicates() {
   if (state.busy || syncing) return;
   const snapshot = state.items.slice();
-  state.busy = 'dups'; stop = false; emit();
+  state.busy = 'dups'; stop = false; keepAwake(true); emit();
   try {
     const groups = await findDuplicates(snapshot, {
       level: LEVELS[level], dismissed, stopped,
       progress: (exact, i, total) => { state.progress = `${exact ? 'Buscando copias exactas' : 'Comparando imágenes'} ${i} de ${total}…`; emit(); },
     });
     if (groups) { state.groups = groups; state.checked = new Set(snapshot); }
-  } finally { state.busy = ''; state.progress = ''; emit(); }
+  } finally { keepAwake(false); state.busy = ''; state.progress = ''; emit(); }
 }
 
 /* Quita de «Mis archivos» (nunca borra del disco). Devuelve true si quitó algo. */

@@ -35,6 +35,21 @@ export function createDuplicates({ onOpen, onCompare, onChange }) {
     catch { await window.Visor.ui.prompt('Copia esta lista:', { value: text, ok: 'Cerrar' }); }
   }
 
+  const ordered = group => { const pick = best(group.g); return [pick, ...group.g.filter(i => i !== pick)]; };
+  /* comparar grupo tras grupo: se decide en el comparador y al final se quita todo junto */
+  function review(groups, at) {
+    const group = groups[at];
+    /* devuelve false si no quedan grupos, para que el comparador se cierre */
+    const go = i => { if (i >= groups.length) return false; onCompare(ordered(groups[i]).slice(0, 4), review(groups, i)); return true; };
+    return {
+      title: `Grupo ${at + 1} de ${groups.length}`, total: group.g.length, hasPrev: at > 0, hasNext: at < groups.length - 1,
+      removed: it => !!marks.get(it),
+      keep: it => { keepOnly(group, it); return go(at + 1); },
+      keepAll: () => { group.g.forEach(i => marks.set(i, false)); onChange(); return go(at + 1); },
+      prev: () => go(at - 1), next: () => go(at + 1),
+    };
+  }
+
   function card(group, it, pick) {
     const out = marks.get(it);
     return h('article', { class: 'vzd-card' + (out ? ' out' : '') },
@@ -75,12 +90,13 @@ export function createDuplicates({ onOpen, onCompare, onChange }) {
       if (!groups.length) return [controls(), h('div', { class: 'vz-empty' }, h('p', { text: 'No encontré duplicados con esta exigencia y estos filtros.' }))];
       return [controls(),
         h('p', { class: 'vzd-summary', text: `${groups.length === 1 ? '1 grupo' : groups.length + ' grupos'}. Quedándote con uno de cada uno liberas hasta ${fmt.size(groups.reduce((t, x) => t + waste(x), 0))}.` }),
-        ...groups.map(group => {
+        btn('Revisar uno por uno', () => onCompare(ordered(groups[0]).slice(0, 4), review(groups, 0)), 'primary vzd-start'),
+        ...groups.map((group, at) => {
           const pick = best(group.g);
           return h('section', { class: 'vz-group' },
             h('div', { class: 'vz-grouphead' },
               h('h3', { text: group.exact ? 'Idénticos' : 'Parecidos: revísalos' }),
-              btn('Comparar', () => onCompare([pick, ...group.g.filter(i => i !== pick)].slice(0, 4)), 'primary'),
+              btn('Comparar', () => onCompare(ordered(group).slice(0, 4), review(groups, at)), 'primary'),
               group.exact ? null : btn('No son duplicados', () => dismissGroup(group.g))),
             h('div', { class: 'vz-cards' }, [...group.g].sort((a, b) => (b === pick) - (a === pick) || order(a, b)).map(i => card(group, i, pick))));
         })];

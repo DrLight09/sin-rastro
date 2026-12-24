@@ -17,7 +17,8 @@ const viewer = createViewer({
 });
 const comparator = createCompare({ onClose: () => closeCompare?.() });
 function compare(list, options) {
-  if (list.length < 2 || closeCompare) return;
+  if (list.length < 2) return;
+  if (closeCompare) return comparator.open(list, options);   // siguiente grupo, en la misma capa
   gallery.root.hidden = true;
   comparator.open(list, options);
   closeCompare = openLayer(() => { comparator.close(); closeCompare = null; gallery.root.hidden = false; gallery.render(); });

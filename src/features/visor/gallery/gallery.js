@@ -1,6 +1,8 @@
 /* Galería: barra superior, cuadrícula (lo único que se desplaza) y barra de selección. */
 import { h, icon } from '../../../shared/dom.js';
 import * as fmt from '../../../shared/format.js';
+import { isMediaFile } from '../analysis/probe.js';
+import { flag, setFlag } from '../library.js';
 import { createDuplicates } from '../duplicates/view.js';
 import { emptyFilters, matches, comparator, SORTS } from '../query.js';
 import { state, duplicatesReady, liveGroups, computeDuplicates, stopWork, removeItems } from '../library.js';
@@ -65,16 +67,27 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
   });
   const selBar = h('div', { class: 'vz-selbar' }, selText, compareBtn, removeBtn, textBtn('Cancelar', () => { selected.clear(); render(); }));
 
-  const dups = createDuplicates({ onOpen, onCompare, onChange: () => render() });
+  const dups = createDuplicates({ onOpen, onCompare: (list, review) => onCompare(list, { review }), onChange: () => render() });
+  /* la carpeta solo se lee: nada se copia ni se guarda */
+  const folder = h('input', { type: 'file', hidden: true, multiple: true, webkitdirectory: true, 'aria-label': 'Elegir carpeta para analizar', onchange: () => {
+    const media = [...folder.files].filter(isMediaFile);
+    folder.value = '';
+    ui.note = media.length ? '' : 'Esa carpeta no tiene fotos, videos ni audios.';
+    V.workspace.add(media, { quiet: true });
+    render();
+  } });
+  const openFolder = () => folder.click();
+  const keepBar = h('div', { class: 'vz-status' }, h('span', { text: '¿Recordar el análisis para no repetirlo la próxima vez? Guarda miniaturas, no tus archivos.' }),
+    textBtn('Recordar', () => { setFlag('sr-mm-keep', true); render(); }, 'vz-small'));
   const root = h('section', { class: 'vz-gallery' },
     h('header', { class: 'vz-bar' },
       button('btn vz-icon', 'Cerrar el visor', onClose, icon('back')),
       h('div', { class: 'vz-title' }, h('h2', { text: 'Visor' }), count),
-      h('div', { class: 'vz-tools' }, search, sort, dir, filterBtn,
+      h('div', { class: 'vz-tools' }, textBtn('Carpeta', openFolder), folder, search, sort, dir, filterBtn,
         button('btn vz-icon', 'Opciones', onSettings, icon('more')),
         button('btn vz-icon primary', 'Añadir archivos', () => document.querySelector('#file').click(), icon('plus')))),
     h('nav', { class: 'vz-tabs', 'aria-label': 'Qué mostrar' }, tabs, marked),
-    filterPanel, statusBar, body, selBar, dups.bar);
+    filterPanel, statusBar, keepBar, body, selBar, dups.bar);
 
   function toggle(it, range) {
     if (range && last) {
@@ -141,7 +154,7 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
     shown = [];
     dups.hide();
     if (!all.length) {
-      if (!state.busy) nodes = [emptyState('Añade fotos o videos para verlos aquí.', textBtn('Añadir archivos', () => document.querySelector('#file').click(), 'primary'))];
+      if (!state.busy) nodes = [emptyState('Elige una carpeta para buscar duplicados, o añade archivos sueltos.', h('div', { class: 'vz-actions' }, textBtn('Analizar una carpeta', openFolder, 'primary'), textBtn('Añadir archivos', () => document.querySelector('#file').click())))];
     } else if (ui.tab === 'dups') {
       if (duplicatesReady()) {
         nodes = dups.render(pass, order);
@@ -158,6 +171,7 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
     status.textContent = state.progress || ui.note || bad;
     statusBar.hidden = !status.textContent;
     stop.hidden = !state.busy;
+    keepBar.hidden = flag('sr-mm-keep') || all.length < 8;
     selBar.hidden = !selected.size;
     selText.textContent = selected.size === 1 ? '1 elegido' : selected.size + ' elegidos';
     compareBtn.disabled = selected.size < 2 || selected.size > 4;

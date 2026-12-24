@@ -1160,6 +1160,15 @@ header{flex-wrap:wrap;row-gap:6px}
 .cmpv-quality{margin-top:10px}
 .cmpv-ssim{font-weight:600}
 .cmpv-panel>.btn{width:100%}
+.cmpv-stage[data-mode=diff]{isolation:isolate;filter:brightness(4)}
+.cmpv-stage[data-mode=diff] .cmpv-layer{position:absolute;inset:0}
+.cmpv-stage[data-mode=diff] .cmpv-over{z-index:1;mix-blend-mode:difference}
+.cmpv-stage[data-mode=diff] .cmpv-tag{display:none}
+.cmpv-review{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 10px 8px}
+.cmpv .cmpv-review .cmpv-keep{background:var(--accent);color:var(--on-accent)}
+.cmpv .cmpv-btn:disabled{opacity:.35}
+@media(max-width:520px){.cmpv-review .cmpv-space{flex-basis:100%}.cmpv-seg .cmpv-btn{font-size:.8rem}.cmpv .cmpv-seg .cmpv-btn{padding:0 6px}}
+.cmpv .cmpv-review .cmpv-keep{min-width:44px}
 .vzd-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
 .vzd-seg{display:flex;padding:3px;border:1px solid var(--line-strong);border-radius:12px}
 .vzd-seg button{min-height:36px;padding:0 14px;font:inherit;font-size:.875rem;color:inherit;background:none;border:0;border-radius:9px;cursor:pointer}
@@ -1172,6 +1181,7 @@ header{flex-wrap:wrap;row-gap:6px}
 .vzd-state[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .vzd-card.out .vzd-state{color:#c0392b;border-color:#c0392b}
 .vzd-only{border-color:transparent;text-decoration:underline}
+.vzd-start{margin-bottom:16px}
 .vq-scroll{overflow-x:auto}
 .vq table{width:100%;border-collapse:collapse;font-size:.8125rem;font-variant-numeric:tabular-nums}
 .vq th,.vq td{padding:6px 4px;text-align:left;vertical-align:top;border-bottom:1px solid #ffffff1f}
@@ -7622,7 +7632,7 @@ window.Visor = (() => {
       const out = []; let added = false;
       for (const f of [...files]) {
         if (!f) continue;
-        const key = f.name + '|' + f.size + '|' + f.lastModified;
+        const key = (f.webkitRelativePath || f.name) + '|' + f.size + '|' + f.lastModified;   // la ruta: dos copias en carpetas distintas son dos archivos
         let e = entries.find(x => x.key === key);
         if (!e) { e = { id: ++seq, file: f, kind: kinds.of(f), name: f.name, size: f.size, key, from: opts.from || null }; entries.push(e); added = true; }
         out.push(e);
@@ -8749,27 +8759,6 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   var durationUnit = () => prefs.dur === "sec" ? ["segundos", 1] : prefs.dur === "hours" ? ["horas", 3600] : ["minutos", 60];
   var sizeUnit = () => prefs.size === "gb" ? ["GB", GB] : ["MB", MB];
 
-  // src/features/visor/analysis/rank.js
-  var dataRate = (it) => it.video ? it.duration ? it.file.size / it.duration : 0 : it.file.size / Math.max(1, it.w * it.h);
-  var byRate = (a, b) => {
-    const x = dataRate(a), y = dataRate(b);
-    return Math.abs(x - y) <= 0.02 * Math.max(x, y) ? 0 : y - x;
-  };
-  var byAge = (a, b) => {
-    const d = a.file.lastModified - b.file.lastModified;
-    return Math.abs(d) <= 6e4 ? 0 : d;
-  };
-  var quality = (a, b) => b.w * b.h - a.w * a.h || byRate(a, b) || b.file.size - a.file.size || byAge(a, b) || a.file.name.localeCompare(b.file.name);
-  var best = (group) => group.slice().sort(quality)[0];
-  function why(group, pick) {
-    const others = group.filter((x) => x !== pick);
-    if (others.some((x) => x.w * x.h !== pick.w * pick.h)) return "mayor resolución";
-    if (others.some((x) => byRate(pick, x) !== 0)) return "más datos por segundo";
-    if (others.some((x) => x.file.size !== pick.file.size)) return "más pesado";
-    if (others.some((x) => byAge(pick, x) < 0)) return "más antiguo";
-    return "son prácticamente idénticos";
-  }
-
   // src/features/visor/analysis/signature.js
   function colorOf(rgba) {
     const c = new Array(12).fill(0);
@@ -8816,9 +8805,9 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   }
 
   // src/features/visor/analysis/probe.js
-  var isVideoFile = (f) => /^video\//.test(f.type) || /\.(mp4|m4v|webm|mov|mkv|ogv)$/i.test(f.name);
+  var isVideoFile = (f) => /^video\//.test(f.type) || /\.(mp4|m4v|webm|mov|mkv|ogv|avi|3gp|wmv|flv)$/i.test(f.name);
   var isAudioFile = (f) => /^audio\//.test(f.type) || /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|weba|amr)$/i.test(f.name);
-  var isMediaFile = (f) => /^(image|video|audio)\//.test(f.type) || isAudioFile(f) || /\.(mkv|mov|m4v|avif|heic|heif|tiff?)$/i.test(f.name);
+  var isMediaFile = (f) => /^(image|video|audio)\//.test(f.type) || isAudioFile(f) || /\.(mkv|mov|m4v|avi|3gp|wmv|flv|avif|heic|heif|tiff?)$/i.test(f.name);
   function blank(file) {
     const audio = isAudioFile(file), video = !audio && isVideoFile(file);
     return { video, audio, timed: audio || video, duration: 0, w: 0, h: 0, s: [], e: [], v: 6 };
@@ -8973,6 +8962,27 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     return best2;
   }
 
+  // src/features/visor/analysis/rank.js
+  var dataRate = (it) => it.video ? it.duration ? it.file.size / it.duration : 0 : it.file.size / Math.max(1, it.w * it.h);
+  var byRate = (a, b) => {
+    const x = dataRate(a), y = dataRate(b);
+    return Math.abs(x - y) <= 0.02 * Math.max(x, y) ? 0 : y - x;
+  };
+  var byAge = (a, b) => {
+    const d = a.file.lastModified - b.file.lastModified;
+    return Math.abs(d) <= 6e4 ? 0 : d;
+  };
+  var quality = (a, b) => b.w * b.h - a.w * a.h || byRate(a, b) || b.file.size - a.file.size || byAge(a, b) || a.file.name.localeCompare(b.file.name);
+  var best = (group) => group.slice().sort(quality)[0];
+  function why(group, pick) {
+    const others = group.filter((x) => x !== pick);
+    if (others.some((x) => x.w * x.h !== pick.w * pick.h)) return "mayor resolución";
+    if (others.some((x) => byRate(pick, x) !== 0)) return "más datos por segundo";
+    if (others.some((x) => x.file.size !== pick.file.size)) return "más pesado";
+    if (others.some((x) => byAge(pick, x) < 0)) return "más antiguo";
+    return "son prácticamente idénticos";
+  }
+
   // src/features/visor/analysis/duplicates.js
   async function sameBytes(a, b, stopped2) {
     if (a.size !== b.size) return false;
@@ -9065,6 +9075,20 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   var stop = false;
   var syncing = false;
   var again = false;
+  var lock = null;
+  async function keepAwake(on) {
+    if (on) lock ||= await navigator.wakeLock?.request("screen").catch(() => null);
+    else {
+      await lock?.release().catch(() => {
+      });
+      lock = null;
+    }
+  }
+  var remaining = (since, done, total) => {
+    if (done < 3) return "";
+    const s = (Date.now() - since) / done * (total - done);
+    return s < 60 ? ", queda menos de 1 min" : `, quedan unos ${Math.round(s / 60)} min`;
+  };
   var stopWork = () => {
     stop = true;
   };
@@ -9129,9 +9153,12 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     state.busy = todo.length ? "scan" : "";
     emit();
     let n = 0;
+    const since = Date.now();
+    if (todo.length) keepAwake(true);
     for (const e of todo) {
       if (stop) break;
-      state.progress = `Analizando ${++n} de ${todo.length}…`;
+      n++;
+      state.progress = `Analizando ${n} de ${todo.length}${remaining(since, n - 1, todo.length)}`;
       emit();
       try {
         const keep = flag(KEEP);
@@ -9151,6 +9178,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       }
       rebuild();
     }
+    keepAwake(false);
     syncing = false;
     state.busy = "";
     state.progress = "";
@@ -9166,6 +9194,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     const snapshot = state.items.slice();
     state.busy = "dups";
     stop = false;
+    keepAwake(true);
     emit();
     try {
       const groups = await findDuplicates(snapshot, {
@@ -9182,6 +9211,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         state.checked = new Set(snapshot);
       }
     } finally {
+      keepAwake(false);
       state.busy = "";
       state.progress = "";
       emit();
@@ -9236,6 +9266,36 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       } catch {
         await window.Visor.ui.prompt("Copia esta lista:", { value: text, ok: "Cerrar" });
       }
+    }
+    const ordered = (group) => {
+      const pick = best(group.g);
+      return [pick, ...group.g.filter((i) => i !== pick)];
+    };
+    function review(groups, at) {
+      const group = groups[at];
+      const go = (i) => {
+        if (i >= groups.length) return false;
+        onCompare(ordered(groups[i]).slice(0, 4), review(groups, i));
+        return true;
+      };
+      return {
+        title: `Grupo ${at + 1} de ${groups.length}`,
+        total: group.g.length,
+        hasPrev: at > 0,
+        hasNext: at < groups.length - 1,
+        removed: (it) => !!marks.get(it),
+        keep: (it) => {
+          keepOnly(group, it);
+          return go(at + 1);
+        },
+        keepAll: () => {
+          group.g.forEach((i) => marks.set(i, false));
+          onChange();
+          return go(at + 1);
+        },
+        prev: () => go(at - 1),
+        next: () => go(at + 1)
+      };
     }
     function card(group, it, pick) {
       const out = marks.get(it);
@@ -9301,7 +9361,8 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         return [
           controls(),
           h("p", { class: "vzd-summary", text: `${groups.length === 1 ? "1 grupo" : groups.length + " grupos"}. Quedándote con uno de cada uno liberas hasta ${size(groups.reduce((t, x) => t + waste(x), 0))}.` }),
-          ...groups.map((group) => {
+          btn("Revisar uno por uno", () => onCompare(ordered(groups[0]).slice(0, 4), review(groups, 0)), "primary vzd-start"),
+          ...groups.map((group, at) => {
             const pick = best(group.g);
             return h(
               "section",
@@ -9310,7 +9371,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
                 "div",
                 { class: "vz-grouphead" },
                 h("h3", { text: group.exact ? "Idénticos" : "Parecidos: revísalos" }),
-                btn("Comparar", () => onCompare([pick, ...group.g.filter((i) => i !== pick)].slice(0, 4)), "primary"),
+                btn("Comparar", () => onCompare(ordered(group).slice(0, 4), review(groups, at)), "primary"),
                 group.exact ? null : btn("No son duplicados", () => dismissGroup(group.g))
               ),
               h("div", { class: "vz-cards" }, [...group.g].sort((a, b) => (b === pick) - (a === pick) || order(a, b)).map((i) => card(group, i, pick)))
@@ -9436,7 +9497,24 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       selected.clear();
       render();
     }));
-    const dups = createDuplicates({ onOpen, onCompare, onChange: () => render() });
+    const dups = createDuplicates({ onOpen, onCompare: (list, review) => onCompare(list, { review }), onChange: () => render() });
+    const folder = h("input", { type: "file", hidden: true, multiple: true, webkitdirectory: true, "aria-label": "Elegir carpeta para analizar", onchange: () => {
+      const media = [...folder.files].filter(isMediaFile);
+      folder.value = "";
+      ui.note = media.length ? "" : "Esa carpeta no tiene fotos, videos ni audios.";
+      V2.workspace.add(media, { quiet: true });
+      render();
+    } });
+    const openFolder = () => folder.click();
+    const keepBar = h(
+      "div",
+      { class: "vz-status" },
+      h("span", { text: "¿Recordar el análisis para no repetirlo la próxima vez? Guarda miniaturas, no tus archivos." }),
+      textBtn("Recordar", () => {
+        setFlag("sr-mm-keep", true);
+        render();
+      }, "vz-small")
+    );
     const root = h(
       "section",
       { class: "vz-gallery" },
@@ -9448,6 +9526,8 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         h(
           "div",
           { class: "vz-tools" },
+          textBtn("Carpeta", openFolder),
+          folder,
           search,
           sort,
           dir,
@@ -9459,6 +9539,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       h("nav", { class: "vz-tabs", "aria-label": "Qué mostrar" }, tabs, marked),
       filterPanel,
       statusBar,
+      keepBar,
       body,
       selBar,
       dups.bar
@@ -9543,7 +9624,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       shown = [];
       dups.hide();
       if (!all.length) {
-        if (!state.busy) nodes = [emptyState("Añade fotos o videos para verlos aquí.", textBtn("Añadir archivos", () => document.querySelector("#file").click(), "primary"))];
+        if (!state.busy) nodes = [emptyState("Elige una carpeta para buscar duplicados, o añade archivos sueltos.", h("div", { class: "vz-actions" }, textBtn("Analizar una carpeta", openFolder, "primary"), textBtn("Añadir archivos", () => document.querySelector("#file").click())))];
       } else if (ui.tab === "dups") {
         if (duplicatesReady()) {
           nodes = dups.render(pass, order);
@@ -9563,6 +9644,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       status.textContent = state.progress || ui.note || bad;
       statusBar.hidden = !status.textContent;
       stop2.hidden = !state.busy;
+      keepBar.hidden = flag("sr-mm-keep") || all.length < 8;
       selBar.hidden = !selected.size;
       selText.textContent = selected.size === 1 ? "1 elegido" : selected.size + " elegidos";
       compareBtn.disabled = selected.size < 2 || selected.size > 4;
@@ -10309,8 +10391,8 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       root.classList.toggle("zoomed", view.zoom > 1);
       layers.forEach((layer, k) => {
         const top = view.mode === "flip" && view.held ? view.b : view.a;
-        layer.hidden = view.mode === "flip" ? k !== top : view.mode === "curtain" ? k !== view.a && k !== view.b : false;
-        layer.classList.toggle("cmpv-over", view.mode === "curtain" && k === view.b);
+        layer.hidden = view.mode === "flip" ? k !== top : view.mode === "curtain" || view.mode === "diff" ? k !== view.a && k !== view.b : false;
+        layer.classList.toggle("cmpv-over", (view.mode === "curtain" || view.mode === "diff") && k === view.b);
       });
       handle.hidden = view.mode !== "curtain";
       handle.setAttribute("aria-valuenow", String(Math.round(view.split)));
@@ -10544,7 +10626,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     ["Formato", (it) => (it.file.name.split(".").pop() || "?").toUpperCase()],
     ["Modificado", (it) => date(it.file.lastModified)]
   ];
-  function fillPanel(panel, items, { a, b }, { extra = [], keep, remove }) {
+  function fillPanel(panel, items, { a, b }, { extra = [], actions = true, keep, remove }) {
     const values = ROWS.map(([, fn]) => items.map(fn));
     panel.replaceChildren(
       h("h3", { text: `Diferencias entre ${letter(a)} y ${letter(b)}` }),
@@ -10562,7 +10644,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         )))
       )),
       ...extra,
-      ...items.map((it, k) => h(
+      ...(actions ? items : []).map((it, k) => h(
         "div",
         { class: "cmpv-file" },
         h("p", { text: `${letter(k)} · ${it.file.webkitRelativePath || it.file.name}` }),
@@ -10573,10 +10655,11 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   }
 
   // src/features/visor/compare/compare.js
-  var MODES = [["side", "Lado a lado"], ["curtain", "Cortina"], ["flip", "Alternar"]];
-  var HINTS = { side: "", curtain: "Arrastra el divisor.", flip: "Mantén pulsada la imagen (o la tecla B) para ver el otro." };
+  var MODES = [["side", "Lado a lado"], ["curtain", "Cortina"], ["flip", "Alternar"], ["diff", "Diferencia"]];
+  var HINTS = { diff: "Lo negro es idéntico; lo que brilla es distinto.", side: "", curtain: "Arrastra el divisor.", flip: "Mantén pulsada la imagen (o la tecla B) para ver el otro." };
   var SURE = 0.97;
   var GOOD = 0.9;
+  var stamp = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, "0").replace(".", ",")}`;
   var wide2 = () => matchMedia("(min-width: 800px)").matches;
   async function sampler(url) {
     const v = h("video", { muted: true, preload: "auto" });
@@ -10711,7 +10794,8 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       function tick2() {
         seek2.max = player.duration || 1;
         seek2.value = player.time;
-        clock.textContent = `${duration(Math.floor(player.time), "auto")} / ${duration(player.duration, "auto")}`;
+        const rate2 = Math.max(0, ...L.map((i) => i.fps || 0));
+        clock.textContent = player.playing ? `${duration(Math.floor(player.time), "auto")} / ${duration(player.duration, "auto")}` : `${stamp(player.time)}${rate2 ? `, cuadro ${Math.floor(player.time * rate2 + 0.01)}` : ""}`;
         play.textContent = player.playing ? "Pausa" : "Reproducir";
       }
       const quality2 = h("div", { class: "cmpv-quality" });
@@ -10744,7 +10828,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
                 el.currentTime = time;
                 await seeked;
               }
-              res.push(similarity(ea, eb, w, hh));
+              res.push({ ...similarity(ea, eb, w, hh), t: t - player.offsets[a] });
             }
           }
         } finally {
@@ -10756,6 +10840,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         if (!res.length) return null;
         const mse = res.reduce((t, r) => t + r.mse, 0) / res.length, ssim = res.reduce((t, r) => t + r.ssim, 0) / res.length;
         const n = (v, d) => v.toLocaleString("es-CO", { maximumFractionDigits: d });
+        s.worst = x.video ? res.reduce((m, r) => r.ssim < m.ssim ? r : m).t : null;
         return `SSIM ${n(ssim, 4)} (1 = idénticos) y PSNR ${mse ? n(10 * Math.log10(65025 / mse), 1) + " dB" : "infinito"} entre ${letter(a)} y ${letter(b)}` + (x.video ? `, en 5 momentos${Math.abs(shift) > 0.04 ? ` con desfase de ${n(shift, 2)} s` : ""}.` : ".");
       }
       async function runQuality() {
@@ -10781,7 +10866,11 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
           line("Calculando el parecido…");
           const fid = await fidelity(a, b).catch(() => "No pude comparar los fotogramas.");
           if (stale()) return;
-          quality2.replaceChildren(...[fid ? h("p", { class: "cmpv-ssim", text: fid }) : null, qualityTable(reports, L.map((_, i) => letter(i)))].filter(Boolean));
+          quality2.replaceChildren(...[fid ? h("p", { class: "cmpv-ssim", text: fid }) : null, fid && s.worst != null ? h("button", { type: "button", class: "btn", text: "Ver el momento más distinto", onclick: () => {
+            player.pause();
+            player.seek(s.worst);
+            setMode("diff");
+          } }) : null, qualityTable(reports, L.map((_, i) => letter(i)))].filter(Boolean));
         } finally {
           if (!stale()) {
             measureBtn.disabled = false;
@@ -10791,6 +10880,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       }
       const refill = () => fillPanel(panel, L, stage.view, {
         extra: [measureBtn, quality2],
+        actions: !options.review,
         keep: async (it) => {
           player.pause();
           if (await removeItems(L.filter((x) => x !== it), L.length - 1 + " archivos de esta comparación")) onClose();
@@ -10813,8 +10903,52 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         pair.hidden = L.length === 2 || mode === "side";
         say(HINTS[mode]);
       }
+      const stepper = (text, label, dir) => {
+        let wait, repeat;
+        const stop2 = () => {
+          clearTimeout(wait);
+          clearInterval(repeat);
+        };
+        const b = btn(text, () => step(dir), "cmpv-step");
+        b.setAttribute("aria-label", label);
+        b.addEventListener("pointerdown", () => {
+          wait = setTimeout(() => {
+            repeat = setInterval(() => s.alive ? step(dir) : stop2(), 120);
+          }, 400);
+        });
+        for (const ev of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(ev, stop2);
+        return b;
+      };
+      const review = options.review;
+      const decide = review ? h(
+        "div",
+        { class: "cmpv-review" },
+        btn("‹", review.prev),
+        h("strong", { text: review.title }),
+        btn("›", review.next),
+        h("span", { class: "cmpv-space" }),
+        h("span", { text: "Quedarme con" }),
+        ...L.map((it, k) => {
+          const b = btn(letter(k), () => {
+            if (!review.keep(it)) onClose();
+          }, "cmpv-keep");
+          b.setAttribute("aria-label", "Quedarme con " + letter(k));
+          return b;
+        }),
+        btn(review.total > 2 ? "Conservar todos" : "Conservar ambos", () => {
+          if (!review.keepAll()) onClose();
+        })
+      ) : null;
+      if (decide) {
+        const [prev, next] = decide.querySelectorAll(".cmpv-btn");
+        prev.disabled = !review.hasPrev;
+        next.disabled = !review.hasNext;
+        prev.setAttribute("aria-label", "Grupo anterior");
+        next.setAttribute("aria-label", "Grupo siguiente");
+      }
       root.replaceChildren(
         h("header", { class: "cmpv-bar" }, iconBtn("back", "Volver", onClose), h("div", { class: "cmpv-seg", role: "group", "aria-label": "Modo" }, tabs), h("span", { class: "cmpv-space" }), full, panelBtn),
+        decide || "",
         h(
           "div",
           { class: "cmpv-main" },
@@ -10828,16 +10962,13 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
             h(
               "div",
               { class: "cmpv-transport" },
-              videos ? [play, btn("‹", () => step(-1), "cmpv-step"), btn("›", () => step(1), "cmpv-step"), h("div", { class: "cmpv-time" }, seek2, clock), sound, offsetBtn] : null,
+              videos ? [play, stepper("‹", "Cuadro anterior", -1), stepper("›", "Cuadro siguiente", 1), h("div", { class: "cmpv-time" }, seek2, clock), sound, offsetBtn] : null,
               h("label", { class: "cmpv-zoom" }, "Zoom", zoom, zoomTxt)
             )
           ),
           panel
         )
       );
-      const steps = root.querySelectorAll(".cmpv-step");
-      steps[0]?.setAttribute("aria-label", "Cuadro anterior");
-      steps[1]?.setAttribute("aria-label", "Cuadro siguiente");
       Object.assign(s, { setMode, setZoom, step, showPanel, panel, setHeld: (held) => {
         if (stage.view.mode === "flip") stage.set({ held });
       }, refill });
@@ -10847,6 +10978,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       refill();
       tick2();
       if (options.measure) runQuality();
+      else if (review && L[0].video && L[1].video && !L[1].unreadable && Math.abs(L[0].duration - L[1].duration) > 0.5) autoAlign(1);
       (async () => {
         for (const it of L) {
           if (!it.video || it.fps != null) continue;
@@ -10884,7 +11016,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
           const d = k === "arrowleft" ? -1 : 1;
           if (e.shiftKey) s.player.seek(s.player.time + d);
           else s.step(d);
-        } else if ("123".includes(k) && k) s.setMode(MODES[+k - 1][0]);
+        } else if ("1234".includes(k) && k) s.setMode(MODES[+k - 1][0]);
         else if (k === "b") s.setHeld(true);
         else if (k === "i") s.showPanel(s.panel.hidden);
         else return;
@@ -10912,7 +11044,8 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   });
   var comparator2 = createCompare({ onClose: () => closeCompare?.() });
   function compare(list, options) {
-    if (list.length < 2 || closeCompare) return;
+    if (list.length < 2) return;
+    if (closeCompare) return comparator2.open(list, options);
     gallery.root.hidden = true;
     comparator2.open(list, options);
     closeCompare = openLayer(() => {

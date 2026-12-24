@@ -26,7 +26,7 @@ const ROWS = [
   ['Modificado', it => fmt.date(it.file.lastModified)],
 ];
 
-export function fillPanel(panel, items, { a, b }, { extra = [], keep, remove }) {
+export function fillPanel(panel, items, { a, b }, { extra = [], actions = true, keep, remove }) {
   const values = ROWS.map(([, fn]) => items.map(fn));
   panel.replaceChildren(
     h('h3', { text: `Diferencias entre ${letter(a)} y ${letter(b)}` }),
@@ -37,7 +37,7 @@ export function fillPanel(panel, items, { a, b }, { extra = [], keep, remove }) 
       h('tbody', {}, ROWS.map(([label], r) => h('tr', { class: new Set(values[r]).size > 1 && r < ROWS.length - 1 ? 'differs' : '' },
         h('th', { scope: 'row', text: label }), values[r].map(v => h('td', { text: v }))))))),
     ...extra,
-    ...items.map((it, k) => h('div', { class: 'cmpv-file' },
+    ...(actions ? items : []).map((it, k) => h('div', { class: 'cmpv-file' },
       h('p', { text: `${letter(k)} · ${it.file.webkitRelativePath || it.file.name}` }),
       h('button', { type: 'button', class: 'btn primary', text: `Conservar ${letter(k)}`, onclick: () => keep(it) }),
       h('button', { type: 'button', class: 'btn', text: `Quitar ${letter(k)}`, onclick: () => remove(it) }))));

@@ -26,6 +26,12 @@ exigencia estricta/normal/flexible; marcar qué quitar por archivo y quitar todo
 «No son duplicados» se recuerda. Falta probar los umbrales con fotos y videos reales.
 Límite de la web: quita de la lista, no borra de la galería del teléfono.
 
+### Flujo «carpeta → duplicados → comparar» (última mejora)
+Botón «Carpeta» en el Visor (lee sin copiar ni guardar); la identidad de un archivo incluye su ruta; pantalla encendida y
+tiempo restante; «Revisar uno por uno» por grupos; cuadro exacto y avance manteniendo pulsado; modo «Diferencia»;
+«Ver el momento más distinto» tras medir. Pendiente: APK con código nativo compilado en GitHub Actions para poder
+borrar de la galería (sin decidir).
+
 ## 4. Cómo está organizado
     src/app/router.js              capas a pantalla completa e historial
     src/shared/                    formatos y ayudas de DOM
