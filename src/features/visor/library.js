@@ -32,7 +32,7 @@ export const savedStats = async () => {
 export const clearSaved = () => idb('readwrite', s => s.clear());
 
 const cache = new Map();
-export const state = { items: [], busy: '', progress: '', unreadable: 0, groups: null, checked: new Set() };
+export const state = { items: [], busy: '', progress: '', ratio: 0, missing: 0, failed: 0, level: '', groups: null, checked: new Set() };
 const listeners = new Set();
 export const subscribe = fn => listeners.add(fn);
 const emit = () => listeners.forEach(fn => fn());
@@ -66,7 +66,7 @@ export function dismissGroup(g) {
   emit();
 }
 
-export const duplicatesReady = () => !!state.groups && state.items.every(i => state.checked.has(i));
+export const duplicatesReady = () => !!state.groups && state.level === level && state.items.every(i => state.checked.has(i));
 export function liveGroups() {
   const here = new Set(state.items);
   return (state.groups || []).map(x => ({ ...x, g: x.g.filter(i => here.has(i)) })).filter(x => x.g.length > 1);
@@ -74,7 +74,13 @@ export function liveGroups() {
 
 export async function sync() {
   if (syncing) { again = true; return; }
-  syncing = true; stop = false; state.unreadable = 0;
+  syncing = true;
+  if (state.busy === 'dups') {   // nunca dos trabajos a la vez: solo se interrumpe si hay archivos nuevos
+    if (mediaEntries().every(e => cache.has(e.id))) { syncing = false; rebuild(); emit(); return; }
+    rerun = false; stop = true;
+    await dupsRun;
+  }
+  stop = false; state.ratio = 0;
   const ids = new Set(V.workspace.entries.map(e => e.id));
   for (const k of [...cache.keys()]) if (!ids.has(k)) cache.delete(k);
   const todo = mediaEntries().filter(e => !cache.has(e.id));
@@ -85,49 +91,79 @@ export async function sync() {
   const pending = [];
   for (const e of todo) {
     const r = keep ? await idb('readonly', s => s.get(keyOf(e))).catch(() => null) : null;
-    r?.v === 6 ? add(e, r) : pending.push(e);
+    r?.v === 7 ? add(e, r) : pending.push(e);
   }
   rebuild();
+  /* un video cuesta mucho más que una foto: la barra pesa cada uno */
+  const weight = e => isVideoFile(e.file) ? 12 : 1;
+  const total = pending.reduce((t, e) => t + weight(e), 0);
+  let done = 0;
   for (const [label, list] of [['fotos y audios', pending.filter(e => !isVideoFile(e.file))], ['videos', pending.filter(e => isVideoFile(e.file))]]) {
     const since = Date.now();
     for (const [n, e] of list.entries()) {
       if (stop) break;
       const say = part => {
         const left = timeLeft(Date.now() - since, n + part, list.length);
-        state.progress = `Analizando ${label}: ${n + 1} de ${list.length}${left ? ', ' + left : ''}`; emit();
+        state.ratio = (done + part * weight(e)) / total;
+        state.progress = `${Math.floor(state.ratio * 100)} % · Analizando ${label}: ${n + 1} de ${list.length}${left ? ', ' + left : ''}`; emit();
       };
       say(0);
       try {
-        const r = await probe(e.file, stopped, say);
+        const r = await probe(e.file, stopped, say).catch(async err => {
+          if (err.message === 'stop') throw err;
+          await visible();   // en segundo plano el navegador frena el video: se reintenta al volver
+          return probe(e.file, stopped, say);
+        });
         const record = { ...r };   // copia sin el archivo, que se añade después
         if (keep) idb('readwrite', s => s.put(record, keyOf(e))).catch(() => {});
         add(e, r);
       } catch (err) {
         if (err.message !== 'stop') { state.unreadable++; add(e, Object.assign(blank(e.file), { unreadable: true })); }
       }
+      done += weight(e);
       rebuild();
     }
   }
   keepAwake(false);
+  state.missing = mediaEntries().filter(e => !cache.has(e.id)).length;
   syncing = false; state.busy = ''; state.progress = ''; rebuild(); emit();
   if (again) { again = false; await sync(); }
 }
 
-let rerun = false;
-export async function computeDuplicates() {
-  if (state.busy === 'dups') { rerun = true; stop = true; return; }   // cambió la exigencia a mitad de camino
+const visible = () => document.hidden ? new Promise(ok => document.addEventListener('visibilitychange', ok, { once: true })) : null;
+
+/* vuelve a intentar lo que no se pudo leer o comparar */
+export async function retry() {
   if (state.busy || syncing) return;
-  const snapshot = state.items.slice(), since = Date.now();
-  state.busy = 'dups'; stop = false; keepAwake(true); emit();
+  for (const [id, r] of cache) if (r.unreadable) cache.delete(id);
+  state.groups = null;
+  await sync();
+  await computeDuplicates();
+}
+
+let rerun = false, dupsRun = null;
+export function computeDuplicates() {
+  if (state.busy === 'dups') { rerun = true; stop = true; return dupsRun; }   // cambió la exigencia a mitad de camino
+  if (state.busy || syncing) return Promise.resolve();
+  return dupsRun = runDuplicates();
+}
+async function runDuplicates() {
+  const used = level, snapshot = state.items.slice(), since = Date.now();
+  state.busy = 'dups'; stop = false; state.ratio = 0; keepAwake(true); emit();
   try {
     const groups = await findDuplicates(snapshot, {
-      level: LEVELS[level], dismissed, stopped, verify: deepMatch,
+      level: LEVELS[used], dismissed, stopped, verify: deepMatch,
       /* solo se anuncia si tarda: un aviso de una fracción de segundo es un parpadeo */
-      progress: (exact, i, total) => { if (Date.now() - since > 600) { state.progress = `${exact ? 'Buscando copias exactas' : 'Comparando imágenes'} ${i} de ${total}…`; emit(); } },
+      progress: (exact, i, total) => {
+        if (Date.now() - since <= 600) return;
+        state.ratio = exact ? .2 * i / total : .2 + .8 * i / total;
+        state.progress = `${Math.floor(state.ratio * 100)} % · ${exact ? 'Buscando copias exactas' : 'Comparando imágenes'}…`;
+        emit();
+      },
     });
-    if (groups) { state.groups = groups; state.checked = new Set(snapshot); }
+    if (groups) { state.groups = groups; state.level = used; state.failed = groups.failed; state.checked = new Set(snapshot); }
   } finally { keepAwake(false); state.busy = ''; state.progress = ''; emit(); }
-  if (rerun) { rerun = false; await computeDuplicates(); }
+  if (rerun) { rerun = false; await runDuplicates(); }
 }
 
 /* Quita de «Mis archivos» (nunca borra del disco). Devuelve true si quitó algo. */

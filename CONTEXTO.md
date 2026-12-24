@@ -135,3 +135,11 @@ no afirmar que algo funciona si no se comprobó, conservar siempre los originale
 - Navegación principal: `app/nav.js` (`Visor.nav.add`) es la única lista; de ella salen cabecera, menú ⋮ y barra inferior.
 - Criterio del usuario: resolver de raíz, escalable y coherente con toda la app; sin parches.
 - Regla: nada se pierde al cambiar de sección. El shell conserva la pantalla de cada herramienta (`views`); una herramienta de motor declara `resume(files)`. El análisis del Visor sigue al cerrarlo. Los atajos globales deben ignorar pantallas ocultas.
+
+## 12. Duplicados: resultados variables y progreso (24 dic 2026)
+Causas: orden de agrupado no total; video sin soltar tras un fallo; fallos de la segunda revisión guardados como «no»;
+cuadro leído justo tras `seeked`; resultados de otra exigencia o dos trabajos a la vez.
+Cambios: orden total; `seekTo`; reintentos y botón «Reintentar»; aviso de análisis incompleto; barra con porcentaje;
+% de parecido por grupo; caché de análisis v7 (lo guardado antes se recalcula).
+Comprobado: `npm test` (19 pruebas) y 4 escaneos iguales en Chromium de escritorio con videos cortos.
+Sin comprobar: en el teléfono con la carpeta real.

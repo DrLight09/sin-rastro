@@ -53,3 +53,8 @@ test('la misma luz con otro color no es la misma imagen', () => {
   const tinted = seed => { const s = video('t', [seed, seed + 1, seed + 2, seed + 3, seed + 4]); s.s.forEach(x => { x.f = { ...x.f, c: x.f.c.map((v, i) => i % 3 ? v : v + 90) }; }); return s; };
   assert.equal(matchPair(video('a', [1, 2, 3, 4, 5]), tinted(1)), null);
 });
+test('el orden de llegada no cambia los grupos', async () => {
+  const list = [1, 2, 3].map(n => video('v' + n, [1, 2, 3, 4, 5], { w: 640 + n })).concat(video('otro', [21, 22, 23, 24, 25]));
+  const names = async l => (await findDuplicates(l)).map(g => g.g.map(i => i.file.name));
+  assert.deepEqual(await names(list), await names([...list].reverse()));
+});

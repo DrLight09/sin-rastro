@@ -78,3 +78,7 @@
 .vz-quality{margin-top:14px}
 .vz-quality>.btn[hidden]{display:none}
 .vz .vz-bar .vz-icon[aria-expanded="true"]{background:var(--accent)!important;color:var(--on-accent)!important;border-color:var(--accent)!important}
+
+.vz-status{flex-wrap:wrap}
+.vz-status progress{order:1;width:100%;height:6px;accent-color:currentColor}
+.vz-status [hidden]{display:none}

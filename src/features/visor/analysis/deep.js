@@ -1,7 +1,7 @@
 /* Segunda revisión para videos de distinta duración: busca los momentos del corto (incluido su final) dentro del
    largo, permitiendo un arranque desfasado. Abre los videos otra vez, así que solo se usa si las portadas se parecen. */
 import { ncc, colorDistance, signatureOf } from './signature.js';
-import { waitFor } from './probe.js';
+import { waitFor, seekTo } from './probe.js';
 
 const SHIFTS = [0, 1, -1, .5, -.5, 1.5, -1.5, 2, -2, 3, -3];
 const memo = new WeakMap();
@@ -14,7 +14,7 @@ async function open(file) {
   try { const ready = waitFor(v, 'loadeddata'); v.src = url; await ready; } catch (e) { close(); throw e; }
   const at = async t => {
     const time = Math.max(0, Math.min(t, v.duration - .1));
-    if (Math.abs(v.currentTime - time) > .001) { const seek = waitFor(v, 'seeked'); v.currentTime = time; await seek; }
+    await seekTo(v, time);
     return signatureOf(v);
   };
   return { at, close };
@@ -58,7 +58,9 @@ export async function deepMatch(x, y, level, stopped) {
   const seen = memo.get(short.file) || memo.set(short.file, new Map()).get(short.file), key = long.file;
   const id = level.video;
   if (seen.get(key)?.has(id)) return seen.get(key).get(id);
-  const same = await check(short, long, level, stopped).catch(() => false);
-  if (!stopped()) (seen.get(key) || seen.set(key, new Map()).get(key)).set(id, same);
+  /* un fallo del navegador no es un «no»: se reintenta, y si vuelve a fallar no se recuerda */
+  const run = () => check(short, long, level, stopped);
+  const same = await run().catch(run).catch(() => null);
+  if (same !== null && !stopped()) (seen.get(key) || seen.set(key, new Map()).get(key)).set(id, same);
   return same;
 }

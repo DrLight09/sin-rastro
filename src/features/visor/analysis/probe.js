@@ -17,6 +17,16 @@ export const waitFor = (el, ev) => new Promise((ok, no) => {
   el.addEventListener('error', () => { clearTimeout(t); no(new Error('no se puede leer')); }, { once: true });
 });
 
+/* «seeked» puede llegar antes de que el cuadro nuevo esté pintable: se espera el cuadro, con tope */
+export async function seekTo(v, t) {
+  if (Math.abs(v.currentTime - t) <= .001) return;
+  const frame = v.requestVideoFrameCallback && new Promise(ok => v.requestVideoFrameCallback(() => ok()));
+  const seek = waitFor(v, 'seeked');
+  v.currentTime = t;
+  await seek;
+  if (frame) await Promise.race([frame, new Promise(ok => setTimeout(ok, 100))]);
+}
+
 function thumbnail(source, w, h) {
   const k = 360 / Math.max(w, h), c = Object.assign(document.createElement('canvas'), { width: Math.max(1, w * k), height: Math.max(1, h * k) });
   c.getContext('2d').drawImage(source, 0, 0, c.width, c.height);
@@ -32,7 +42,7 @@ async function sampleVideo(el, it, stopped, progress) {
   let done = 0, total = 1;
   const at = async t => {
     if (stopped()) throw new Error('stop');
-    if (Math.abs(el.currentTime - t) > .001) { const seek = waitFor(el, 'seeked'); el.currentTime = t; await seek; }
+    await seekTo(el, t);
     progress(Math.min(.99, ++done / total));
     return signatureOf(el);
   };
@@ -52,17 +62,19 @@ async function sampleVideo(el, it, stopped, progress) {
 
 export async function probe(file, stopped, progress = () => {}) {
   const url = URL.createObjectURL(file), it = blank(file), { video, audio } = it;
+  let media;
   try {
     if (audio) {
       const el = Object.assign(document.createElement('audio'), { preload: 'metadata' });
+      media = el;
       const ready = waitFor(el, 'loadedmetadata');
       el.src = url;
       await ready;
       it.duration = Number.isFinite(el.duration) ? el.duration : 0;
-      el.removeAttribute('src'); el.load();
       return it;
     }
     const el = video ? Object.assign(document.createElement('video'), { muted: true, preload: 'auto' }) : new Image();
+    if (video) media = el;
     const ready = waitFor(el, video ? 'loadeddata' : 'load');
     el.src = url;
     await ready;
@@ -72,13 +84,16 @@ export async function probe(file, stopped, progress = () => {}) {
     if (video) {
       it.duration = Number.isFinite(el.duration) ? el.duration : 0;
       await sampleVideo(el, it, stopped, progress);
-      el.removeAttribute('src'); el.load();
     } else {
       it.s.push({ t: 0, f: signatureOf(el) });
       it.thumb = thumbnail(el, it.w, it.h);
     }
     return it;
-  } finally { URL.revokeObjectURL(url); }
+  } finally {
+    /* también si falla: un video sin soltar retiene un decodificador y hace fallar a los siguientes */
+    if (media) { media.removeAttribute('src'); media.load(); }
+    URL.revokeObjectURL(url);
+  }
 }
 
 /* Cuadros por segundo medidos al reproducir (0 = el navegador no lo permite). */

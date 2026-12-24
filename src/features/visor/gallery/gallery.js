@@ -5,7 +5,7 @@ import { isMediaFile } from '../analysis/probe.js';
 import { flag, setFlag } from '../library.js';
 import { createDuplicates } from '../duplicates/view.js';
 import { emptyFilters, matches, comparator, SORTS } from '../query.js';
-import { state, duplicatesReady, liveGroups, computeDuplicates, stopWork, removeItems } from '../library.js';
+import { state, duplicatesReady, liveGroups, computeDuplicates, stopWork, removeItems, retry } from '../library.js';
 
 const V = window.Visor;
 const resName = it => it.audio ? 'Audio' : !it.w ? 'Sin vista previa' : Math.min(it.w, it.h) >= 2160 ? '4K' : `${Math.min(it.w, it.h)}p`;
@@ -54,7 +54,9 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
 
   const status = h('span', { role: 'status' });
   const stop = textBtn('Detener', stopWork, 'vz-small');
-  const statusBar = h('div', { class: 'vz-status' }, status, stop);
+  const again = textBtn('Reintentar', retry, 'vz-small');
+  const meter = h('progress', { max: 1, 'aria-label': 'Progreso del análisis' });
+  const statusBar = h('div', { class: 'vz-status' }, status, stop, again, meter);
   const grid = h('div', { class: 'vz-grid' });
   const body = h('div', { class: 'vz-body' }, grid);
 
@@ -167,10 +169,17 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
     grid.replaceChildren(...nodes);
     body.scrollTop = scroll;
 
-    const bad = state.unreadable ? `${state.unreadable} no se pueden leer en este navegador.` : '';
-    status.textContent = state.progress || ui.note || bad;
+    const unread = all.filter(i => i.unreadable).length;
+    const problems = state.busy ? '' : [
+      state.missing && `Faltan ${state.missing} por analizar: los duplicados están incompletos.`,
+      unread && `${unread} no se pudieron leer.`,
+      state.failed && `${state.failed} comparaciones fallaron.`,
+    ].filter(Boolean).join(' ');
+    status.textContent = state.progress || problems || ui.note;
     statusBar.hidden = !status.textContent;
-    stop.hidden = !state.progress;
+    stop.hidden = meter.hidden = !state.progress;
+    again.hidden = !problems || !!state.progress;
+    meter.value = state.ratio;
     keepBar.hidden = flag('sr-mm-keep') || all.length < 8;
     selBar.hidden = !selected.size;
     selText.textContent = selected.size === 1 ? '1 elegido' : selected.size + ' elegidos';

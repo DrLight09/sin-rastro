@@ -68,7 +68,7 @@ export function createDuplicates({ onOpen, onCompare, onChange }) {
     return h('div', { class: 'vzd-controls' },
       h('div', { class: 'vzd-seg', role: 'group', 'aria-label': 'Exigencia' }, LEVEL_NAMES.map(([v, text]) =>
         h('button', { type: 'button', 'aria-pressed': String(dupLevel() === v), text, onclick: async () => { marks.clear(); setDupLevel(v); await computeDuplicates(); } }))),
-      h('p', { class: 'vzd-help', text: { strict: 'Solo casi idénticos.', normal: 'Copias y versiones recomprimidas.', loose: 'Más resultados; revisa antes de quitar.' }[dupLevel()] }),
+      h('p', { class: 'vzd-help', text: { strict: 'Solo casi idénticos.', normal: 'Copias y versiones recomprimidas.', loose: 'Más resultados; revisa antes de quitar.' }[dupLevel()] + ' Las copias idénticas salen siempre.' }),
       dismissedCount() ? btn('Recuperar descartados', async () => { marks.clear(); restoreDismissed(); await computeDuplicates(); }) : null);
   }
 
@@ -96,7 +96,7 @@ export function createDuplicates({ onOpen, onCompare, onChange }) {
           const pick = best(group.g);
           return h('section', { class: 'vz-group' },
             h('div', { class: 'vz-grouphead' },
-              h('h3', { text: group.exact ? 'Idénticos' : 'Parecidos: revísalos' }),
+              h('h3', { text: group.exact ? 'Idénticos (mismo archivo)' : group.trimmed ? 'Parecidos, distinta duración: revísalos' : `Parecidos ${Math.floor(group.sim * 100)} %: revísalos` }),
               btn('Comparar', () => onCompare(ordered(group).slice(0, 4), review(groups, at)), 'primary'),
               group.exact ? null : btn('No son duplicados', () => dismissGroup(group.g))),
             h('div', { class: 'vz-cards' }, [...group.g].sort((a, b) => (b === pick) - (a === pick) || order(a, b)).map(i => card(group, i, pick))));
