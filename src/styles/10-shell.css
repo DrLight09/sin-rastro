@@ -1,3 +1,5 @@
+.tool-view:not([hidden]){display:contents}
+.tool-view[hidden]{display:none}
 /* ===== Shell: espacio de trabajo, bandeja y acciones ===== */
 body.has-files #intro{display:none}
 body.mode-host #intro,body.mode-host #pw,body.mode-host #work,body.mode-host #bar,body.mode-host #alert{display:none!important}
@@ -22,10 +24,10 @@ body:not(.mode-host) #host{display:none}
 .sh-act span{font-size:.875rem;color:var(--muted)}
 .sh-act[aria-pressed="true"]{background:var(--tint);border-color:var(--accent)}
 .sh-act[aria-pressed="true"] b{color:var(--accent)}
-.caps{list-style:none;margin:18px 0 6px;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
-.caps li{padding:10px 14px;border:1px solid var(--line);border-radius:8px;font-size:.9375rem}
-.caps li b{display:block;font-weight:600}
-.caps li span{color:var(--muted);font-size:.875rem}
+
+
+
+
 #host .tpanel{margin-bottom:16px}
 .hashtable{width:100%;border-collapse:collapse;font-size:.9375rem;table-layout:fixed}
 .hashtable th,.hashtable td{text-align:left;vertical-align:top;padding:8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}

@@ -1132,10 +1132,10 @@
         if (!docs.includes(cur)) show(docs[0]); else if (pick) pick.value = String(docs.indexOf(cur));
       }
       live = { dirty, update, host, docs: () => docs, tab: () => tab, refresh: () => { if (pick) { const v = pick.value; pick.replaceChildren(...docs.map((d, i) => new Option(d.f.name, i))); pick.value = v; } status(); } };
-      window.__svgSave = () => host.contains(bar) && save();
-      window.__svgUndo = redoIt => host.contains(bar) && (redoIt ? redo() : undo());
-      if (!window.__svgKeys) { window.__svgKeys = true; addEventListener('keydown', e => { if ((e.key === 'Delete' || e.key === 'Backspace') && !e.ctrlKey && !e.metaKey && !e.altKey && window.__svgDelete && document.body.classList.contains('mode-host') && !/^(TEXTAREA|INPUT|SELECT)$/.test((e.target || {}).tagName || '') && window.__svgDelete()) e.preventDefault(); });
-      addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.classList.contains('mode-host') && document.querySelector('#host-body .svg-bar')) { e.preventDefault(); window.__svgSave(); } else if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[zy]$/i.test(e.key) && document.body.classList.contains('mode-host') && window.__svgUndo) { const tg = e.target; if (tg && /^(TEXTAREA|INPUT|SELECT)$/.test(tg.tagName)) return; e.preventDefault(); (e.key.toLowerCase() === 'y' || e.shiftKey) ? window.__svgUndo(true) : window.__svgUndo(false); } }); }
+      window.__svgSave = () => !host.hidden && host.contains(bar) && save();
+      window.__svgUndo = redoIt => !host.hidden && host.contains(bar) && (redoIt ? redo() : undo());
+      if (!window.__svgKeys) { window.__svgKeys = true; addEventListener('keydown', e => { if ((e.key === 'Delete' || e.key === 'Backspace') && !e.ctrlKey && !e.metaKey && !e.altKey && document.querySelector('#host-body .tool-view:not([hidden]) .svg-bar') && window.__svgDelete && document.body.classList.contains('mode-host') && !/^(TEXTAREA|INPUT|SELECT)$/.test((e.target || {}).tagName || '') && window.__svgDelete()) e.preventDefault(); });
+      addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.classList.contains('mode-host') && document.querySelector('#host-body .tool-view:not([hidden]) .svg-bar')) { e.preventDefault(); window.__svgSave(); } else if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[zy]$/i.test(e.key) && document.body.classList.contains('mode-host') && window.__svgUndo) { const tg = e.target; if (tg && /^(TEXTAREA|INPUT|SELECT)$/.test(tg.tagName)) return; e.preventDefault(); (e.key.toLowerCase() === 'y' || e.shiftKey) ? window.__svgUndo(true) : window.__svgUndo(false); } }); }
       await show(docs[0]);
     },
   });

@@ -264,7 +264,7 @@
       }
       ta.addEventListener('input', changed);
       window.__mdSave = () => host.contains(bar) && save();
-      if (!window.__mdKeys) { window.__mdKeys = true; addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.classList.contains('mode-host') && document.querySelector('#host-body .md-bar')) { e.preventDefault(); window.__mdSave(); } }); }
+      if (!window.__mdKeys) { window.__mdKeys = true; addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.classList.contains('mode-host') && document.querySelector('#host-body .tool-view:not([hidden]) .md-bar')) { e.preventDefault(); window.__mdSave(); } }); }
 
       /* guardar: en Chrome/Edge con selector de archivo (puede sobrescribir el original); si no, descarga */
       async function save() {

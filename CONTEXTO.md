@@ -123,3 +123,15 @@ Segundo informe: hardware variable 4,7 Mbps (≈1.422 MB, ~24 min); **software v
 ## 10. Cómo trabajar
 Explicar decisiones y comandos, ser crítico, etapas pequeñas verificadas, no añadir dependencias sin motivo,
 no afirmar que algo funciona si no se comprobó, conservar siempre los originales.
+
+## 11. Cambios del 24 de diciembre de 2026
+- Nombres sin la carpeta raíz (`shortName`); tiempo restante por fase fotos/videos (`analysis/eta.js`); sin parpadeo al cambiar exigencia.
+- Inicio tipo app: herramientas tocables y barra inferior (`core/25-inicio.js`, `styles/80-inicio.css`). Sustituye en parte la propuesta del punto 7.
+- Pendiente: navegación real entre pantallas (router), pantalla de herramienta, proyectos recientes en Inicio; probar duplicados con archivos reales; decidir APK.
+- Duplicados: segunda revisión (`analysis/deep.js`) para videos de distinta duración (final del corto dentro del largo, arranque desfasado, fotogramas lisos).
+- Reproductor: el reloj espera a los videos que cargan. «Grupo N de M» centrado en móvil; filtro resaltado al abrirse.
+- Con archivo abierto en móvil: cabecera con menú ⋮, ficha y barra de edición compactas. Siguiente: que «atrás» del teléfono vuelva al Inicio desde una herramienta.
+- «Atrás» en toda la app: `app/router.js` es el único dueño del historial (`Visor.router`): niveles archivos (1) → herramienta (2) → Visor (10); una capa puede vetar. Pantallas nuevas: `Visor.router.follow(nivel, onBack)`.
+- Navegación principal: `app/nav.js` (`Visor.nav.add`) es la única lista; de ella salen cabecera, menú ⋮ y barra inferior.
+- Criterio del usuario: resolver de raíz, escalable y coherente con toda la app; sin parches.
+- Regla: nada se pierde al cambiar de sección. El shell conserva la pantalla de cada herramienta (`views`); una herramienta de motor declara `resume(files)`. El análisis del Visor sigue al cerrarlo. Los atajos globales deben ignorar pantallas ocultas.

@@ -219,7 +219,7 @@ export function createCompare({ onClose }) {
     };
     const review = options.review;
     const decide = review ? h('div', { class: 'cmpv-review' },
-      btn('‹', review.prev), h('strong', { text: review.title }), btn('›', review.next),
+      h('div', { class: 'cmpv-nav' }, btn('‹', review.prev), h('strong', { text: review.title }), btn('›', review.next)),
       h('span', { class: 'cmpv-space' }),
       h('span', { text: 'Quedarme con' }),
       ...L.map((it, k) => { const b = btn(letter(k), () => { if (!review.keep(it)) onClose(); }, 'cmpv-keep'); b.setAttribute('aria-label', 'Quedarme con ' + letter(k)); return b; }),

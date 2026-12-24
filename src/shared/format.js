@@ -39,3 +39,11 @@ export function date(ms) {
 export const rate = bitsPerSecond => prefs.rate === 'mbps' ? num(bitsPerSecond / 1e6, 2) + ' Mbps' : num(bitsPerSecond / 1e3, 0) + ' kbps';
 export const durationUnit = () => prefs.dur === 'sec' ? ['segundos', 1] : prefs.dur === 'hours' ? ['horas', 3600] : ['minutos', 60];
 export const sizeUnit = () => prefs.size === 'gb' ? ['GB', GB] : ['MB', MB];
+
+/* Si todo viene de una sola carpeta, su nombre sobra; con varias, ayuda a distinguirlas. */
+let root = '';
+export function setRoot(files) {
+  const roots = new Set(files.map(f => f.webkitRelativePath?.split('/')[0]).filter(Boolean));
+  root = roots.size === 1 ? [...roots][0] + '/' : '';
+}
+export const shortName = file => { const p = file.webkitRelativePath || file.name; return root && p.startsWith(root) ? p.slice(root.length) : p; };

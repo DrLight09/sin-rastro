@@ -33,9 +33,9 @@ body.has-files header{margin-bottom:10px}
 .drop-title{font:700 1.375rem/1.2 var(--font-ui)}
 .d-touch{display:none}@media(pointer:coarse){.d-desk{display:none}.d-touch{display:inline}.drop-types{display:none}}
 .drop-types{font-size:.8125rem;margin-top:4px}
-.caps li,.tpanel,.check,.trace,.crack,details.box,.pwbox,#shell,.sh-file{border-radius:var(--r);border-color:var(--line)}
-.caps li,.tpanel,.trace,.check,#shell{background:var(--surface);box-shadow:var(--shadow);border:0}
-.caps li{padding:14px 16px}
+.tpanel,.check,.trace,.crack,details.box,.pwbox,#shell,.sh-file{border-radius:var(--r);border-color:var(--line)}
+.tpanel,.trace,.check,#shell{background:var(--surface);box-shadow:var(--shadow);border:0}
+
 .tpanel{padding:20px}.tpanel h2,.group>legend,.group>h2,.tstep{font-family:var(--font-ui);font-weight:700;letter-spacing:-.01em}
 .fname{font:700 1.25rem/1.25 var(--font-ui)}
 .more-info{margin-top:16px}.more-info summary,.crack>summary,details.box>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:48px}
@@ -72,7 +72,7 @@ body:not(.has-files) .actionbar{bottom:0;left:0;right:0;border-radius:0;padding-
   body.has-files .wrap{max-width:1240px;display:grid;grid-template-columns:320px minmax(0,1fr);column-gap:32px;align-items:start}
   body.has-files .wrap>*{grid-column:2}
   header{margin:0 0 12px;padding:12px 0}
-  body.has-files header{grid-column:1/-1}
+  body.has-files .wrap>header{grid-column:1/-1}
   body.has-files .wrap>#shell{grid-column:1;grid-row:2/span 30;position:sticky;top:96px;max-height:calc(100dvh - 120px);overflow:auto}
   body.has-files .sh-actions{position:static;display:grid;grid-template-columns:1fr;gap:6px;padding:0;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible}
   .sh-act{align-items:flex-start;text-align:left;flex-direction:column;padding:10px 12px;border:1px solid var(--line);min-height:0}
@@ -102,8 +102,8 @@ header h1,body.has-files header h1{flex:1;min-width:0;margin:0;font-size:1.25rem
 .intro-links .linkbtn{margin:0;padding:6px 0}
 @media(pointer:coarse){.intro-links .linkbtn{padding:10px 2px}}
 .intro-priv svg{flex:none;color:var(--accent)}
-.caps{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
-.caps li{padding:7px 14px;border-radius:999px;box-shadow:none;border:1px solid var(--line);font-size:.875rem}.caps li span{display:none}
+
+
 
 /* lista de archivos: nombre completo (nunca se corta), tipo y tamaño debajo */
 .sh-toggle{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:6px;cursor:pointer;font:700 1.125rem/1.3 var(--font-ui);min-height:40px}
@@ -154,9 +154,9 @@ body.is-working .sh-act b{font-size:.75rem;font-weight:600}
 }
 
 /* ===== v3: inicio con tarjetas grandes y explicación; acciones tras subir, más compactas ===== */
-.caps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:22px 0 0}
-.caps li{padding:16px 18px;border:0;border-radius:var(--r);box-shadow:var(--shadow);font-size:1rem}
-.caps li b{font-size:1.0625rem;margin-bottom:2px}.caps li span{display:block;font-size:.875rem}
+
+
+
 body.has-files:not(.is-working) .sh-actions{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
 body.has-files:not(.is-working) .sh-act{min-height:0;padding:9px 12px;gap:12px}
 body.has-files:not(.is-working) .sh-act .ico{width:36px;height:36px;border-radius:10px}

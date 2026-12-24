@@ -36,19 +36,33 @@
 
   const setCollapsed = c => { $('#shell').classList.toggle('collapsed', c); $('#sh-toggle').setAttribute('aria-expanded', String(!c)); };
   const isActive = a => typeof a.isActive === 'function' ? !!a.isActive() : (a.render ? body.classList.contains('mode-host') && hostId === a.id : false);
+  /* «atrás»: herramienta → tus archivos → inicio */
+  const trayScreen = V.router.follow(1, () => clearAll());
+  const toolScreen = V.router.follow(2, () => close());
   function syncWorking() {
     if (open && !busy && !isActive(open.a)) open = null;     // el motor se cerró por su cuenta
     const w = !!open;
     body.classList.toggle('is-working', w);
     BACK.hidden = !w;
+    toolScreen(w);
     if (w && !wasWorking) setCollapsed(true); else if (!w) setCollapsed(false);
     wasWorking = w;
   }
 
-  /* ¿se puede cerrar lo abierto? (cambios sin guardar). files = solo esos archivos; sin files = toda la vista */
+  /* Cada herramienta conserva su pantalla: cambiar o volver solo la oculta. Se destruye (y se pregunta)
+     únicamente si se abre con otros archivos, se quitan los suyos o se vacía la lista. */
+  const views = new Map();   // id de acción → { a, ids, node }
+  const sameIds = (x, y) => x.length === y.length && x.every(i => y.includes(i));
+  async function canDrop(v, files) {
+    try { return !v.a.confirmLeave || (await v.a.confirmLeave(files)) !== false; } catch (e) { console.error(e); return true; }
+  }
+  function drop(id) { views.get(id)?.node?.remove(); views.delete(id); }
+  const hideViews = () => views.forEach(v => { if (v.node) v.node.hidden = true; });
+  /* files = solo las pantallas que usan esos archivos; sin files = todas */
   async function canLeave(files) {
-    if (!open || typeof open.a.confirmLeave !== 'function') return true;
-    try { return (await open.a.confirmLeave(files)) !== false; } catch (e) { console.error(e); return true; }
+    const ids = files && V.workspace.entries.filter(e => files.includes(e.file)).map(e => e.id);
+    for (const v of views.values()) if ((!ids || v.ids.some(i => ids.includes(i))) && !(await canDrop(v, files))) return false;
+    return true;
   }
 
   function setHeading(a) {
@@ -57,35 +71,44 @@
     document.title = (a.title || a.label) + ' — sin conexión';
   }
   /* cierra la vista abierta (sin preguntar si force) y vuelve a la bandeja, o al inicio si no hay archivos */
-  async function close(force) {
-    if (!force && !(await canLeave())) return false;
+  async function close() {
     open = null; hostId = null;
     entering = true; $('#m-meta').click(); entering = false;
-    body.classList.remove('mode-host'); $('#host-body').replaceChildren(); $('#alert').replaceChildren();
+    body.classList.remove('mode-host'); hideViews(); $('#alert').replaceChildren();
     try { show('intro'); } catch (e) { /* el visor de metadatos aún no mostró nada */ }
     H1.textContent = HOME.h1; LEDE.textContent = HOME.lede; document.title = HOME.title;
     render(); syncWorking();
     return true;
   }
-  const goHome = () => close(true);
+  const goHome = () => close();
   /* al usar cualquier botón interno de modo, la pantalla genérica se cierra */
   navIds.forEach(s => $(s).addEventListener('click', () => { if (!entering) { body.classList.remove('mode-host'); hostId = null; } refreshActive(); }));
 
   async function run(a, entries, opts = {}) {
-    if (!opts.keep && open && !(await canLeave())) return;
+    const ids = entries.map(e => e.id), prev = views.get(a.id), kept = !!prev && sameIds(prev.ids, ids);
+    if (prev && !kept && !opts.keep && !(await canDrop(prev))) return;
     const files = entries.map(e => e.file);
     const ctx = { entries, workspace: V.workspace, host: $('#host-body'), shell };
-    open = { a, ids: entries.map(e => e.id) }; busy++;
+    open = { a, ids }; busy++;
     try {
       if (a.render) {
         entering = true; $('#m-meta').click(); entering = false;
         body.classList.add('mode-host'); hostId = a.id; setHeading(a);
-        ctx.host.replaceChildren(); await a.render(ctx.host, files, ctx);
+        hideViews();
+        if (kept) prev.node.hidden = false;
+        else {
+          drop(a.id);
+          const node = h('div', { class: 'tool-view' });
+          ctx.host.append(node); views.set(a.id, { a, ids, node }); ctx.host = node;
+          await a.render(node, files, ctx);
+        }
       } else {
-        hostId = null; body.classList.remove('mode-host'); await a.run(files, ctx); if (a.title) setHeading(a);
+        hostId = null; body.classList.remove('mode-host');
+        if (!(kept && a.resume?.(files))) await a.run(files, ctx);
+        views.set(a.id, { a, ids }); if (a.title) setHeading(a);
       }
     } catch (e) {
-      console.error('[Visor] acción', a.id, e);
+      console.error('[Visor] acción', a.id, e); drop(a.id);
       const al = $('#alert'); body.classList.remove('mode-host'); open = null;
       al.replaceChildren(h('p', { class: 'alert err', text: 'No pude abrir «' + a.label + '»: ' + (e.message || e) }));
     } finally { busy--; }
@@ -100,7 +123,7 @@
     if (es.length === 1 && V.prefs && V.prefs.get('autoOpen')) {      // por defecto NO se abre nada solo: la persona elige
       const ok = V.actions.forSelection(es).filter(a => a.auto !== false);
       const a = ok.find(isActive) || ok[0];
-      if (a && (!open || await canLeave())) await run(a, es, { keep: true });
+      if (a) await run(a, es);
     } else { const s = $('#shell'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' }); }
   }
   const shell = { ingest, run, goHome, close, pick: (a, es) => run(a, es || V.workspace.selected()), state: () => open ? { action: open.a.id, ids: open.ids.slice() } : null };
@@ -108,14 +131,16 @@
 
   /* si quitas de la bandeja archivos que están abiertos, la vista se ajusta (o se cierra) */
   function syncOpen() {
+    const all = V.workspace.entries;
+    for (const [id, v] of views) if (id !== open?.a.id && !v.ids.every(i => all.some(e => e.id === i))) drop(id);
     if (!open) return;
-    const all = V.workspace.entries, left = all.filter(e => open.ids.includes(e.id));
+    const left = all.filter(e => open.ids.includes(e.id));
     if (left.length === open.ids.length) return;
-    if (!all.length || !left.length) { resetEngines(); close(true); return; }
+    if (!all.length || !left.length) { drop(open.a.id); resetEngines(); close(); return; }
     const a = open.a;
-    if (typeof a.update === 'function') { open.ids = left.map(e => e.id); a.update(left.map(e => e.file), left); }
+    if (typeof a.update === 'function') { open.ids = left.map(e => e.id); if (views.has(a.id)) views.get(a.id).ids = open.ids; a.update(left.map(e => e.file), left); }
     else if (a.accepts(left)) run(a, left, { keep: true });
-    else close(true);
+    else { drop(a.id); close(); }
   }
   function resetEngines() { try { window.__batch.set([]); window.__tools.set([]); } catch (e) { console.error(e); } }
   async function removeEntry(e) {
@@ -130,6 +155,7 @@
   function render() {
     const es = V.workspace.entries, sel = V.workspace.selected();
     body.classList.toggle('has-files', es.length > 0);
+    trayScreen(es.length > 0);
     $('#shell').hidden = !es.length;
     $('#sh-title').textContent = es.length ? 'Tus archivos (' + es.length + ')' : 'Tus archivos';
     const allOn = es.length > 0 && sel.length === es.length;
@@ -165,7 +191,7 @@
     syncWorking();
   }
   function renderCaps() {
-    $('#caps').replaceChildren(...V.actions.list().map(a => h('li', null, icon(a.id), h('div', { class: 'tx' }, h('b', { text: a.label }), a.desc ? h('span', { text: a.desc }) : null))));
+    $('#caps').replaceChildren(...V.actions.list().map(a => h('li', null, h('button', { type: 'button', 'data-tool': a.id, title: a.desc || a.label }, icon(a.id), h('b', { text: a.label })))));
   }
   V.on('change', () => { syncOpen(); render(); refreshActive(); }); V.on('actions', () => { renderCaps(); render(); syncWorking(); });
   $('#sh-toggle').addEventListener('click', () => setCollapsed(!$('#shell').classList.contains('collapsed')));
@@ -175,12 +201,15 @@
   /* ---- botones del shell ---- */
   $('#sh-add').addEventListener('click', () => $('#file').click());
   $('#sh-all').addEventListener('click', () => { const es = V.workspace.entries; if (V.workspace.selected().length === es.length) V.workspace.select([]); else V.workspace.selectAll(); });
-  $('#sh-clear').addEventListener('click', async () => {
-    if (!(await window.__batch.guard()) || !(await canLeave())) return;
-    if (!(await window.Visor.projects.guardClear())) return;
-    open = null;   // ya se preguntó: no volver a preguntar al cerrar
-    V.workspace.clear(); resetEngines(); close(true);
-  });
+  /* vacía la lista con todas las comprobaciones de cambios sin guardar; false = la persona se arrepintió */
+  async function clearAll() {
+    if (!(await window.__batch.guard()) || !(await canLeave())) return false;
+    if (!(await window.Visor.projects.guardClear())) return false;
+    open = null; [...views.keys()].forEach(drop);
+    V.workspace.clear(); resetEngines(); close();
+    return true;
+  }
+  $('#sh-clear').addEventListener('click', clearAll);
 
   /* ---- aviso visual al arrastrar archivos sobre la página ---- */
   let depth = 0;

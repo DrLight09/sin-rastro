@@ -3,7 +3,16 @@
 import { matchPair } from './match.js';
 import { quality } from './rank.js';
 
+const seen = new WeakMap();   // comparar bytes es lo lento: cada pareja se lee una sola vez
 async function sameBytes(a, b, stopped) {
+  if (a.size !== b.size) return false;
+  const known = seen.get(a) || seen.set(a, new WeakMap()).get(a);
+  if (known.has(b)) return known.get(b);
+  const same = await readBoth(a, b, stopped);
+  if (!stopped()) known.set(b, same);
+  return same;
+}
+async function readBoth(a, b, stopped) {
   if (a.size !== b.size) return false;
   for (let i = 0; i < a.size && !stopped(); i += 4e6) {
     const [x, y] = await Promise.all([a, b].map(async f => new Uint8Array(await f.slice(i, i + 4e6).arrayBuffer())));
@@ -15,7 +24,7 @@ async function sameBytes(a, b, stopped) {
 export const pairKey = (a, b) => [a, b].map(i => `${i.file.name}|${i.file.size}`).sort().join('~');
 
 /* Devuelve [{ exact, g, twins }] o null si se detuvo. twins[i] es el número de copia exacta de g[i]. */
-export async function findDuplicates(items, { level, dismissed = new Set(), stopped = () => false, progress = () => {} } = {}) {
+export async function findDuplicates(items, { level, dismissed = new Set(), stopped = () => false, progress = () => {}, verify = async () => false } = {}) {
   const clusters = [];
   for (const [i, item] of items.entries()) {
     if (stopped()) return null;
@@ -33,7 +42,7 @@ export async function findDuplicates(items, { level, dismissed = new Set(), stop
     progress(false, i + 1, clusters.length);
     const members = [c];
     for (const other of clusters.slice(i + 1)) {
-      if (!used.has(other) && !dismissed.has(pairKey(c[0], other[0])) && matchPair(c[0], other[0], level)) { members.push(other); used.add(other); }
+      if (!used.has(other) && !dismissed.has(pairKey(c[0], other[0])) && (matchPair(c[0], other[0], level) || await verify(c[0], other[0], level, stopped))) { members.push(other); used.add(other); }
     }
     const g = members.flat();
     if (g.length > 1) groups.push({ exact: members.length === 1, g, twins: new Map(members.flatMap((m, k) => m.map(x => [x, m.length > 1 ? k : -1]))) });

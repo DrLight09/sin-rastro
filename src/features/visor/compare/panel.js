@@ -1,4 +1,5 @@
 /* Panel de datos: diferencias en frases, tabla y qué hacer con cada archivo. */
+import { shortName } from '../../../shared/format.js';
 import { h } from '../../../shared/dom.js';
 import * as fmt from '../../../shared/format.js';
 import { align } from '../analysis/match.js';
@@ -38,7 +39,7 @@ export function fillPanel(panel, items, { a, b }, { extra = [], actions = true, 
         h('th', { scope: 'row', text: label }), values[r].map(v => h('td', { text: v }))))))),
     ...extra,
     ...(actions ? items : []).map((it, k) => h('div', { class: 'cmpv-file' },
-      h('p', { text: `${letter(k)} · ${it.file.webkitRelativePath || it.file.name}` }),
+      h('p', { text: `${letter(k)} · ${shortName(it.file)}` }),
       h('button', { type: 'button', class: 'btn primary', text: `Conservar ${letter(k)}`, onclick: () => keep(it) }),
       h('button', { type: 'button', class: 'btn', text: `Quitar ${letter(k)}`, onclick: () => remove(it) }))));
 }

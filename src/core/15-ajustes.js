@@ -18,16 +18,16 @@
   };
   const SVG = d => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
 
-  const btnFiles = t('button', { type: 'button', class: 'btn hd-btn', id: 'sh-hide', onclick: () => prefs.set('hideTray', !P.hideTray) });
-  const btnCfg = t('button', { type: 'button', class: 'btn hd-btn', id: 'cfg-open', title: 'Ajustes', 'aria-label': 'Ajustes', onclick: () => openDialog() });
-  btnCfg.innerHTML = SVG('M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z');
+  const files = Visor.nav.add({ id: 'tray', domId: 'sh-hide', order: 10, label: 'Ocultar archivos', icon: 'M3 5h18v14H3zM9 5v14',
+    run: () => prefs.set('hideTray', !P.hideTray), visible: () => document.body.classList.contains('is-working') });
+  Visor.nav.add({ id: 'settings', domId: 'cfg-open', order: 40, label: 'Ajustes', bar: true, icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z', run: () => openDialog() });
   function apply() {
     const b = document.body;
     b.classList.toggle('hide-install', !P.showInstall);
     b.classList.toggle('tray-hidden', !!P.hideTray);
-    btnFiles.innerHTML = SVG('M3 5h18v14H3zM9 5v14') + '<span>' + (P.hideTray ? 'Mostrar archivos' : 'Ocultar archivos') + '</span>';
-    btnFiles.title = P.hideTray ? 'Mostrar la lista de archivos' : 'Ocultar la lista de archivos para tener más espacio';
-    btnFiles.setAttribute('aria-pressed', String(!!P.hideTray));
+    files.button.title = P.hideTray ? 'Mostrar la lista de archivos' : 'Ocultar la lista de archivos para tener más espacio';
+    files.button.setAttribute('aria-pressed', String(!!P.hideTray));
+    files.update({ label: P.hideTray ? 'Mostrar archivos' : 'Ocultar archivos' });
   }
   const prefs = {
     get: k => P[k],
@@ -56,6 +56,5 @@
     dlg.addEventListener('close', () => dlg.remove());
     document.body.append(dlg); dlg.showModal();
   }
-  const hd = document.querySelector('header'); if (hd) hd.append(btnFiles, btnCfg);
   apply();
 })();

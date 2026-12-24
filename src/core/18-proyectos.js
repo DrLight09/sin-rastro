@@ -240,10 +240,10 @@
   { const lk = document.getElementById('intro-folder'); if (lk) lk.addEventListener('click', pickFolder); }
 
   /* ---------- botón y ventana ---------- */
-  const btn = t('button', { type: 'button', class: 'btn hd-btn', id: 'pj-open', title: 'Guardar el trabajo para seguir después', 'aria-label': 'Proyectos', onclick: () => { if (btn.dataset.busy) return; btn.dataset.busy = '1'; openDialog().catch(e => toast('No pude abrir Proyectos: ' + (e.message || e), true)).finally(() => { delete btn.dataset.busy; }); } });
-  btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Proyectos</span>';
+  const btn = V.nav.add({ id: 'projects', domId: 'pj-open', order: 30, label: 'Proyectos', bar: true,
+    icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+    run: () => { if (btn.dataset.busy) return; btn.dataset.busy = '1'; openDialog().catch(e => toast('No pude abrir Proyectos: ' + (e.message || e), true)).finally(() => { delete btn.dataset.busy; }); } }).button;
   function refreshBtn() { const on = !!(V.prefs && V.prefs.get('autoSave') && active.id); btn.classList.toggle('pj-auto', on); btn.title = on ? 'Proyectos · guardado automático activo' : 'Guardar el trabajo para seguir después'; }
-  const cfg = document.getElementById('cfg-open'); if (cfg) cfg.before(btn); else { const hd = document.querySelector('header'); if (hd) hd.append(btn); }
   refreshBtn();
 
   async function openDialog() {

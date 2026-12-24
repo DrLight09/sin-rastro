@@ -28,14 +28,17 @@ function thumbnail(source, w, h) {
 const HEAD = [0, 1, 2, 3, 4, 5, 6, 7];
 const gridStep = d => d <= 200 ? 5 : d <= 400 ? 10 : d <= 800 ? 20 : d <= 1600 ? 40 : 80;
 
-async function sampleVideo(el, it, stopped) {
+async function sampleVideo(el, it, stopped, progress) {
+  let done = 0, total = 1;
   const at = async t => {
     if (stopped()) throw new Error('stop');
     if (Math.abs(el.currentTime - t) > .001) { const seek = waitFor(el, 'seeked'); el.currentTime = t; await seek; }
+    progress(Math.min(.99, ++done / total));
     return signatureOf(el);
   };
   const D = it.duration, step = gridStep(D), times = new Set(HEAD.filter(t => t < D - .2));
   for (let t = step; t < D - .2; t += step) times.add(t);
+  total = times.size + 6;
   for (const t of [...times].sort((a, b) => a - b)) {
     it.s.push({ t, f: await at(t) });
     if (t === 0) it.thumb = thumbnail(el, it.w, it.h);
@@ -47,7 +50,7 @@ async function sampleVideo(el, it, stopped) {
   }
 }
 
-export async function probe(file, stopped) {
+export async function probe(file, stopped, progress = () => {}) {
   const url = URL.createObjectURL(file), it = blank(file), { video, audio } = it;
   try {
     if (audio) {
@@ -68,7 +71,7 @@ export async function probe(file, stopped) {
     if (!it.w) throw new Error('sin imagen');
     if (video) {
       it.duration = Number.isFinite(el.duration) ? el.duration : 0;
-      await sampleVideo(el, it, stopped);
+      await sampleVideo(el, it, stopped, progress);
       el.removeAttribute('src'); el.load();
     } else {
       it.s.push({ t: 0, f: signatureOf(el) });

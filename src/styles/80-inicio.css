@@ -1,0 +1,49 @@
+/* Inicio tipo app */
+.appnav{display:none}
+body:not(.has-files):not(.mode-host) :is(.intro-links,#intro details,.drop-types){display:none}
+body:not(.has-files) #drop{padding:22px 16px;border:0;border-radius:22px;background:var(--accent);color:var(--on-accent)}
+body:not(.has-files) #drop :is(.drop-sub,.drop-sub u){color:inherit;margin:0}
+body:not(.has-files) #drop .drop-ico{width:48px;height:48px;margin-bottom:8px;background:var(--on-accent);color:var(--accent)}
+.intro-priv{font-size:.8125rem}
+#caps{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin:14px 0 0}
+#caps li{display:flex;padding:0;border:0;background:none;box-shadow:none;transform:none}
+#caps button{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border:0;border-radius:18px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+#caps button b{font-size:.8125rem;line-height:1.25;text-align:center}
+#caps button .ico{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--tint);color:var(--accent)}
+#caps button .ico svg{width:22px;height:22px}
+#caps button:active{transform:scale(.96)}
+#caps button:focus-visible,.appnav button:focus-visible{outline:3px solid var(--accent)}
+@media(max-width:700px){
+  body:not(.has-files):not(.mode-host) .appnav{display:flex;position:fixed;z-index:40;inset:auto 0 0;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
+  .appnav button{flex:1;display:grid;justify-items:center;gap:2px;border:0;background:none;color:var(--muted);font:600 .75rem var(--font-ui);padding:4px 0;cursor:pointer}
+  .appnav button[aria-current]{color:var(--accent)}
+  .appnav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+  body:not(.has-files):not(.mode-host) header :is(#pj-open,#cfg-open,#vz-open){display:none}
+  body:not(.has-files) .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
+#caps li{margin:0;align-self:stretch}
+@media(max-width:700px){
+  body.has-files .wrap>header{flex-wrap:nowrap}
+  body.has-files .wrap>header .logo{display:none}
+}
+.appmore{display:none!important}
+.appmenu{position:fixed;inset:calc(env(safe-area-inset-top,0px) + 56px) 10px auto auto;margin:0;padding:6px;min-width:220px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);box-shadow:0 10px 30px #0004}
+.appmenu button{display:block;width:100%;min-height:48px;padding:0 14px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.appmenu button:active{background:var(--tint)}
+@media(max-width:700px){
+  body.has-files .wrap>header .appmore{display:inline-flex!important;margin-left:auto;font-size:1.25rem}
+  body.has-files .wrap>header .hd-acts{display:none}
+  body.has-files #alsoact{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;scrollbar-width:none}
+  body.has-files #alsoact>*{flex:none}
+  body.has-files .filebar{flex-wrap:nowrap;gap:8px;padding-bottom:10px;margin-bottom:12px}
+  body.has-files .filebar .btn{flex:none;font-size:.8125rem;padding:0 10px}
+  body.has-files .fname{font-size:1.0625rem}
+}
+@media(max-width:700px){#bar:has(#btns-edit[hidden]) #status{display:none}}
+.recent{display:grid;gap:8px;margin-top:14px}
+.recent[hidden],body.has-files .recent{display:none}
+.recent h2{margin:0;font-size:1rem}
+.recent button{display:flex;justify-content:space-between;gap:12px;min-height:52px;align-items:center;padding:0 16px;border:0;border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.recent button b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent button span{flex:none;color:var(--muted);font-size:.8125rem}
+#caps{list-style:none;padding:0}

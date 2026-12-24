@@ -3,7 +3,7 @@ import { timelineEnd, localTime, covers, correction } from './sync-math.js';
 
 export function createPlayer(items, media, onTick) {
   const offsets = items.map(() => 0);
-  let t = 0, playing = false, frame = 0, previous = 0, audible = -1;
+  let waited = 0, t = 0, playing = false, frame = 0, previous = 0, audible = -1;
   const videos = () => items.map((it, k) => [it, media[k], k]).filter(([it]) => it.timed);
   const end = () => timelineEnd(items, offsets);
 
@@ -12,6 +12,14 @@ export function createPlayer(items, media, onTick) {
   }
   function loop(now) {
     if (!playing) return;
+    /* si alguno está cargando, el reloj y los demás esperan (máximo 5 s) */
+    const active = videos().filter(([it, v, k]) => !v.error && covers(it, offsets[k], t));
+    const busy = ([, v]) => v.seeking || v.readyState < 3;
+    waited = active.some(busy) ? waited || now : 0;
+    if (waited && now - waited < 5000) {
+      for (const x of active) if (!busy(x)) x[1].pause();
+      previous = now; frame = requestAnimationFrame(loop); return;
+    }
     /* manda el video con sonido; si no cubre este instante, el primero que sí; si ninguno, el reloj */
     const lead = audible >= 0 && covers(items[audible], offsets[audible], t) ? audible : items.findIndex((it, k) => covers(it, offsets[k], t));
     const master = lead >= 0 && !media[lead].paused && !media[lead].seeking ? lead : -1;
@@ -19,7 +27,7 @@ export function createPlayer(items, media, onTick) {
     previous = now;
     for (const [it, v, k] of videos()) {
       if (!covers(it, offsets[k], t)) { if (!v.paused) v.pause(); continue; }
-      if (v.paused) { v.currentTime = t + offsets[k]; v.play().catch(() => {}); continue; }
+      if (v.paused) { if (Math.abs(v.currentTime - (t + offsets[k])) > .15) v.currentTime = t + offsets[k]; v.play().catch(() => {}); continue; }
       if (k === master) { v.playbackRate = 1; continue; }
       const fix = correction(v.currentTime - (t + offsets[k]));
       if (fix.seek && !v.seeking) v.currentTime = t + offsets[k];

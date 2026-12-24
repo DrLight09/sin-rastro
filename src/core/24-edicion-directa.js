@@ -58,8 +58,5 @@ function render() {
   if (!supported) dlg.querySelectorAll('li button').forEach(b => { b.disabled = true; });
 }
 document.body.append(dlg);
-const ref = document.querySelector('#pj-open') || document.querySelector('header button');
-const entry = h('button', { type: 'button', className: ref ? ref.className : 'btn', title: 'Guardar sobre el archivo original', onclick: () => { render(); dlg.showModal(); } });
-entry.setAttribute('aria-label', 'Edición directa'); entry.append(h('span', { textContent: '✎', 'aria-hidden': 'true' }), h('span', { className: 'hd-t', textContent: ' Directa' }));
-(ref ? ref.parentNode : document.body).append(entry);
+window.Visor.nav.add({ id: 'direct', order: 50, label: 'Edición directa', icon: 'M4 20h4L20 8l-4-4L4 16z', run: () => { render(); dlg.showModal(); } });
 })();

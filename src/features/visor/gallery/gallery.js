@@ -9,7 +9,7 @@ import { state, duplicatesReady, liveGroups, computeDuplicates, stopWork, remove
 
 const V = window.Visor;
 const resName = it => it.audio ? 'Audio' : !it.w ? 'Sin vista previa' : Math.min(it.w, it.h) >= 2160 ? '4K' : `${Math.min(it.w, it.h)}p`;
-const fullName = it => it.file.webkitRelativePath || it.file.name;
+const fullName = it => fmt.shortName(it.file);
 
 export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
   const ui = { tab: '', sort: 'name', desc: false, onlyMarked: false, filters: emptyFilters(), note: '' };
@@ -170,7 +170,7 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
     const bad = state.unreadable ? `${state.unreadable} no se pueden leer en este navegador.` : '';
     status.textContent = state.progress || ui.note || bad;
     statusBar.hidden = !status.textContent;
-    stop.hidden = !state.busy;
+    stop.hidden = !state.progress;
     keepBar.hidden = flag('sr-mm-keep') || all.length < 8;
     selBar.hidden = !selected.size;
     selText.textContent = selected.size === 1 ? '1 elegido' : selected.size + ' elegidos';
@@ -180,7 +180,7 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
   }
 
   return {
-    root, render,
+    root, render, openFolder,
     choose(list) { selected.clear(); list.slice(0, 4).forEach(i => selected.add(i.id)); ui.note = 'Se comparan hasta cuatro a la vez: ajusta la selección.'; render(); },
     reset() { selected.clear(); ui.note = ''; ui.tab = ''; dups.reset(); },
     select(it) { selected.clear(); selected.add(it.id); ui.tab = ''; ui.note = 'Elige con qué otro archivo comparar.'; render(); },

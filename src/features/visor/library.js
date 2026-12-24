@@ -1,5 +1,8 @@
 /* Biblioteca del visor: analiza las imágenes y videos de «Mis archivos» y recuerda el resultado. */
-import { probe, blank, isMediaFile } from './analysis/probe.js';
+import { setRoot } from '../../shared/format.js';
+import { deepMatch } from './analysis/deep.js';
+import { timeLeft } from './analysis/eta.js';
+import { probe, blank, isMediaFile, isVideoFile } from './analysis/probe.js';
 import { findDuplicates, pairKey } from './analysis/duplicates.js';
 import { LEVELS } from './analysis/match.js';
 
@@ -41,25 +44,20 @@ async function keepAwake(on) {
   if (on) lock ||= await navigator.wakeLock?.request('screen').catch(() => null);
   else { await lock?.release().catch(() => {}); lock = null; }
 }
-const remaining = (since, done, total) => {
-  if (done < 3) return '';
-  const s = (Date.now() - since) / done * (total - done);
-  return s < 60 ? ', queda menos de 1 min' : `, quedan unos ${Math.round(s / 60)} min`;
-};
 export const stopWork = () => { stop = true; };
 const stopped = () => stop;
 const mediaEntries = () => V.workspace.entries.filter(e => isMediaFile(e.file));
 const keyOf = e => e.key || `${e.name}|${e.file.size}|${e.file.lastModified}`;
-const rebuild = () => { state.items = mediaEntries().map(e => cache.get(e.id)).filter(Boolean); };
+const rebuild = () => { state.items = mediaEntries().map(e => cache.get(e.id)).filter(Boolean); setRoot(state.items.map(i => i.file)); };
 
 const stored = (k, fallback) => { try { return JSON.parse(read(k)) ?? fallback; } catch { return fallback; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
 let level = stored('sr-dup-level', 'normal');
 const dismissed = new Set(stored('sr-dup-no', []));
 export const dupLevel = () => level;
-export function setDupLevel(value) { level = value; write('sr-dup-level', value); state.groups = null; emit(); }
+export function setDupLevel(value) { level = value; write('sr-dup-level', value); emit(); }
 export const dismissedCount = () => dismissed.size;
-export function restoreDismissed() { dismissed.clear(); write('sr-dup-no', []); state.groups = null; emit(); }
+export function restoreDismissed() { dismissed.clear(); write('sr-dup-no', []); emit(); }
 /* «no son duplicados»: se recuerda por nombre y tamaño */
 export function dismissGroup(g) {
   for (const a of g) for (const b of g) if (a !== b) dismissed.add(pairKey(a, b));
@@ -81,42 +79,55 @@ export async function sync() {
   for (const k of [...cache.keys()]) if (!ids.has(k)) cache.delete(k);
   const todo = mediaEntries().filter(e => !cache.has(e.id));
   rebuild(); state.busy = todo.length ? 'scan' : ''; emit();
-  let n = 0;
-  const since = Date.now();
   if (todo.length) keepAwake(true);
+  const keep = flag(KEEP), add = (e, r) => cache.set(e.id, Object.assign(r, { file: e.file, id: e.id }));
+  /* lo ya recordado entra primero: es instantáneo y falsearía el cálculo del tiempo */
+  const pending = [];
   for (const e of todo) {
-    if (stop) break;
-    n++; state.progress = `Analizando ${n} de ${todo.length}${remaining(since, n - 1, todo.length)}`; emit();
-    try {
-      const keep = flag(KEEP);
-      let r = keep ? await idb('readonly', s => s.get(keyOf(e))).catch(() => null) : null;
-      if (r?.v !== 6) {
-        r = await probe(e.file, stopped);
+    const r = keep ? await idb('readonly', s => s.get(keyOf(e))).catch(() => null) : null;
+    r?.v === 6 ? add(e, r) : pending.push(e);
+  }
+  rebuild();
+  for (const [label, list] of [['fotos y audios', pending.filter(e => !isVideoFile(e.file))], ['videos', pending.filter(e => isVideoFile(e.file))]]) {
+    const since = Date.now();
+    for (const [n, e] of list.entries()) {
+      if (stop) break;
+      const say = part => {
+        const left = timeLeft(Date.now() - since, n + part, list.length);
+        state.progress = `Analizando ${label}: ${n + 1} de ${list.length}${left ? ', ' + left : ''}`; emit();
+      };
+      say(0);
+      try {
+        const r = await probe(e.file, stopped, say);
         const record = { ...r };   // copia sin el archivo, que se añade después
         if (keep) idb('readwrite', s => s.put(record, keyOf(e))).catch(() => {});
+        add(e, r);
+      } catch (err) {
+        if (err.message !== 'stop') { state.unreadable++; add(e, Object.assign(blank(e.file), { unreadable: true })); }
       }
-      cache.set(e.id, Object.assign(r, { file: e.file, id: e.id }));
-    } catch (err) {
-      if (err.message !== 'stop') { state.unreadable++; cache.set(e.id, Object.assign(blank(e.file), { unreadable: true, file: e.file, id: e.id })); }
+      rebuild();
     }
-    rebuild();
   }
   keepAwake(false);
   syncing = false; state.busy = ''; state.progress = ''; rebuild(); emit();
   if (again) { again = false; await sync(); }
 }
 
+let rerun = false;
 export async function computeDuplicates() {
+  if (state.busy === 'dups') { rerun = true; stop = true; return; }   // cambió la exigencia a mitad de camino
   if (state.busy || syncing) return;
-  const snapshot = state.items.slice();
+  const snapshot = state.items.slice(), since = Date.now();
   state.busy = 'dups'; stop = false; keepAwake(true); emit();
   try {
     const groups = await findDuplicates(snapshot, {
-      level: LEVELS[level], dismissed, stopped,
-      progress: (exact, i, total) => { state.progress = `${exact ? 'Buscando copias exactas' : 'Comparando imágenes'} ${i} de ${total}…`; emit(); },
+      level: LEVELS[level], dismissed, stopped, verify: deepMatch,
+      /* solo se anuncia si tarda: un aviso de una fracción de segundo es un parpadeo */
+      progress: (exact, i, total) => { if (Date.now() - since > 600) { state.progress = `${exact ? 'Buscando copias exactas' : 'Comparando imágenes'} ${i} de ${total}…`; emit(); } },
     });
     if (groups) { state.groups = groups; state.checked = new Set(snapshot); }
   } finally { keepAwake(false); state.busy = ''; state.progress = ''; emit(); }
+  if (rerun) { rerun = false; await computeDuplicates(); }
 }
 
 /* Quita de «Mis archivos» (nunca borra del disco). Devuelve true si quitó algo. */

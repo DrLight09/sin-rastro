@@ -43,7 +43,7 @@ export function createViewer({ onBack, onCompare }) {
       ['Modificado', fmt.date(it.file.lastModified)],
     ];
     info.replaceChildren(
-      h('h3', { text: it.file.webkitRelativePath || it.file.name }),
+      h('h3', { text: fmt.shortName(it.file) }),
       h('dl', {}, rows.map(([k, v]) => h('div', {}, h('dt', { text: k }), h('dd', { text: v })))),
       h('button', { type: 'button', class: 'btn', text: 'Comparar con otro', onclick: () => onCompare(it) }),
       quality(it));

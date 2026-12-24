@@ -56,7 +56,7 @@ export function createDuplicates({ onOpen, onCompare, onChange }) {
       h('button', { type: 'button', class: 'vz-thumb', 'aria-label': 'Abrir ' + it.file.name, onclick: () => onOpen(group.g, group.g.indexOf(it)) },
         it.thumb ? h('img', { src: it.thumb, alt: '' }) : h('span', { class: 'vz-noimg', text: it.audio ? '♪' : '?' }),
         it.timed && it.duration ? h('span', { class: 'vz-dur', text: fmt.duration(it.duration) }) : null),
-      h('p', { class: 'vz-name', text: pathOf(it), title: pathOf(it) }),
+      h('p', { class: 'vz-name', text: fmt.shortName(it.file), title: pathOf(it) }),
       h('p', { class: 'vz-meta', text: [it.w ? `${it.w}×${it.h}` : null, fmt.size(it.file.size), new Date(it.file.lastModified).toLocaleDateString('es-CO')].filter(Boolean).join(', ') }),
       group.twins.get(it) >= 0 && !group.exact ? h('p', { class: 'vz-meta', text: `Copia idéntica ${group.twins.get(it) + 1}` }) : null,
       it === pick ? h('p', { class: 'vz-suggest', text: 'Sugerido: ' + why(group.g, pick) }) : null,
@@ -68,6 +68,7 @@ export function createDuplicates({ onOpen, onCompare, onChange }) {
     return h('div', { class: 'vzd-controls' },
       h('div', { class: 'vzd-seg', role: 'group', 'aria-label': 'Exigencia' }, LEVEL_NAMES.map(([v, text]) =>
         h('button', { type: 'button', 'aria-pressed': String(dupLevel() === v), text, onclick: async () => { marks.clear(); setDupLevel(v); await computeDuplicates(); } }))),
+      h('p', { class: 'vzd-help', text: { strict: 'Solo casi idénticos.', normal: 'Copias y versiones recomprimidas.', loose: 'Más resultados; revisa antes de quitar.' }[dupLevel()] }),
       dismissedCount() ? btn('Recuperar descartados', async () => { marks.clear(); restoreDismissed(); await computeDuplicates(); }) : null);
   }
 

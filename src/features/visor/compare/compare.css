@@ -69,3 +69,11 @@
 .cmpv .cmpv-btn:disabled{opacity:.35}
 @media(max-width:520px){.cmpv-review .cmpv-space{flex-basis:100%}.cmpv-seg .cmpv-btn{font-size:.8rem}.cmpv .cmpv-seg .cmpv-btn{padding:0 6px}}
 .cmpv .cmpv-review .cmpv-keep{min-width:44px}
+.cmpv-nav{display:flex;align-items:center;gap:6px}
+@media(max-width:700px){
+  .cmpv .cmpv-review{justify-content:center}
+  .cmpv-review .cmpv-space{display:none}
+  .cmpv-nav{flex-basis:100%;justify-content:space-between;text-align:center}
+  .cmpv-nav strong{flex:1;font-size:1.05rem}
+  .cmpv .cmpv-nav .cmpv-btn{min-width:72px;min-height:44px;font-size:1.25rem}
+}

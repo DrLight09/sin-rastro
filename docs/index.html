@@ -234,6 +234,8 @@ body.mode-batch #intro,body.mode-batch #pw,body.mode-batch #work,body.mode-batch
 body:not(.mode-batch) #batch{display:none}
 .pwdlg{max-width:420px;width:calc(100% - 32px);border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink);padding:18px}
 .pwdlg::backdrop{background:rgba(0,0,0,.5)}
+.tool-view:not([hidden]){display:contents}
+.tool-view[hidden]{display:none}
 /* ===== Shell: espacio de trabajo, bandeja y acciones ===== */
 body.has-files #intro{display:none}
 body.mode-host #intro,body.mode-host #pw,body.mode-host #work,body.mode-host #bar,body.mode-host #alert{display:none!important}
@@ -258,10 +260,10 @@ body:not(.mode-host) #host{display:none}
 .sh-act span{font-size:.875rem;color:var(--muted)}
 .sh-act[aria-pressed="true"]{background:var(--tint);border-color:var(--accent)}
 .sh-act[aria-pressed="true"] b{color:var(--accent)}
-.caps{list-style:none;margin:18px 0 6px;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
-.caps li{padding:10px 14px;border:1px solid var(--line);border-radius:8px;font-size:.9375rem}
-.caps li b{display:block;font-weight:600}
-.caps li span{color:var(--muted);font-size:.875rem}
+
+
+
+
 #host .tpanel{margin-bottom:16px}
 .hashtable{width:100%;border-collapse:collapse;font-size:.9375rem;table-layout:fixed}
 .hashtable th,.hashtable td{text-align:left;vertical-align:top;padding:8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
@@ -323,9 +325,9 @@ body.has-files header{margin-bottom:10px}
 .drop-title{font:700 1.375rem/1.2 var(--font-ui)}
 .d-touch{display:none}@media(pointer:coarse){.d-desk{display:none}.d-touch{display:inline}.drop-types{display:none}}
 .drop-types{font-size:.8125rem;margin-top:4px}
-.caps li,.tpanel,.check,.trace,.crack,details.box,.pwbox,#shell,.sh-file{border-radius:var(--r);border-color:var(--line)}
-.caps li,.tpanel,.trace,.check,#shell{background:var(--surface);box-shadow:var(--shadow);border:0}
-.caps li{padding:14px 16px}
+.tpanel,.check,.trace,.crack,details.box,.pwbox,#shell,.sh-file{border-radius:var(--r);border-color:var(--line)}
+.tpanel,.trace,.check,#shell{background:var(--surface);box-shadow:var(--shadow);border:0}
+
 .tpanel{padding:20px}.tpanel h2,.group>legend,.group>h2,.tstep{font-family:var(--font-ui);font-weight:700;letter-spacing:-.01em}
 .fname{font:700 1.25rem/1.25 var(--font-ui)}
 .more-info{margin-top:16px}.more-info summary,.crack>summary,details.box>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:48px}
@@ -362,7 +364,7 @@ body:not(.has-files) .actionbar{bottom:0;left:0;right:0;border-radius:0;padding-
   body.has-files .wrap{max-width:1240px;display:grid;grid-template-columns:320px minmax(0,1fr);column-gap:32px;align-items:start}
   body.has-files .wrap>*{grid-column:2}
   header{margin:0 0 12px;padding:12px 0}
-  body.has-files header{grid-column:1/-1}
+  body.has-files .wrap>header{grid-column:1/-1}
   body.has-files .wrap>#shell{grid-column:1;grid-row:2/span 30;position:sticky;top:96px;max-height:calc(100dvh - 120px);overflow:auto}
   body.has-files .sh-actions{position:static;display:grid;grid-template-columns:1fr;gap:6px;padding:0;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible}
   .sh-act{align-items:flex-start;text-align:left;flex-direction:column;padding:10px 12px;border:1px solid var(--line);min-height:0}
@@ -392,8 +394,8 @@ header h1,body.has-files header h1{flex:1;min-width:0;margin:0;font-size:1.25rem
 .intro-links .linkbtn{margin:0;padding:6px 0}
 @media(pointer:coarse){.intro-links .linkbtn{padding:10px 2px}}
 .intro-priv svg{flex:none;color:var(--accent)}
-.caps{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
-.caps li{padding:7px 14px;border-radius:999px;box-shadow:none;border:1px solid var(--line);font-size:.875rem}.caps li span{display:none}
+
+
 
 /* lista de archivos: nombre completo (nunca se corta), tipo y tamaño debajo */
 .sh-toggle{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:6px;cursor:pointer;font:700 1.125rem/1.3 var(--font-ui);min-height:40px}
@@ -444,9 +446,9 @@ body.is-working .sh-act b{font-size:.75rem;font-weight:600}
 }
 
 /* ===== v3: inicio con tarjetas grandes y explicación; acciones tras subir, más compactas ===== */
-.caps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:22px 0 0}
-.caps li{padding:16px 18px;border:0;border-radius:var(--r);box-shadow:var(--shadow);font-size:1rem}
-.caps li b{font-size:1.0625rem;margin-bottom:2px}.caps li span{display:block;font-size:.875rem}
+
+
+
 body.has-files:not(.is-working) .sh-actions{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
 body.has-files:not(.is-working) .sh-act{min-height:0;padding:9px 12px;gap:12px}
 body.has-files:not(.is-working) .sh-act .ico{width:36px;height:36px;border-radius:10px}
@@ -880,15 +882,10 @@ span.ms{display:inline-block}
 /* Ajustes, lista de archivos oculta y correcciones de desbordamiento (se carga al final) */
 header .hd-btn{flex:none;min-height:38px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;font-size:.875rem}
 header .hd-btn svg{flex:none}
-#cfg-open{margin-left:0}
 #pwa-install{margin-left:auto}
 #sh-hide{display:none}
 body.is-working #sh-hide{display:inline-flex}
 body.hide-install #pwa-install{display:none!important}
-header #sh-hide{margin-left:auto}
-body.is-working header #sh-hide ~ #cfg-open{margin-left:0}
-header:not(:has(#pwa-install:not([hidden]))) #cfg-open{margin-left:auto}
-body.is-working header #sh-hide{margin-left:auto}
 @media(max-width:600px){#sh-hide span{display:none}header .hd-btn{padding:0 9px}}
 .cfg-dlg{max-width:440px}
 .cfg-row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
@@ -957,6 +954,7 @@ html,body{max-width:100%;overflow-x:clip}
 
 .new-dlg{max-width:680px;width:calc(100vw - 24px)}
 .new-ta{width:100%;box-sizing:border-box;font:.8125rem/1.45 var(--font-mono,monospace);padding:10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:inherit;min-height:200px;resize:vertical;tab-size:2}
+.hd-acts{display:flex;align-items:center;gap:8px;margin-left:auto}
 /* ===== 70-diseno · capa de diseño v6: una sola escala de tamaños, botones, pestañas, paneles y diálogos coherentes ===== */
 :root{
   --ctl-h:40px;--ctl-sm:34px;--r-ctl:10px;--r-card:16px;--r-sec:12px;
@@ -1020,10 +1018,10 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acce
 .svg-nside .btns{gap:6px}
 
 /* portada: tarjetas con ícono */
-.caps li{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:var(--r-card);transition:transform .18s var(--ease),box-shadow .18s var(--ease)}@media (hover:hover){.caps li:hover{transform:translateY(-2px);box-shadow:var(--lift)}}
-.caps li .tx{min-width:0}.caps li b{font-size:1rem;margin-bottom:2px}
-.caps li .ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--tint);color:var(--accent)}
-.caps li .ico svg{width:22px;height:22px}
+@media (hover:hover){}
+
+
+
 
 /* ventanas */
 dialog.pwdlg,dialog.ui-dlg{border:0;border-radius:20px;padding:24px;box-shadow:0 28px 70px rgba(0,0,0,.30);max-width:min(640px,calc(100vw - 24px))}
@@ -1037,8 +1035,8 @@ dialog::backdrop{background:rgba(10,16,13,.5);backdrop-filter:blur(3px)}
 .pj-foot{justify-content:flex-end;margin-top:14px}
 
 /* ajustes tras revisar capturas */
-.caps li{flex-direction:column;gap:10px}
-.caps li .tx b{font-size:1.02rem}
+
+
 .svg-ninsp{display:grid;gap:10px}.svg-ninsp>*{margin:0}
 .svg-nxy input,.svg-nxy-row input,.pj-name{height:var(--ctl-sm);box-sizing:border-box;font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:var(--r-ctl);padding:0 10px}
 .svg-nxy input{width:7em}
@@ -1070,7 +1068,7 @@ dialog::backdrop{background:rgba(10,16,13,.5);backdrop-filter:blur(3px)}
   .md-bar>.md-acts{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   .md-bar>.md-acts::-webkit-scrollbar{display:none}
   .md-bar>.md-acts .btn{flex:none!important;white-space:nowrap}
-  .caps li{flex-direction:row;align-items:center}
+  
   dialog.pwdlg,dialog.ui-dlg{padding:18px;border-radius:18px}
 }
 .svg-vtools .btn{min-width:34px}
@@ -1098,6 +1096,55 @@ dialog::backdrop{background:rgba(10,16,13,.5);backdrop-filter:blur(3px)}
 header{flex-wrap:wrap;row-gap:6px}
 @media(min-width:700px){header{margin-inline:calc(50% - 50vw);padding-inline:max(20px,calc(50vw - 600px))}html{overflow-x:clip}}
 @media(max-width:760px){header .hd-t{display:none}header .hd-btn{padding:0 10px;min-width:40px;justify-content:center}#pwa-install{padding:0 10px}}
+/* Inicio tipo app */
+.appnav{display:none}
+body:not(.has-files):not(.mode-host) :is(.intro-links,#intro details,.drop-types){display:none}
+body:not(.has-files) #drop{padding:22px 16px;border:0;border-radius:22px;background:var(--accent);color:var(--on-accent)}
+body:not(.has-files) #drop :is(.drop-sub,.drop-sub u){color:inherit;margin:0}
+body:not(.has-files) #drop .drop-ico{width:48px;height:48px;margin-bottom:8px;background:var(--on-accent);color:var(--accent)}
+.intro-priv{font-size:.8125rem}
+#caps{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin:14px 0 0}
+#caps li{display:flex;padding:0;border:0;background:none;box-shadow:none;transform:none}
+#caps button{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border:0;border-radius:18px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+#caps button b{font-size:.8125rem;line-height:1.25;text-align:center}
+#caps button .ico{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--tint);color:var(--accent)}
+#caps button .ico svg{width:22px;height:22px}
+#caps button:active{transform:scale(.96)}
+#caps button:focus-visible,.appnav button:focus-visible{outline:3px solid var(--accent)}
+@media(max-width:700px){
+  body:not(.has-files):not(.mode-host) .appnav{display:flex;position:fixed;z-index:40;inset:auto 0 0;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
+  .appnav button{flex:1;display:grid;justify-items:center;gap:2px;border:0;background:none;color:var(--muted);font:600 .75rem var(--font-ui);padding:4px 0;cursor:pointer}
+  .appnav button[aria-current]{color:var(--accent)}
+  .appnav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+  body:not(.has-files):not(.mode-host) header :is(#pj-open,#cfg-open,#vz-open){display:none}
+  body:not(.has-files) .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
+#caps li{margin:0;align-self:stretch}
+@media(max-width:700px){
+  body.has-files .wrap>header{flex-wrap:nowrap}
+  body.has-files .wrap>header .logo{display:none}
+}
+.appmore{display:none!important}
+.appmenu{position:fixed;inset:calc(env(safe-area-inset-top,0px) + 56px) 10px auto auto;margin:0;padding:6px;min-width:220px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);box-shadow:0 10px 30px #0004}
+.appmenu button{display:block;width:100%;min-height:48px;padding:0 14px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.appmenu button:active{background:var(--tint)}
+@media(max-width:700px){
+  body.has-files .wrap>header .appmore{display:inline-flex!important;margin-left:auto;font-size:1.25rem}
+  body.has-files .wrap>header .hd-acts{display:none}
+  body.has-files #alsoact{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;scrollbar-width:none}
+  body.has-files #alsoact>*{flex:none}
+  body.has-files .filebar{flex-wrap:nowrap;gap:8px;padding-bottom:10px;margin-bottom:12px}
+  body.has-files .filebar .btn{flex:none;font-size:.8125rem;padding:0 10px}
+  body.has-files .fname{font-size:1.0625rem}
+}
+@media(max-width:700px){#bar:has(#btns-edit[hidden]) #status{display:none}}
+.recent{display:grid;gap:8px;margin-top:14px}
+.recent[hidden],body.has-files .recent{display:none}
+.recent h2{margin:0;font-size:1rem}
+.recent button{display:flex;justify-content:space-between;gap:12px;min-height:52px;align-items:center;padding:0 16px;border:0;border-radius:16px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.recent button b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent button span{flex:none;color:var(--muted);font-size:.8125rem}
+#caps{list-style:none;padding:0}
 .cmpv{display:flex;flex-direction:column;height:100%;min-height:0;background:#0c0f0e;color:#f2f4f3;color-scheme:dark}
 .cmpv-bar{flex:none;display:flex;align-items:center;gap:8px;position:static;margin:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:none}
 .cmpv-space{flex:1}
@@ -1169,6 +1216,14 @@ header{flex-wrap:wrap;row-gap:6px}
 .cmpv .cmpv-btn:disabled{opacity:.35}
 @media(max-width:520px){.cmpv-review .cmpv-space{flex-basis:100%}.cmpv-seg .cmpv-btn{font-size:.8rem}.cmpv .cmpv-seg .cmpv-btn{padding:0 6px}}
 .cmpv .cmpv-review .cmpv-keep{min-width:44px}
+.cmpv-nav{display:flex;align-items:center;gap:6px}
+@media(max-width:700px){
+  .cmpv .cmpv-review{justify-content:center}
+  .cmpv-review .cmpv-space{display:none}
+  .cmpv-nav{flex-basis:100%;justify-content:space-between;text-align:center}
+  .cmpv-nav strong{flex:1;font-size:1.05rem}
+  .cmpv .cmpv-nav .cmpv-btn{min-width:72px;min-height:44px;font-size:1.25rem}
+}
 .vzd-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
 .vzd-seg{display:flex;padding:3px;border:1px solid var(--line-strong);border-radius:12px}
 .vzd-seg button{min-height:36px;padding:0 14px;font:inherit;font-size:.875rem;color:inherit;background:none;border:0;border-radius:9px;cursor:pointer}
@@ -1182,6 +1237,7 @@ header{flex-wrap:wrap;row-gap:6px}
 .vzd-card.out .vzd-state{color:#c0392b;border-color:#c0392b}
 .vzd-only{border-color:transparent;text-decoration:underline}
 .vzd-start{margin-bottom:16px}
+.vzd-help{margin:0;font-size:.875rem;opacity:.75}
 .vq-scroll{overflow-x:auto}
 .vq table{width:100%;border-collapse:collapse;font-size:.8125rem;font-variant-numeric:tabular-nums}
 .vq th,.vq td{padding:6px 4px;text-align:left;vertical-align:top;border-bottom:1px solid #ffffff1f}
@@ -1269,6 +1325,7 @@ header{flex-wrap:wrap;row-gap:6px}
 .vz-nopreview{margin:auto;max-width:28rem;padding:16px;text-align:center}
 .vz-quality{margin-top:14px}
 .vz-quality>.btn[hidden]{display:none}
+.vz .vz-bar .vz-icon[aria-expanded="true"]{background:var(--accent)!important;color:var(--on-accent)!important;border-color:var(--accent)!important}
 </style>
 </head>
 <body>
@@ -1343,7 +1400,7 @@ header{flex-wrap:wrap;row-gap:6px}
     </button>
     <p class="intro-priv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span class="intro-priv-t">Todo ocurre en tu dispositivo. Tus archivos no se suben a ningún sitio y solo se guardan si tú creas un proyecto.</span></p>
     <p class="intro-links"><button type="button" class="linkbtn" id="intro-proj">Ver mis proyectos</button><button type="button" class="linkbtn" id="intro-folder">Subir una carpeta como proyecto</button><button type="button" class="linkbtn" id="intro-new">Crear un SVG o Markdown</button><button type="button" class="linkbtn" id="intro-keys">Atajos de teclado</button></p>
-    <ul class="caps" id="caps" aria-label="Qué puedes hacer"></ul>
+    <ul id="caps" aria-label="Qué puedes hacer"></ul>
     <details class="more-info" id="install-help">
       <summary>Instalar como app (funciona sin internet)</summary>
       <p>En Chrome o Edge, usa el botón «Instalar app» de arriba o el icono de instalar en la barra de direcciones. En Android: menú ⋮ → «Instalar app». En iPhone o iPad (Safari): Compartir → «Añadir a pantalla de inicio». Instalarla solo guarda la propia página en tu dispositivo para abrirla sin conexión; tus archivos no se guardan salvo que tú crees un proyecto.</p>
@@ -7709,6 +7766,8 @@ window.Visor = (() => {
     prefs: () => prefs,
     rate: () => rate,
     setPref: () => setPref,
+    setRoot: () => setRoot,
+    shortName: () => shortName,
     size: () => size,
     sizeUnit: () => sizeUnit
   });
@@ -7753,9 +7812,154 @@ window.Visor = (() => {
   var rate = (bitsPerSecond) => prefs.rate === "mbps" ? num(bitsPerSecond / 1e6, 2) + " Mbps" : num(bitsPerSecond / 1e3, 0) + " kbps";
   var durationUnit = () => prefs.dur === "sec" ? ["segundos", 1] : prefs.dur === "hours" ? ["horas", 3600] : ["minutos", 60];
   var sizeUnit = () => prefs.size === "gb" ? ["GB", GB] : ["MB", MB];
+  var root = "";
+  function setRoot(files) {
+    const roots = new Set(files.map((f) => f.webkitRelativePath?.split("/")[0]).filter(Boolean));
+    root = roots.size === 1 ? [...roots][0] + "/" : "";
+  }
+  var shortName = (file) => {
+    const p = file.webkitRelativePath || file.name;
+    return root && p.startsWith(root) ? p.slice(root.length) : p;
+  };
+
+  // src/app/router.js
+  function createRouter(history2, target) {
+    const stack = [];
+    let depth = history2.state?.sr || 0, moving = false, asking = false;
+    function settle() {
+      if (moving || asking) return;
+      while (depth < stack.length) history2.pushState({ sr: ++depth }, "");
+      if (depth > stack.length) {
+        moving = true;
+        history2.go(stack.length - depth);
+      }
+    }
+    const drop = (layer) => {
+      const i = stack.indexOf(layer);
+      if (i >= 0) stack.splice(i, 1);
+    };
+    function add(onBack, level) {
+      const layer = { onBack, level };
+      let i = stack.length;
+      while (i && stack[i - 1].level > level) i--;
+      stack.splice(i, 0, layer);
+      settle();
+      return layer;
+    }
+    function back(steps) {
+      const layer = stack[stack.length - 1];
+      if (!steps || !layer) return settle();
+      const done = (ok) => {
+        if (ok !== false) drop(layer);
+        asking = false;
+        if (ok !== false) back(steps - 1);
+        else settle();
+      };
+      const result = layer.onBack();
+      if (result?.then) {
+        asking = true;
+        result.then(done, (e) => {
+          console.error(e);
+          done(false);
+        });
+      } else done(result);
+    }
+    target.addEventListener("popstate", (e) => {
+      depth = e.state?.sr || 0;
+      if (moving) {
+        moving = false;
+        settle();
+      } else if (!asking) back(Math.max(0, stack.length - depth));
+    });
+    return {
+      /* superposición: devuelve la función que la cierra (y todo lo que tenga encima) */
+      openLayer(onClose, level = 10) {
+        const layer = add(onClose, level);
+        return () => {
+          const i = stack.indexOf(layer);
+          if (i < 0) return;
+          stack.splice(i).reverse().forEach((l) => l.onBack());
+          settle();
+        };
+      },
+      /* pantalla que depende del estado de la app: se le dice si está abierta, y «atrás» llama a onBack */
+      follow(level, onBack) {
+        let layer = null;
+        return (open) => {
+          if (layer && !stack.includes(layer)) layer = null;
+          if (open && !layer) layer = add(onBack, level);
+          else if (!open && layer) {
+            drop(layer);
+            layer = null;
+            settle();
+          }
+        };
+      }
+    };
+  }
+
+  // src/shared/dom.js
+  function h(tag, attrs = {}, ...kids) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === "class") node.className = v;
+      else if (k === "text") node.textContent = v;
+      else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+      else if (k in node && !k.startsWith("aria")) node[k] = v;
+      else node.setAttribute(k, v);
+    }
+    node.append(...kids.flat().filter((c) => c != null && c !== false));
+    return node;
+  }
+
+  // src/app/nav.js
+  function svgIcon(d) {
+    const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+    for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", width: 20, height: 20, fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) svg.setAttribute(k, v);
+    path.setAttribute("d", d);
+    svg.append(path);
+    return svg;
+  }
+  function createNav(header) {
+    const items = [], listeners = [], box = h("div", { class: "hd-acts" });
+    header.append(box);
+    const changed = () => listeners.forEach((fn) => fn());
+    const paint = (it) => {
+      it.button.replaceChildren(svgIcon(it.icon), h("span", { class: "hd-t", text: it.label }));
+      it.button.setAttribute("aria-label", it.label);
+      it.button.title ||= it.label;
+    };
+    return {
+      add(spec) {
+        const it = { order: 50, header: true, bar: false, visible: () => true, ...spec };
+        items.push(it);
+        items.sort((a, b) => a.order - b.order);
+        if (it.header) {
+          it.button = h("button", { type: "button", class: "btn hd-btn", id: it.domId, onclick: () => it.run() });
+          paint(it);
+          box.insertBefore(it.button, items.slice(items.indexOf(it) + 1).find((x) => x.button)?.button || null);
+        }
+        changed();
+        return { button: it.button, update(patch) {
+          Object.assign(it, patch);
+          if (it.button) paint(it);
+          changed();
+        } };
+      },
+      list: (place) => items.filter((it) => (place === "bar" ? it.bar : it.header) && it.visible()),
+      onChange(fn) {
+        listeners.push(fn);
+        fn();
+      }
+    };
+  }
 
   // src/shared/index.js
   window.Visor.format = format_exports;
+  window.Visor.router = createRouter(history, window);
+  window.Visor.nav = createNav(document.querySelector(".wrap > header"));
+  window.Visor.svgIcon = svgIcon;
 })();
 </script>
 <script>/* Diálogos propios (en lugar de confirm/prompt/alert del navegador). Devuelven promesas.
@@ -7822,19 +8026,33 @@ window.Visor = (() => {
 
   const setCollapsed = c => { $('#shell').classList.toggle('collapsed', c); $('#sh-toggle').setAttribute('aria-expanded', String(!c)); };
   const isActive = a => typeof a.isActive === 'function' ? !!a.isActive() : (a.render ? body.classList.contains('mode-host') && hostId === a.id : false);
+  /* «atrás»: herramienta → tus archivos → inicio */
+  const trayScreen = V.router.follow(1, () => clearAll());
+  const toolScreen = V.router.follow(2, () => close());
   function syncWorking() {
     if (open && !busy && !isActive(open.a)) open = null;     // el motor se cerró por su cuenta
     const w = !!open;
     body.classList.toggle('is-working', w);
     BACK.hidden = !w;
+    toolScreen(w);
     if (w && !wasWorking) setCollapsed(true); else if (!w) setCollapsed(false);
     wasWorking = w;
   }
 
-  /* ¿se puede cerrar lo abierto? (cambios sin guardar). files = solo esos archivos; sin files = toda la vista */
+  /* Cada herramienta conserva su pantalla: cambiar o volver solo la oculta. Se destruye (y se pregunta)
+     únicamente si se abre con otros archivos, se quitan los suyos o se vacía la lista. */
+  const views = new Map();   // id de acción → { a, ids, node }
+  const sameIds = (x, y) => x.length === y.length && x.every(i => y.includes(i));
+  async function canDrop(v, files) {
+    try { return !v.a.confirmLeave || (await v.a.confirmLeave(files)) !== false; } catch (e) { console.error(e); return true; }
+  }
+  function drop(id) { views.get(id)?.node?.remove(); views.delete(id); }
+  const hideViews = () => views.forEach(v => { if (v.node) v.node.hidden = true; });
+  /* files = solo las pantallas que usan esos archivos; sin files = todas */
   async function canLeave(files) {
-    if (!open || typeof open.a.confirmLeave !== 'function') return true;
-    try { return (await open.a.confirmLeave(files)) !== false; } catch (e) { console.error(e); return true; }
+    const ids = files && V.workspace.entries.filter(e => files.includes(e.file)).map(e => e.id);
+    for (const v of views.values()) if ((!ids || v.ids.some(i => ids.includes(i))) && !(await canDrop(v, files))) return false;
+    return true;
   }
 
   function setHeading(a) {
@@ -7843,35 +8061,44 @@ window.Visor = (() => {
     document.title = (a.title || a.label) + ' — sin conexión';
   }
   /* cierra la vista abierta (sin preguntar si force) y vuelve a la bandeja, o al inicio si no hay archivos */
-  async function close(force) {
-    if (!force && !(await canLeave())) return false;
+  async function close() {
     open = null; hostId = null;
     entering = true; $('#m-meta').click(); entering = false;
-    body.classList.remove('mode-host'); $('#host-body').replaceChildren(); $('#alert').replaceChildren();
+    body.classList.remove('mode-host'); hideViews(); $('#alert').replaceChildren();
     try { show('intro'); } catch (e) { /* el visor de metadatos aún no mostró nada */ }
     H1.textContent = HOME.h1; LEDE.textContent = HOME.lede; document.title = HOME.title;
     render(); syncWorking();
     return true;
   }
-  const goHome = () => close(true);
+  const goHome = () => close();
   /* al usar cualquier botón interno de modo, la pantalla genérica se cierra */
   navIds.forEach(s => $(s).addEventListener('click', () => { if (!entering) { body.classList.remove('mode-host'); hostId = null; } refreshActive(); }));
 
   async function run(a, entries, opts = {}) {
-    if (!opts.keep && open && !(await canLeave())) return;
+    const ids = entries.map(e => e.id), prev = views.get(a.id), kept = !!prev && sameIds(prev.ids, ids);
+    if (prev && !kept && !opts.keep && !(await canDrop(prev))) return;
     const files = entries.map(e => e.file);
     const ctx = { entries, workspace: V.workspace, host: $('#host-body'), shell };
-    open = { a, ids: entries.map(e => e.id) }; busy++;
+    open = { a, ids }; busy++;
     try {
       if (a.render) {
         entering = true; $('#m-meta').click(); entering = false;
         body.classList.add('mode-host'); hostId = a.id; setHeading(a);
-        ctx.host.replaceChildren(); await a.render(ctx.host, files, ctx);
+        hideViews();
+        if (kept) prev.node.hidden = false;
+        else {
+          drop(a.id);
+          const node = h('div', { class: 'tool-view' });
+          ctx.host.append(node); views.set(a.id, { a, ids, node }); ctx.host = node;
+          await a.render(node, files, ctx);
+        }
       } else {
-        hostId = null; body.classList.remove('mode-host'); await a.run(files, ctx); if (a.title) setHeading(a);
+        hostId = null; body.classList.remove('mode-host');
+        if (!(kept && a.resume?.(files))) await a.run(files, ctx);
+        views.set(a.id, { a, ids }); if (a.title) setHeading(a);
       }
     } catch (e) {
-      console.error('[Visor] acción', a.id, e);
+      console.error('[Visor] acción', a.id, e); drop(a.id);
       const al = $('#alert'); body.classList.remove('mode-host'); open = null;
       al.replaceChildren(h('p', { class: 'alert err', text: 'No pude abrir «' + a.label + '»: ' + (e.message || e) }));
     } finally { busy--; }
@@ -7886,7 +8113,7 @@ window.Visor = (() => {
     if (es.length === 1 && V.prefs && V.prefs.get('autoOpen')) {      // por defecto NO se abre nada solo: la persona elige
       const ok = V.actions.forSelection(es).filter(a => a.auto !== false);
       const a = ok.find(isActive) || ok[0];
-      if (a && (!open || await canLeave())) await run(a, es, { keep: true });
+      if (a) await run(a, es);
     } else { const s = $('#shell'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' }); }
   }
   const shell = { ingest, run, goHome, close, pick: (a, es) => run(a, es || V.workspace.selected()), state: () => open ? { action: open.a.id, ids: open.ids.slice() } : null };
@@ -7894,14 +8121,16 @@ window.Visor = (() => {
 
   /* si quitas de la bandeja archivos que están abiertos, la vista se ajusta (o se cierra) */
   function syncOpen() {
+    const all = V.workspace.entries;
+    for (const [id, v] of views) if (id !== open?.a.id && !v.ids.every(i => all.some(e => e.id === i))) drop(id);
     if (!open) return;
-    const all = V.workspace.entries, left = all.filter(e => open.ids.includes(e.id));
+    const left = all.filter(e => open.ids.includes(e.id));
     if (left.length === open.ids.length) return;
-    if (!all.length || !left.length) { resetEngines(); close(true); return; }
+    if (!all.length || !left.length) { drop(open.a.id); resetEngines(); close(); return; }
     const a = open.a;
-    if (typeof a.update === 'function') { open.ids = left.map(e => e.id); a.update(left.map(e => e.file), left); }
+    if (typeof a.update === 'function') { open.ids = left.map(e => e.id); if (views.has(a.id)) views.get(a.id).ids = open.ids; a.update(left.map(e => e.file), left); }
     else if (a.accepts(left)) run(a, left, { keep: true });
-    else close(true);
+    else { drop(a.id); close(); }
   }
   function resetEngines() { try { window.__batch.set([]); window.__tools.set([]); } catch (e) { console.error(e); } }
   async function removeEntry(e) {
@@ -7916,6 +8145,7 @@ window.Visor = (() => {
   function render() {
     const es = V.workspace.entries, sel = V.workspace.selected();
     body.classList.toggle('has-files', es.length > 0);
+    trayScreen(es.length > 0);
     $('#shell').hidden = !es.length;
     $('#sh-title').textContent = es.length ? 'Tus archivos (' + es.length + ')' : 'Tus archivos';
     const allOn = es.length > 0 && sel.length === es.length;
@@ -7951,7 +8181,7 @@ window.Visor = (() => {
     syncWorking();
   }
   function renderCaps() {
-    $('#caps').replaceChildren(...V.actions.list().map(a => h('li', null, icon(a.id), h('div', { class: 'tx' }, h('b', { text: a.label }), a.desc ? h('span', { text: a.desc }) : null))));
+    $('#caps').replaceChildren(...V.actions.list().map(a => h('li', null, h('button', { type: 'button', 'data-tool': a.id, title: a.desc || a.label }, icon(a.id), h('b', { text: a.label })))));
   }
   V.on('change', () => { syncOpen(); render(); refreshActive(); }); V.on('actions', () => { renderCaps(); render(); syncWorking(); });
   $('#sh-toggle').addEventListener('click', () => setCollapsed(!$('#shell').classList.contains('collapsed')));
@@ -7961,12 +8191,15 @@ window.Visor = (() => {
   /* ---- botones del shell ---- */
   $('#sh-add').addEventListener('click', () => $('#file').click());
   $('#sh-all').addEventListener('click', () => { const es = V.workspace.entries; if (V.workspace.selected().length === es.length) V.workspace.select([]); else V.workspace.selectAll(); });
-  $('#sh-clear').addEventListener('click', async () => {
-    if (!(await window.__batch.guard()) || !(await canLeave())) return;
-    if (!(await window.Visor.projects.guardClear())) return;
-    open = null;   // ya se preguntó: no volver a preguntar al cerrar
-    V.workspace.clear(); resetEngines(); close(true);
-  });
+  /* vacía la lista con todas las comprobaciones de cambios sin guardar; false = la persona se arrepintió */
+  async function clearAll() {
+    if (!(await window.__batch.guard()) || !(await canLeave())) return false;
+    if (!(await window.Visor.projects.guardClear())) return false;
+    open = null; [...views.keys()].forEach(drop);
+    V.workspace.clear(); resetEngines(); close();
+    return true;
+  }
+  $('#sh-clear').addEventListener('click', clearAll);
 
   /* ---- aviso visual al arrastrar archivos sobre la página ---- */
   let depth = 0;
@@ -8000,16 +8233,16 @@ window.Visor = (() => {
   };
   const SVG = d => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
 
-  const btnFiles = t('button', { type: 'button', class: 'btn hd-btn', id: 'sh-hide', onclick: () => prefs.set('hideTray', !P.hideTray) });
-  const btnCfg = t('button', { type: 'button', class: 'btn hd-btn', id: 'cfg-open', title: 'Ajustes', 'aria-label': 'Ajustes', onclick: () => openDialog() });
-  btnCfg.innerHTML = SVG('M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z');
+  const files = Visor.nav.add({ id: 'tray', domId: 'sh-hide', order: 10, label: 'Ocultar archivos', icon: 'M3 5h18v14H3zM9 5v14',
+    run: () => prefs.set('hideTray', !P.hideTray), visible: () => document.body.classList.contains('is-working') });
+  Visor.nav.add({ id: 'settings', domId: 'cfg-open', order: 40, label: 'Ajustes', bar: true, icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z', run: () => openDialog() });
   function apply() {
     const b = document.body;
     b.classList.toggle('hide-install', !P.showInstall);
     b.classList.toggle('tray-hidden', !!P.hideTray);
-    btnFiles.innerHTML = SVG('M3 5h18v14H3zM9 5v14') + '<span>' + (P.hideTray ? 'Mostrar archivos' : 'Ocultar archivos') + '</span>';
-    btnFiles.title = P.hideTray ? 'Mostrar la lista de archivos' : 'Ocultar la lista de archivos para tener más espacio';
-    btnFiles.setAttribute('aria-pressed', String(!!P.hideTray));
+    files.button.title = P.hideTray ? 'Mostrar la lista de archivos' : 'Ocultar la lista de archivos para tener más espacio';
+    files.button.setAttribute('aria-pressed', String(!!P.hideTray));
+    files.update({ label: P.hideTray ? 'Mostrar archivos' : 'Ocultar archivos' });
   }
   const prefs = {
     get: k => P[k],
@@ -8038,7 +8271,6 @@ window.Visor = (() => {
     dlg.addEventListener('close', () => dlg.remove());
     document.body.append(dlg); dlg.showModal();
   }
-  const hd = document.querySelector('header'); if (hd) hd.append(btnFiles, btnCfg);
   apply();
 })();
 </script>
@@ -8405,10 +8637,10 @@ window.Visor = (() => {
   { const lk = document.getElementById('intro-folder'); if (lk) lk.addEventListener('click', pickFolder); }
 
   /* ---------- botón y ventana ---------- */
-  const btn = t('button', { type: 'button', class: 'btn hd-btn', id: 'pj-open', title: 'Guardar el trabajo para seguir después', 'aria-label': 'Proyectos', onclick: () => { if (btn.dataset.busy) return; btn.dataset.busy = '1'; openDialog().catch(e => toast('No pude abrir Proyectos: ' + (e.message || e), true)).finally(() => { delete btn.dataset.busy; }); } });
-  btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Proyectos</span>';
+  const btn = V.nav.add({ id: 'projects', domId: 'pj-open', order: 30, label: 'Proyectos', bar: true,
+    icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+    run: () => { if (btn.dataset.busy) return; btn.dataset.busy = '1'; openDialog().catch(e => toast('No pude abrir Proyectos: ' + (e.message || e), true)).finally(() => { delete btn.dataset.busy; }); } }).button;
   function refreshBtn() { const on = !!(V.prefs && V.prefs.get('autoSave') && active.id); btn.classList.toggle('pj-auto', on); btn.title = on ? 'Proyectos · guardado automático activo' : 'Guardar el trabajo para seguir después'; }
-  const cfg = document.getElementById('cfg-open'); if (cfg) cfg.before(btn); else { const hd = document.querySelector('header'); if (hd) hd.append(btn); }
   refreshBtn();
 
   async function openDialog() {
@@ -8696,26 +8928,6 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     return svg;
   }
 
-  // src/app/router.js
-  var stack = [];
-  function openLayer(onClose) {
-    const layer = { onClose, leaving: false };
-    stack.push(layer);
-    history.pushState({ sr: stack.length }, "");
-    return function dismiss() {
-      const i = stack.indexOf(layer);
-      if (i < 0 || layer.leaving) return;
-      stack.slice(i).forEach((l) => {
-        l.leaving = true;
-      });
-      history.go(i - stack.length);
-    };
-  }
-  addEventListener("popstate", (e) => {
-    const depth = e.state?.sr || 0;
-    while (stack.length > depth) stack.pop().onClose();
-  });
-
   // src/shared/format.js
   var KEY = "sr-mm-fmt";
   var prefs = { dur: "auto", size: "auto", date: "local", rate: "kbps" };
@@ -8758,6 +8970,15 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   var rate = (bitsPerSecond) => prefs.rate === "mbps" ? num(bitsPerSecond / 1e6, 2) + " Mbps" : num(bitsPerSecond / 1e3, 0) + " kbps";
   var durationUnit = () => prefs.dur === "sec" ? ["segundos", 1] : prefs.dur === "hours" ? ["horas", 3600] : ["minutos", 60];
   var sizeUnit = () => prefs.size === "gb" ? ["GB", GB] : ["MB", MB];
+  var root = "";
+  function setRoot(files) {
+    const roots = new Set(files.map((f) => f.webkitRelativePath?.split("/")[0]).filter(Boolean));
+    root = roots.size === 1 ? [...roots][0] + "/" : "";
+  }
+  var shortName = (file) => {
+    const p = file.webkitRelativePath || file.name;
+    return root && p.startsWith(root) ? p.slice(root.length) : p;
+  };
 
   // src/features/visor/analysis/signature.js
   function colorOf(rgba) {
@@ -8830,7 +9051,8 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   }
   var HEAD = [0, 1, 2, 3, 4, 5, 6, 7];
   var gridStep = (d) => d <= 200 ? 5 : d <= 400 ? 10 : d <= 800 ? 20 : d <= 1600 ? 40 : 80;
-  async function sampleVideo(el, it, stopped2) {
+  async function sampleVideo(el, it, stopped2, progress) {
+    let done = 0, total = 1;
     const at = async (t) => {
       if (stopped2()) throw new Error("stop");
       if (Math.abs(el.currentTime - t) > 1e-3) {
@@ -8838,10 +9060,12 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         el.currentTime = t;
         await seek2;
       }
+      progress(Math.min(0.99, ++done / total));
       return signatureOf(el);
     };
     const D = it.duration, step = gridStep(D), times2 = new Set(HEAD.filter((t) => t < D - 0.2));
     for (let t = step; t < D - 0.2; t += step) times2.add(t);
+    total = times2.size + 6;
     for (const t of [...times2].sort((a, b) => a - b)) {
       it.s.push({ t, f: await at(t) });
       if (t === 0) it.thumb = thumbnail(el, it.w, it.h);
@@ -8852,7 +9076,8 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       it.e.push({ k, t, f });
     }
   }
-  async function probe(file, stopped2) {
+  async function probe(file, stopped2, progress = () => {
+  }) {
     const url = URL.createObjectURL(file), it = blank(file), { video, audio } = it;
     try {
       if (audio) {
@@ -8874,7 +9099,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       if (!it.w) throw new Error("sin imagen");
       if (video) {
         it.duration = Number.isFinite(el.duration) ? el.duration : 0;
-        await sampleVideo(el, it, stopped2);
+        await sampleVideo(el, it, stopped2, progress);
         el.removeAttribute("src");
         el.load();
       } else {
@@ -8916,6 +9141,100 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       v.load();
       URL.revokeObjectURL(url);
     }
+  }
+
+  // src/features/visor/analysis/deep.js
+  var SHIFTS = [0, 1, -1, 0.5, -0.5, 1.5, -1.5, 2, -2, 3, -3];
+  var memo = /* @__PURE__ */ new WeakMap();
+  var similar = (a, b, level2) => !!a && !!b && colorDistance(a, b) <= level2.color && ncc(a, b) >= level2.video;
+  var first = (it, n) => it.s.filter((x) => x.f).slice(0, n);
+  async function open(file) {
+    const v = Object.assign(document.createElement("video"), { muted: true, preload: "auto" }), url = URL.createObjectURL(file);
+    const close = () => {
+      v.removeAttribute("src");
+      v.load();
+      URL.revokeObjectURL(url);
+    };
+    try {
+      const ready = waitFor(v, "loadeddata");
+      v.src = url;
+      await ready;
+    } catch (e) {
+      close();
+      throw e;
+    }
+    const at = async (t) => {
+      const time = Math.max(0, Math.min(t, v.duration - 0.1));
+      if (Math.abs(v.currentTime - time) > 1e-3) {
+        const seek2 = waitFor(v, "seeked");
+        v.currentTime = time;
+        await seek2;
+      }
+      return signatureOf(v);
+    };
+    return { at, close };
+  }
+  async function check(short, long, level2, stopped2) {
+    const D = short.duration, a = await open(short.file);
+    let b;
+    try {
+      b = await open(long.file);
+      const anchors = [];
+      for (const want of [1, D * 0.15, D * 0.3, D * 0.45, D * 0.6, D * 0.75, D * 0.9, D - 0.5]) {
+        for (const move of [0, -1, -2, 1, -3, 2]) {
+          if (stopped2()) return false;
+          const t = want + move, f = t >= 0 && t < D ? await a.at(t) : null;
+          if (f) {
+            anchors.push({ t, f });
+            break;
+          }
+        }
+      }
+      if (anchors.length < 4) return false;
+      const probes = [1, anchors.length >> 1, anchors.length - 2].map((i) => anchors[i]);
+      let shift = 0, top = -Infinity;
+      for (const sh of SHIFTS) {
+        let sum = 0;
+        for (const x of probes) {
+          if (stopped2()) return false;
+          const g = await b.at(x.t + sh);
+          sum += g ? ncc(x.f, g) : 0;
+        }
+        if (sum > top) {
+          top = sum;
+          shift = sh;
+        }
+      }
+      let fail = 0;
+      for (const x of anchors) {
+        if (stopped2()) return false;
+        if (!similar(x.f, await b.at(x.t + shift), level2) && ++fail > 1) return false;
+      }
+      return anchors.filter((x, i) => i && ncc(x.f, anchors[i - 1].f) < 0.97).length >= 2;
+    } finally {
+      a.close();
+      b?.close();
+    }
+  }
+  async function deepMatch(x, y, level2, stopped2) {
+    if (!x.video || !y.video || Math.abs(x.duration - y.duration) <= 0.5 || Math.abs(x.w / x.h - y.w / y.h) > 0.08) return false;
+    const [short, long] = x.duration < y.duration ? [x, y] : [y, x];
+    if (!first(short, 6).some((p) => first(long, 8).some((q) => similar(p.f, q.f, level2)))) return false;
+    const seen2 = memo.get(short.file) || memo.set(short.file, /* @__PURE__ */ new Map()).get(short.file), key = long.file;
+    const id = level2.video;
+    if (seen2.get(key)?.has(id)) return seen2.get(key).get(id);
+    const same = await check(short, long, level2, stopped2).catch(() => false);
+    if (!stopped2()) (seen2.get(key) || seen2.set(key, /* @__PURE__ */ new Map()).get(key)).set(id, same);
+    return same;
+  }
+
+  // src/features/visor/analysis/eta.js
+  function timeLeft(ms, done, total) {
+    if (ms < 8e3 || done <= 0 || done < 2 && done / total < 0.2) return "";
+    const s = ms / 1e3 * (total - done) / done;
+    if (s < 60) return "queda menos de 1 min";
+    const m = Math.round(s / 60);
+    return m < 60 ? `quedan unos ${m} min` : `quedan unas ${Math.floor(m / 60)} h ${m % 60} min`;
   }
 
   // src/features/visor/analysis/match.js
@@ -8984,7 +9303,16 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   }
 
   // src/features/visor/analysis/duplicates.js
+  var seen = /* @__PURE__ */ new WeakMap();
   async function sameBytes(a, b, stopped2) {
+    if (a.size !== b.size) return false;
+    const known = seen.get(a) || seen.set(a, /* @__PURE__ */ new WeakMap()).get(a);
+    if (known.has(b)) return known.get(b);
+    const same = await readBoth(a, b, stopped2);
+    if (!stopped2()) known.set(b, same);
+    return same;
+  }
+  async function readBoth(a, b, stopped2) {
     if (a.size !== b.size) return false;
     for (let i = 0; i < a.size && !stopped2(); i += 4e6) {
       const [x, y] = await Promise.all([a, b].map(async (f) => new Uint8Array(await f.slice(i, i + 4e6).arrayBuffer())));
@@ -8994,7 +9322,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   }
   var pairKey = (a, b) => [a, b].map((i) => `${i.file.name}|${i.file.size}`).sort().join("~");
   async function findDuplicates(items, { level: level2, dismissed: dismissed2 = /* @__PURE__ */ new Set(), stopped: stopped2 = () => false, progress = () => {
-  } } = {}) {
+  }, verify = async () => false } = {}) {
     const clusters = [];
     for (const [i, item] of items.entries()) {
       if (stopped2()) return null;
@@ -9014,7 +9342,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       progress(false, i + 1, clusters.length);
       const members = [c];
       for (const other of clusters.slice(i + 1)) {
-        if (!used.has(other) && !dismissed2.has(pairKey(c[0], other[0])) && matchPair(c[0], other[0], level2)) {
+        if (!used.has(other) && !dismissed2.has(pairKey(c[0], other[0])) && (matchPair(c[0], other[0], level2) || await verify(c[0], other[0], level2, stopped2))) {
           members.push(other);
           used.add(other);
         }
@@ -9084,11 +9412,6 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       lock = null;
     }
   }
-  var remaining = (since, done, total) => {
-    if (done < 3) return "";
-    const s = (Date.now() - since) / done * (total - done);
-    return s < 60 ? ", queda menos de 1 min" : `, quedan unos ${Math.round(s / 60)} min`;
-  };
   var stopWork = () => {
     stop = true;
   };
@@ -9097,6 +9420,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   var keyOf = (e) => e.key || `${e.name}|${e.file.size}|${e.file.lastModified}`;
   var rebuild = () => {
     state.items = mediaEntries().map((e) => cache.get(e.id)).filter(Boolean);
+    setRoot(state.items.map((i) => i.file));
   };
   var stored = (k, fallback) => {
     try {
@@ -9117,14 +9441,12 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   function setDupLevel(value) {
     level = value;
     write("sr-dup-level", value);
-    state.groups = null;
     emit();
   }
   var dismissedCount = () => dismissed.size;
   function restoreDismissed() {
     dismissed.clear();
     write("sr-dup-no", []);
-    state.groups = null;
     emit();
   }
   function dismissGroup(g) {
@@ -9152,31 +9474,38 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     rebuild();
     state.busy = todo.length ? "scan" : "";
     emit();
-    let n = 0;
-    const since = Date.now();
     if (todo.length) keepAwake(true);
+    const keep = flag(KEEP), add = (e, r) => cache.set(e.id, Object.assign(r, { file: e.file, id: e.id }));
+    const pending = [];
     for (const e of todo) {
-      if (stop) break;
-      n++;
-      state.progress = `Analizando ${n} de ${todo.length}${remaining(since, n - 1, todo.length)}`;
-      emit();
-      try {
-        const keep = flag(KEEP);
-        let r = keep ? await idb("readonly", (s) => s.get(keyOf(e))).catch(() => null) : null;
-        if (r?.v !== 6) {
-          r = await probe(e.file, stopped);
+      const r = keep ? await idb("readonly", (s) => s.get(keyOf(e))).catch(() => null) : null;
+      r?.v === 6 ? add(e, r) : pending.push(e);
+    }
+    rebuild();
+    for (const [label, list] of [["fotos y audios", pending.filter((e) => !isVideoFile(e.file))], ["videos", pending.filter((e) => isVideoFile(e.file))]]) {
+      const since = Date.now();
+      for (const [n, e] of list.entries()) {
+        if (stop) break;
+        const say = (part) => {
+          const left = timeLeft(Date.now() - since, n + part, list.length);
+          state.progress = `Analizando ${label}: ${n + 1} de ${list.length}${left ? ", " + left : ""}`;
+          emit();
+        };
+        say(0);
+        try {
+          const r = await probe(e.file, stopped, say);
           const record = { ...r };
           if (keep) idb("readwrite", (s) => s.put(record, keyOf(e))).catch(() => {
           });
+          add(e, r);
+        } catch (err) {
+          if (err.message !== "stop") {
+            state.unreadable++;
+            add(e, Object.assign(blank(e.file), { unreadable: true }));
+          }
         }
-        cache.set(e.id, Object.assign(r, { file: e.file, id: e.id }));
-      } catch (err) {
-        if (err.message !== "stop") {
-          state.unreadable++;
-          cache.set(e.id, Object.assign(blank(e.file), { unreadable: true, file: e.file, id: e.id }));
-        }
+        rebuild();
       }
-      rebuild();
     }
     keepAwake(false);
     syncing = false;
@@ -9189,9 +9518,15 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       await sync();
     }
   }
+  var rerun = false;
   async function computeDuplicates() {
+    if (state.busy === "dups") {
+      rerun = true;
+      stop = true;
+      return;
+    }
     if (state.busy || syncing) return;
-    const snapshot = state.items.slice();
+    const snapshot = state.items.slice(), since = Date.now();
     state.busy = "dups";
     stop = false;
     keepAwake(true);
@@ -9201,9 +9536,13 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         level: LEVELS[level],
         dismissed,
         stopped,
+        verify: deepMatch,
+        /* solo se anuncia si tarda: un aviso de una fracción de segundo es un parpadeo */
         progress: (exact, i, total) => {
-          state.progress = `${exact ? "Buscando copias exactas" : "Comparando imágenes"} ${i} de ${total}…`;
-          emit();
+          if (Date.now() - since > 600) {
+            state.progress = `${exact ? "Buscando copias exactas" : "Comparando imágenes"} ${i} de ${total}…`;
+            emit();
+          }
         }
       });
       if (groups) {
@@ -9215,6 +9554,10 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       state.busy = "";
       state.progress = "";
       emit();
+    }
+    if (rerun) {
+      rerun = false;
+      await computeDuplicates();
     }
   }
   async function removeItems(list, what) {
@@ -9308,7 +9651,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
           it.thumb ? h("img", { src: it.thumb, alt: "" }) : h("span", { class: "vz-noimg", text: it.audio ? "♪" : "?" }),
           it.timed && it.duration ? h("span", { class: "vz-dur", text: duration(it.duration) }) : null
         ),
-        h("p", { class: "vz-name", text: pathOf(it), title: pathOf(it) }),
+        h("p", { class: "vz-name", text: shortName(it.file), title: pathOf(it) }),
         h("p", { class: "vz-meta", text: [it.w ? `${it.w}×${it.h}` : null, size(it.file.size), new Date(it.file.lastModified).toLocaleDateString("es-CO")].filter(Boolean).join(", ") }),
         group.twins.get(it) >= 0 && !group.exact ? h("p", { class: "vz-meta", text: `Copia idéntica ${group.twins.get(it) + 1}` }) : null,
         it === pick ? h("p", { class: "vz-suggest", text: "Sugerido: " + why(group.g, pick) }) : null,
@@ -9325,6 +9668,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
           setDupLevel(v);
           await computeDuplicates();
         } }))),
+        h("p", { class: "vzd-help", text: { strict: "Solo casi idénticos.", normal: "Copias y versiones recomprimidas.", loose: "Más resultados; revisa antes de quitar." }[dupLevel()] }),
         dismissedCount() ? btn("Recuperar descartados", async () => {
           marks.clear();
           restoreDismissed();
@@ -9412,7 +9756,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   // src/features/visor/gallery/gallery.js
   var V2 = window.Visor;
   var resName = (it) => it.audio ? "Audio" : !it.w ? "Sin vista previa" : Math.min(it.w, it.h) >= 2160 ? "4K" : `${Math.min(it.w, it.h)}p`;
-  var fullName = (it) => it.file.webkitRelativePath || it.file.name;
+  var fullName = (it) => shortName(it.file);
   function createGallery({ onClose, onOpen, onCompare, onSettings }) {
     const ui = { tab: "", sort: "name", desc: false, onlyMarked: false, filters: emptyFilters(), note: "" };
     const selected = /* @__PURE__ */ new Set();
@@ -9515,7 +9859,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         render();
       }, "vz-small")
     );
-    const root = h(
+    const root2 = h(
       "section",
       { class: "vz-gallery" },
       h(
@@ -9555,7 +9899,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     function card(it, list) {
       const on = selected.has(it.id);
       let timer, held = false;
-      const open2 = h("button", {
+      const open3 = h("button", {
         type: "button",
         class: "vz-thumb",
         "aria-label": "Abrir " + it.file.name,
@@ -9576,14 +9920,14 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         },
         oncontextmenu: (e) => e.preventDefault()
       }, it.thumb ? h("img", { src: it.thumb, alt: "", loading: "lazy" }) : h("span", { class: "vz-noimg", text: it.audio ? "♪" : (it.file.name.split(".").pop() || "?").toUpperCase() }), it.timed && it.duration ? h("span", { class: "vz-dur", text: duration(it.duration) }) : null);
-      for (const ev of ["pointerup", "pointerleave", "pointercancel"]) open2.addEventListener(ev, () => clearTimeout(timer));
-      const check = button("vz-check", (on ? "Quitar de la selección " : "Seleccionar ") + it.file.name, (e) => toggle(it, e.shiftKey), icon("check"));
-      check.setAttribute("aria-pressed", String(on));
+      for (const ev of ["pointerup", "pointerleave", "pointercancel"]) open3.addEventListener(ev, () => clearTimeout(timer));
+      const check2 = button("vz-check", (on ? "Quitar de la selección " : "Seleccionar ") + it.file.name, (e) => toggle(it, e.shiftKey), icon("check"));
+      check2.setAttribute("aria-pressed", String(on));
       return h(
         "article",
         { class: "vz-card" + (on ? " on" : "") },
-        open2,
-        check,
+        open3,
+        check2,
         h("p", { class: "vz-name", text: fullName(it), title: fullName(it) }),
         h("p", { class: "vz-meta", text: `${resName(it)}, ${size(it.file.size)}` })
       );
@@ -9643,17 +9987,18 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       const bad = state.unreadable ? `${state.unreadable} no se pueden leer en este navegador.` : "";
       status.textContent = state.progress || ui.note || bad;
       statusBar.hidden = !status.textContent;
-      stop2.hidden = !state.busy;
+      stop2.hidden = !state.progress;
       keepBar.hidden = flag("sr-mm-keep") || all.length < 8;
       selBar.hidden = !selected.size;
       selText.textContent = selected.size === 1 ? "1 elegido" : selected.size + " elegidos";
       compareBtn.disabled = selected.size < 2 || selected.size > 4;
       compareBtn.title = compareBtn.disabled ? "Elige entre 2 y 4 archivos" : "";
-      root.classList.toggle("selecting", selected.size > 0);
+      root2.classList.toggle("selecting", selected.size > 0);
     }
     return {
-      root,
+      root: root2,
       render,
+      openFolder,
       choose(list) {
         selected.clear();
         list.slice(0, 4).forEach((i) => selected.add(i.id));
@@ -10136,7 +10481,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     const prev = button("back", "Anterior", () => go(at - 1), "vz-prev");
     const next = button("next", "Siguiente", () => go(at + 1), "vz-next");
     const infoBtn = button("info", "Datos del archivo (I)", () => setInfo(info.hidden));
-    const root = h(
+    const root2 = h(
       "section",
       { class: "vz-viewer", hidden: true },
       h(
@@ -10149,10 +10494,10 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       ),
       h("div", { class: "vz-vmain" }, h("div", { class: "vz-stagewrap" }, stage, prev, next), info)
     );
-    function setInfo(open2) {
-      infoOpen = open2;
-      info.hidden = !open2;
-      infoBtn.setAttribute("aria-pressed", String(open2));
+    function setInfo(open3) {
+      infoOpen = open3;
+      info.hidden = !open3;
+      infoBtn.setAttribute("aria-pressed", String(open3));
     }
     function release() {
       const video = stage.querySelector("video,audio");
@@ -10175,7 +10520,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         ["Modificado", date(it.file.lastModified)]
       ];
       info.replaceChildren(
-        h("h3", { text: it.file.webkitRelativePath || it.file.name }),
+        h("h3", { text: shortName(it.file) }),
         h("dl", {}, rows.map(([k, v]) => h("div", {}, h("dt", { text: k }), h("dd", { text: v })))),
         h("button", { type: "button", class: "btn", text: "Comparar con otro", onclick: () => onCompare(it) }),
         quality2(it)
@@ -10215,7 +10560,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       fill(it);
       if (it.video && it.fps == null) measureFps(it.file).then((f) => {
         it.fps = f;
-        if (list[at] === it && !root.hidden) fill(it);
+        if (list[at] === it && !root2.hidden) fill(it);
       });
     }
     async function remove() {
@@ -10226,20 +10571,20 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       else onBack();
     }
     return {
-      root,
+      root: root2,
       open(items, i, options = {}) {
         list = items.slice();
-        root.hidden = false;
+        root2.hidden = false;
         setInfo(!!options.measure || (infoOpen ?? wide()));
         go(i);
         if (options.measure) list[at].run();
       },
       close() {
         release();
-        root.hidden = true;
+        root2.hidden = true;
       },
       refresh() {
-        if (!root.hidden && list[at]) fill(list[at]);
+        if (!root2.hidden && list[at]) fill(list[at]);
       },
       key(e) {
         if (e.target.matches("input,select,textarea,video,audio")) return;
@@ -10266,7 +10611,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       s.value = prefs[key];
       return h("label", { class: "vz-label" }, h("span", { text: label }), s);
     };
-    const check = (text, key, fallback, after) => {
+    const check2 = (text, key, fallback, after) => {
       const box = h("input", { type: "checkbox", checked: flag(key, fallback), onchange: () => {
         setFlag(key, box.checked);
         after?.(box.checked);
@@ -10291,9 +10636,9 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         select("Fecha", "date", [["local", "Del sistema"], ["iso", "Año-mes-día"]]),
         select("Velocidad de datos", "rate", [["kbps", "kbps"], ["mbps", "Mbps"]])
       ),
-      check("Buscar duplicados tras 5 segundos sin tocar nada", "sr-mm-auto", true, onChange),
-      check("Analizar los archivos en cuanto los añades (gasta batería y procesador)", "sr-mm-bg", false, onChange),
-      check("Recordar el análisis en este dispositivo (miniaturas y huellas, no los archivos)", "sr-mm-keep", false, stats),
+      check2("Buscar duplicados tras 5 segundos sin tocar nada", "sr-mm-auto", true, onChange),
+      check2("Analizar los archivos en cuanto los añades (gasta batería y procesador)", "sr-mm-bg", false, onChange),
+      check2("Recordar el análisis en este dispositivo (miniaturas y huellas, no los archivos)", "sr-mm-keep", false, stats),
       saved,
       h(
         "div",
@@ -10325,11 +10670,11 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       if (f) refs.push({ t, f });
     }
     if (!refs.length) return { error: "liso" };
-    const seen = /* @__PURE__ */ new Map();
+    const seen2 = /* @__PURE__ */ new Map();
     const frameB = async (t) => {
       const key = round(t);
-      if (!seen.has(key)) seen.set(key, await sampleB(key));
-      return seen.get(key);
+      if (!seen2.has(key)) seen2.set(key, await sampleB(key));
+      return seen2.get(key);
     };
     const score = async (shift) => {
       let sum = 0, n = 0;
@@ -10382,13 +10727,13 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       return layer;
     });
     const handle = h("div", { class: "cmpv-handle", role: "slider", tabindex: "0", "aria-label": "Divisor de la cortina", "aria-valuemin": "0", "aria-valuemax": "100" });
-    const root = h("div", { class: "cmpv-stage" }, layers, handle);
+    const root2 = h("div", { class: "cmpv-stage" }, layers, handle);
     const view = { mode: "side", a: 0, b: 1, held: false, split: 50, zoom: 1, x: 50, y: 50 };
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     function paint() {
-      root.dataset.mode = view.mode;
-      root.classList.toggle("portrait", items.every((i) => i.h > i.w));
-      root.classList.toggle("zoomed", view.zoom > 1);
+      root2.dataset.mode = view.mode;
+      root2.classList.toggle("portrait", items.every((i) => i.h > i.w));
+      root2.classList.toggle("zoomed", view.zoom > 1);
       layers.forEach((layer, k) => {
         const top = view.mode === "flip" && view.held ? view.b : view.a;
         layer.hidden = view.mode === "flip" ? k !== top : view.mode === "curtain" || view.mode === "diff" ? k !== view.a && k !== view.b : false;
@@ -10396,28 +10741,28 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       });
       handle.hidden = view.mode !== "curtain";
       handle.setAttribute("aria-valuenow", String(Math.round(view.split)));
-      root.style.setProperty("--split", view.split + "%");
-      root.style.setProperty("--zoom", view.zoom);
-      root.style.setProperty("--ox", view.x + "%");
-      root.style.setProperty("--oy", view.y + "%");
-      root.style.setProperty("--cols", items.length > 2 ? 2 : items.length);
+      root2.style.setProperty("--split", view.split + "%");
+      root2.style.setProperty("--zoom", view.zoom);
+      root2.style.setProperty("--ox", view.x + "%");
+      root2.style.setProperty("--oy", view.y + "%");
+      root2.style.setProperty("--cols", items.length > 2 ? 2 : items.length);
     }
     const set = (changes) => {
       Object.assign(view, changes);
       paint();
     };
     let drag = null;
-    root.addEventListener("pointerdown", (e) => {
+    root2.addEventListener("pointerdown", (e) => {
       if (e.button > 0) return;
       const divider = view.mode === "curtain" && (view.zoom === 1 || e.target === handle);
       drag = { divider, x: e.clientX, y: e.clientY };
-      root.setPointerCapture(e.pointerId);
+      root2.setPointerCapture(e.pointerId);
       if (view.mode === "flip" && view.zoom === 1) set({ held: true });
       if (divider) move(e);
     });
     function move(e) {
       if (!drag) return;
-      const r = root.getBoundingClientRect();
+      const r = root2.getBoundingClientRect();
       if (drag.divider) return set({ split: clamp((e.clientX - r.left) / r.width * 100, 0, 100) });
       if (view.zoom > 1) {
         const k = 100 / (view.zoom - 1);
@@ -10430,10 +10775,10 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       drag = null;
       if (view.held) set({ held: false });
     };
-    root.addEventListener("pointermove", move);
-    root.addEventListener("pointerup", release);
-    root.addEventListener("pointercancel", release);
-    root.addEventListener("wheel", (e) => {
+    root2.addEventListener("pointermove", move);
+    root2.addEventListener("pointerup", release);
+    root2.addEventListener("pointercancel", release);
+    root2.addEventListener("wheel", (e) => {
       e.preventDefault();
       api.onZoom(clamp(view.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), 1, 8));
     }, { passive: false });
@@ -10444,7 +10789,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       set({ split: clamp(view.split + (e.key === "ArrowLeft" ? -2 : 2), 0, 100) });
     });
     const api = {
-      root,
+      root: root2,
       media,
       view,
       set,
@@ -10474,7 +10819,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   // src/features/visor/compare/player.js
   function createPlayer(items, media, onTick) {
     const offsets = items.map(() => 0);
-    let t = 0, playing = false, frame = 0, previous = 0, audible = -1;
+    let waited = 0, t = 0, playing = false, frame = 0, previous = 0, audible = -1;
     const videos = () => items.map((it, k) => [it, media[k], k]).filter(([it]) => it.timed);
     const end = () => timelineEnd(items, offsets);
     function place() {
@@ -10482,6 +10827,15 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     }
     function loop(now) {
       if (!playing) return;
+      const active = videos().filter(([it, v, k]) => !v.error && covers(it, offsets[k], t));
+      const busy = ([, v]) => v.seeking || v.readyState < 3;
+      waited = active.some(busy) ? waited || now : 0;
+      if (waited && now - waited < 5e3) {
+        for (const x of active) if (!busy(x)) x[1].pause();
+        previous = now;
+        frame = requestAnimationFrame(loop);
+        return;
+      }
       const lead = audible >= 0 && covers(items[audible], offsets[audible], t) ? audible : items.findIndex((it, k) => covers(it, offsets[k], t));
       const master = lead >= 0 && !media[lead].paused && !media[lead].seeking ? lead : -1;
       t = master >= 0 ? media[master].currentTime - offsets[master] : t + (now - previous) / 1e3;
@@ -10492,7 +10846,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
           continue;
         }
         if (v.paused) {
-          v.currentTime = t + offsets[k];
+          if (Math.abs(v.currentTime - (t + offsets[k])) > 0.15) v.currentTime = t + offsets[k];
           v.play().catch(() => {
           });
           continue;
@@ -10647,7 +11001,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       ...(actions ? items : []).map((it, k) => h(
         "div",
         { class: "cmpv-file" },
-        h("p", { text: `${letter(k)} · ${it.file.webkitRelativePath || it.file.name}` }),
+        h("p", { text: `${letter(k)} · ${shortName(it.file)}` }),
         h("button", { type: "button", class: "btn primary", text: `Conservar ${letter(k)}`, onclick: () => keep(it) }),
         h("button", { type: "button", class: "btn", text: `Quitar ${letter(k)}`, onclick: () => remove(it) })
       ))
@@ -10683,9 +11037,9 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     };
   }
   function createCompare({ onClose }) {
-    const root = h("section", { class: "cmpv", hidden: true });
+    const root2 = h("section", { class: "cmpv", hidden: true });
     let session = null;
-    function open2(items, options = {}) {
+    function open3(items, options = {}) {
       close();
       const L = items.slice(0, 4), urls = L.map((i) => URL.createObjectURL(i.file));
       const stage = createStage(L, urls), videos = L.some((i) => i.timed);
@@ -10709,7 +11063,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         panel.hidden = !on;
         panelBtn.setAttribute("aria-pressed", String(on));
       }
-      const full = document.fullscreenEnabled ? btn("Pantalla completa", () => document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen().catch(() => {
+      const full = document.fullscreenEnabled ? btn("Pantalla completa", () => document.fullscreenElement ? document.exitFullscreen() : root2.requestFullscreen().catch(() => {
       }), "cmpv-full") : null;
       const names = L.map((it, k) => [k, `${letter(k)} · ${it.file.name}`]);
       const pairA = pick("Primer archivo", names, 0, (v) => setPair(v, stage.view.b));
@@ -10923,9 +11277,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       const decide = review ? h(
         "div",
         { class: "cmpv-review" },
-        btn("‹", review.prev),
-        h("strong", { text: review.title }),
-        btn("›", review.next),
+        h("div", { class: "cmpv-nav" }, btn("‹", review.prev), h("strong", { text: review.title }), btn("›", review.next)),
         h("span", { class: "cmpv-space" }),
         h("span", { text: "Quedarme con" }),
         ...L.map((it, k) => {
@@ -10946,7 +11298,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         prev.setAttribute("aria-label", "Grupo anterior");
         next.setAttribute("aria-label", "Grupo siguiente");
       }
-      root.replaceChildren(
+      root2.replaceChildren(
         h("header", { class: "cmpv-bar" }, iconBtn("back", "Volver", onClose), h("div", { class: "cmpv-seg", role: "group", "aria-label": "Modo" }, tabs), h("span", { class: "cmpv-space" }), full, panelBtn),
         decide || "",
         h(
@@ -10972,7 +11324,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       Object.assign(s, { setMode, setZoom, step, showPanel, panel, setHeld: (held) => {
         if (stage.view.mode === "flip") stage.set({ held });
       }, refill });
-      root.hidden = false;
+      root2.hidden = false;
       setMode("side");
       showPanel(wide2() || !!options.measure);
       refill();
@@ -10997,12 +11349,12 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       session = null;
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {
       });
-      root.replaceChildren();
-      root.hidden = true;
+      root2.replaceChildren();
+      root2.hidden = true;
     }
     return {
-      root,
-      open: open2,
+      root: root2,
+      open: open3,
       close,
       refresh() {
         session?.refill();
@@ -11030,6 +11382,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
 
   // src/features/visor/index.js
   var V3 = window.Visor;
+  var { openLayer } = V3.router;
   var closeGallery = null;
   var closeViewer = null;
   var closeCompare = null;
@@ -11079,16 +11432,20 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   });
   dialog.append(gallery.root, viewer.root, comparator2.root);
   document.body.append(dialog);
-  function open() {
+  var places = [];
+  function open2() {
     if (dialog.open) return;
-    gallery.reset();
+    if (!state.items.length) gallery.reset();
     gallery.root.hidden = false;
     dialog.showModal();
+    requestAnimationFrame(() => places.forEach(([el, y]) => {
+      el.scrollTop = y;
+    }));
     closeGallery = openLayer(() => {
+      places = [...gallery.root.querySelectorAll("*"), gallery.root].filter((el) => el.scrollTop).map((el) => [el, el.scrollTop]);
       dialog.close();
       closeGallery = null;
       clearTimeout(idle);
-      if (!flag("sr-mm-bg")) stopWork();
     });
     gallery.render();
     sync().then(arm);
@@ -11096,7 +11453,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   async function show(files) {
     if (dialog.open) return;
     const ids = V3.workspace.add(files, { quiet: true }).map((e) => e.id);
-    open();
+    open2();
     await sync();
     while (dialog.open && state.busy === "scan") await new Promise((r) => setTimeout(r, 100));
     if (!dialog.open || closeViewer || closeCompare) return;
@@ -11148,23 +11505,28 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     closeViewer?.();
     closeGallery?.();
   });
+  var painting = 0;
   subscribe(() => {
-    if (dialog.open && !gallery.root.hidden) gallery.render();
+    painting ||= setTimeout(() => {
+      painting = 0;
+      if (dialog.open && !gallery.root.hidden) gallery.render();
+    }, 150);
   });
   V3.on("change", () => {
-    if (dialog.open || flag("sr-mm-bg")) sync().then(arm);
+    if (dialog.open || state.busy || flag("sr-mm-bg")) sync().then(arm);
   });
   V3.on("rename", () => {
     if (dialog.open) gallery.render();
   });
-  var ref = document.querySelector("#pj-open") || document.querySelector("header button");
-  var entry = h(
-    "button",
-    { type: "button", class: ref ? ref.className : "btn", title: "Ver y comparar tus fotos y videos", "aria-label": "Visor multimedia", onclick: open },
-    icon("play"),
-    h("span", { class: "hd-t", text: " Visor" })
-  );
-  (ref ? ref.parentNode : document.body).append(entry);
+  var visorNav = V3.nav.add({ id: "visor", domId: "vz-open", order: 20, label: "Visor", bar: true, icon: "M8 5l11 7-11 7z", run: open2 });
+  subscribe(() => {
+    const label = state.busy ? "Analizando…" : "Visor";
+    if (label !== visorNav.button.textContent) visorNav.update({ label });
+  });
+  V3.nav.add({ id: "folder", order: 25, label: "Carpeta", header: false, bar: true, icon: "M3 6h6l2 2h10v11H3z", run: () => {
+    open2();
+    gallery.openFolder();
+  } });
 })();
 </script>
 <script>/* Elegir un archivo de «Mis archivos» (Visor.pickFile) y decidir qué hacer con el proyecto al vaciar (Visor.projects.guardClear) */
@@ -11261,10 +11623,60 @@ function render() {
   if (!supported) dlg.querySelectorAll('li button').forEach(b => { b.disabled = true; });
 }
 document.body.append(dlg);
-const ref = document.querySelector('#pj-open') || document.querySelector('header button');
-const entry = h('button', { type: 'button', className: ref ? ref.className : 'btn', title: 'Guardar sobre el archivo original', onclick: () => { render(); dlg.showModal(); } });
-entry.setAttribute('aria-label', 'Edición directa'); entry.append(h('span', { textContent: '✎', 'aria-hidden': 'true' }), h('span', { className: 'hd-t', textContent: ' Directa' }));
-(ref ? ref.parentNode : document.body).append(entry);
+window.Visor.nav.add({ id: 'direct', order: 50, label: 'Edición directa', icon: 'M4 20h4L20 8l-4-4L4 16z', run: () => { render(); dlg.showModal(); } });
+})();
+</script>
+<script>/* Inicio con aspecto de app: herramientas que se pueden tocar, menú ⋮ y barra inferior (ambos salen de Visor.nav). */
+(() => {
+  const V = window.Visor, $ = s => document.querySelector(s), file = $('#file');
+  const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' });
+  const button = (text, run, cls) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', run); return b; };
+
+  /* tocar una herramienta en el Inicio: elegir archivos y abrirla con ellos */
+  let wanted = '';
+  $('#caps').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) { wanted = b.dataset.tool; file.click(); } });
+  $('#drop').addEventListener('click', () => { wanted = ''; });
+  file.addEventListener('cancel', () => { wanted = ''; });
+  V.on('change', () => {
+    const id = wanted; wanted = '';
+    if (id) setTimeout(() => { const a = V.actions.get(id), sel = V.workspace.selected(); if (a?.accepts(sel)) V.shell.pick(a, sel); }, 0);
+  });
+
+  /* proyectos recientes: retomar un trabajo con un toque */
+  const recent = el('section', 'recent');
+  $('#caps').before(recent);
+  async function drawRecent() {
+    const all = await V.projects.list().catch(() => []);
+    const last = all.filter(r => !r.auto).sort((a, b) => b.updated - a.updated).slice(0, 3);
+    recent.hidden = !last.length;
+    recent.replaceChildren(el('h2', '', 'Continuar'), ...last.map(r => {
+      const b = button('', () => V.projects.open(r));
+      b.append(el('b', '', r.name), el('span', '', r.items.length + (r.items.length === 1 ? ' archivo' : ' archivos')));
+      return b;
+    }));
+  }
+  V.on('change', () => { if (!V.workspace.entries.length) drawRecent(); });
+  addEventListener('load', drawRecent);
+
+  V.nav.add({ id: 'home', order: 0, label: 'Inicio', header: false, bar: true, current: true, icon: 'M3 11l9-8 9 8v10h-6v-6H9v6H3z', run: () => scrollTo({ top: 0 }) });
+
+  const bar = el('nav', 'appnav'), menu = el('div', 'appmenu');
+  bar.setAttribute('aria-label', 'Principal');
+  menu.popover = 'auto';
+  V.nav.onChange(() => bar.replaceChildren(...V.nav.list('bar').map(it => {
+    const b = button('', () => it.run());
+    b.append(V.svgIcon(it.icon), el('span', '', it.label));
+    if (it.current) b.setAttribute('aria-current', 'page');
+    return b;
+  })));
+  /* el menú se arma al abrirlo, con lo que está disponible en ese momento */
+  const more = button('⋮', () => {
+    menu.replaceChildren(...V.nav.list('menu').map(it => button(it.label, () => { menu.hidePopover(); it.run(); })));
+    menu.togglePopover();
+  }, 'btn hd-btn appmore');
+  more.setAttribute('aria-label', 'Más opciones');
+  $('.wrap > header').append(more);
+  document.body.append(bar, menu);
 })();
 </script>
 <script>/* Acción: ver, editar y borrar metadatos de UN archivo (motor: engines/metadatos.js) */
@@ -11278,6 +11690,12 @@ Visor.actions.register({
     (Visor.is(es[0], 'video') && /^(mp4|m4v|mov)$/.test(Visor.ext(es[0].name)))),
   isActive: () => !/\bmode-(tools|quality|batch|host)\b/.test(document.body.className) && !document.querySelector('#work').hidden,
   confirmLeave: () => typeof confirmDiscard !== 'function' || confirmDiscard(),   // cambios sin descargar
+  resume([file]) {   // el mismo archivo sigue en el motor, con sus cambios: solo se vuelve a mostrar
+    document.querySelector('#m-meta').click();
+    if (!S || S.file !== file) return false;
+    show('work');
+    return true;
+  },
   run([file]) {
     document.querySelector('#m-meta').click();
     return openFile(file);
@@ -11290,6 +11708,7 @@ Visor.actions.register({
   label: 'Herramientas PDF', desc: 'Unir, ordenar, rotar, dividir, sellar, numerar y firmar.',
   accepts: es => Visor.all(es, 'pdf', 'image', 'svg'),
   isActive: () => document.body.classList.contains('mode-tools'),
+  resume() { document.querySelector('#m-tools').click(); return true; },
   async run(files) {
     document.querySelector('#m-tools').click();
     await window.__tools.set(files);
@@ -11603,7 +12022,7 @@ Visor.actions.register({
       }
       ta.addEventListener('input', changed);
       window.__mdSave = () => host.contains(bar) && save();
-      if (!window.__mdKeys) { window.__mdKeys = true; addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.classList.contains('mode-host') && document.querySelector('#host-body .md-bar')) { e.preventDefault(); window.__mdSave(); } }); }
+      if (!window.__mdKeys) { window.__mdKeys = true; addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.classList.contains('mode-host') && document.querySelector('#host-body .tool-view:not([hidden]) .md-bar')) { e.preventDefault(); window.__mdSave(); } }); }
 
       /* guardar: en Chrome/Edge con selector de archivo (puede sobrescribir el original); si no, descarga */
       async function save() {
@@ -13364,10 +13783,10 @@ Visor.actions.register({
         if (!docs.includes(cur)) show(docs[0]); else if (pick) pick.value = String(docs.indexOf(cur));
       }
       live = { dirty, update, host, docs: () => docs, tab: () => tab, refresh: () => { if (pick) { const v = pick.value; pick.replaceChildren(...docs.map((d, i) => new Option(d.f.name, i))); pick.value = v; } status(); } };
-      window.__svgSave = () => host.contains(bar) && save();
-      window.__svgUndo = redoIt => host.contains(bar) && (redoIt ? redo() : undo());
-      if (!window.__svgKeys) { window.__svgKeys = true; addEventListener('keydown', e => { if ((e.key === 'Delete' || e.key === 'Backspace') && !e.ctrlKey && !e.metaKey && !e.altKey && window.__svgDelete && document.body.classList.contains('mode-host') && !/^(TEXTAREA|INPUT|SELECT)$/.test((e.target || {}).tagName || '') && window.__svgDelete()) e.preventDefault(); });
-      addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.classList.contains('mode-host') && document.querySelector('#host-body .svg-bar')) { e.preventDefault(); window.__svgSave(); } else if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[zy]$/i.test(e.key) && document.body.classList.contains('mode-host') && window.__svgUndo) { const tg = e.target; if (tg && /^(TEXTAREA|INPUT|SELECT)$/.test(tg.tagName)) return; e.preventDefault(); (e.key.toLowerCase() === 'y' || e.shiftKey) ? window.__svgUndo(true) : window.__svgUndo(false); } }); }
+      window.__svgSave = () => !host.hidden && host.contains(bar) && save();
+      window.__svgUndo = redoIt => !host.hidden && host.contains(bar) && (redoIt ? redo() : undo());
+      if (!window.__svgKeys) { window.__svgKeys = true; addEventListener('keydown', e => { if ((e.key === 'Delete' || e.key === 'Backspace') && !e.ctrlKey && !e.metaKey && !e.altKey && document.querySelector('#host-body .tool-view:not([hidden]) .svg-bar') && window.__svgDelete && document.body.classList.contains('mode-host') && !/^(TEXTAREA|INPUT|SELECT)$/.test((e.target || {}).tagName || '') && window.__svgDelete()) e.preventDefault(); });
+      addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.classList.contains('mode-host') && document.querySelector('#host-body .tool-view:not([hidden]) .svg-bar')) { e.preventDefault(); window.__svgSave(); } else if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[zy]$/i.test(e.key) && document.body.classList.contains('mode-host') && window.__svgUndo) { const tg = e.target; if (tg && /^(TEXTAREA|INPUT|SELECT)$/.test(tg.tagName)) return; e.preventDefault(); (e.key.toLowerCase() === 'y' || e.shiftKey) ? window.__svgUndo(true) : window.__svgUndo(false); } }); }
       await show(docs[0]);
     },
   });

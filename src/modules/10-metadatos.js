@@ -9,6 +9,12 @@ Visor.actions.register({
     (Visor.is(es[0], 'video') && /^(mp4|m4v|mov)$/.test(Visor.ext(es[0].name)))),
   isActive: () => !/\bmode-(tools|quality|batch|host)\b/.test(document.body.className) && !document.querySelector('#work').hidden,
   confirmLeave: () => typeof confirmDiscard !== 'function' || confirmDiscard(),   // cambios sin descargar
+  resume([file]) {   // el mismo archivo sigue en el motor, con sus cambios: solo se vuelve a mostrar
+    document.querySelector('#m-meta').click();
+    if (!S || S.file !== file) return false;
+    show('work');
+    return true;
+  },
   run([file]) {
     document.querySelector('#m-meta').click();
     return openFile(file);

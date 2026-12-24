@@ -1,15 +1,10 @@
 /* Ajustes, lista de archivos oculta y correcciones de desbordamiento (se carga al final) */
 header .hd-btn{flex:none;min-height:38px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;font-size:.875rem}
 header .hd-btn svg{flex:none}
-#cfg-open{margin-left:0}
 #pwa-install{margin-left:auto}
 #sh-hide{display:none}
 body.is-working #sh-hide{display:inline-flex}
 body.hide-install #pwa-install{display:none!important}
-header #sh-hide{margin-left:auto}
-body.is-working header #sh-hide ~ #cfg-open{margin-left:0}
-header:not(:has(#pwa-install:not([hidden]))) #cfg-open{margin-left:auto}
-body.is-working header #sh-hide{margin-left:auto}
 @media(max-width:600px){#sh-hide span{display:none}header .hd-btn{padding:0 9px}}
 .cfg-dlg{max-width:440px}
 .cfg-row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
@@ -78,3 +73,4 @@ html,body{max-width:100%;overflow-x:clip}
 
 .new-dlg{max-width:680px;width:calc(100vw - 24px)}
 .new-ta{width:100%;box-sizing:border-box;font:.8125rem/1.45 var(--font-mono,monospace);padding:10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:inherit;min-height:200px;resize:vertical;tab-size:2}
+.hd-acts{display:flex;align-items:center;gap:8px;margin-left:auto}

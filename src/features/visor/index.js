@@ -1,13 +1,12 @@
 /* Visor: monta la galería y el visor de un archivo, y los conecta con la app. */
-import { h, icon } from '../../shared/dom.js';
-import { openLayer } from '../../app/router.js';
+import { h } from '../../shared/dom.js';
 import { createGallery } from './gallery/gallery.js';
 import { createViewer } from './viewer/viewer.js';
 import { openSettings } from './settings.js';
 import { createCompare } from './compare/compare.js';
-import { state, subscribe, sync, stopWork, flag, duplicatesReady, computeDuplicates } from './library.js';
+import { state, subscribe, sync, flag, duplicatesReady, computeDuplicates } from './library.js';
 
-const V = window.Visor;
+const V = window.Visor, { openLayer } = V.router;
 let closeGallery = null, closeViewer = null, closeCompare = null, idle;
 
 const dialog = h('dialog', { class: 'vz', 'aria-label': 'Visor de fotos y videos' });
@@ -37,11 +36,15 @@ const gallery = createGallery({
 dialog.append(gallery.root, viewer.root, comparator.root);
 document.body.append(dialog);
 
+let places = [];
 function open() {
   if (dialog.open) return;
-  gallery.reset(); gallery.root.hidden = false;
+  if (!state.items.length) gallery.reset();   // se vuelve donde estabas: pestaña, selección y desplazamiento
+  gallery.root.hidden = false;
   dialog.showModal();
-  closeGallery = openLayer(() => { dialog.close(); closeGallery = null; clearTimeout(idle); if (!flag('sr-mm-bg')) stopWork(); });
+  requestAnimationFrame(() => places.forEach(([el, y]) => { el.scrollTop = y; }));
+  closeGallery = openLayer(() => { places = [...gallery.root.querySelectorAll('*'), gallery.root].filter(el => el.scrollTop).map(el => [el, el.scrollTop]);
+    dialog.close(); closeGallery = null; clearTimeout(idle); });   // el análisis sigue: solo «Detener» lo para
   gallery.render();
   sync().then(arm);
 }
@@ -94,12 +97,15 @@ dialog.addEventListener('keyup', e => comparator.keyup(e));
 dialog.addEventListener('cancel', e => { e.preventDefault(); back(); });
 dialog.addEventListener('close', () => { closeCompare?.(); closeViewer?.(); closeGallery?.(); });   // por si el navegador lo cierra por su cuenta
 
-subscribe(() => { if (dialog.open && !gallery.root.hidden) gallery.render(); });
-V.on('change', () => { if (dialog.open || flag('sr-mm-bg')) sync().then(arm); });
+let painting = 0;   // repintar la cuadrícula en cada avance la hacía parpadear y frenaba el análisis
+subscribe(() => { painting ||= setTimeout(() => { painting = 0; if (dialog.open && !gallery.root.hidden) gallery.render(); }, 150); });
+V.on('change', () => { if (dialog.open || state.busy || flag('sr-mm-bg')) sync().then(arm); });
 V.on('rename', () => { if (dialog.open) gallery.render(); });
 
-/* botón de la cabecera */
-const ref = document.querySelector('#pj-open') || document.querySelector('header button');
-const entry = h('button', { type: 'button', class: ref ? ref.className : 'btn', title: 'Ver y comparar tus fotos y videos', 'aria-label': 'Visor multimedia', onclick: open },
-  icon('play'), h('span', { class: 'hd-t', text: ' Visor' }));
-(ref ? ref.parentNode : document.body).append(entry);
+/* navegación principal */
+const visorNav = V.nav.add({ id: 'visor', domId: 'vz-open', order: 20, label: 'Visor', bar: true, icon: 'M8 5l11 7-11 7z', run: open });
+subscribe(() => {   // se ve desde cualquier pantalla que sigue trabajando
+  const label = state.busy ? 'Analizando…' : 'Visor';
+  if (label !== visorNav.button.textContent) visorNav.update({ label });
+});
+V.nav.add({ id: 'folder', order: 25, label: 'Carpeta', header: false, bar: true, icon: 'M3 6h6l2 2h10v11H3z', run: () => { open(); gallery.openFolder(); } });
