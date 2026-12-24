@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba de compresión</title>
+<style>
+:root{color-scheme:light dark}
+body{margin:0 auto;max-width:36rem;padding:16px;font:16px/1.5 system-ui,sans-serif}
+h1{font-size:1.3rem}
+label{display:grid;gap:4px;margin:12px 0;font-weight:600}
+.btn,button,select,input{font:inherit;min-height:44px}
+.btn,button{display:inline-flex;align-items:center;padding:0 14px;margin:6px 8px 0 0;border:1px solid #8886;border-radius:10px;background:none;color:inherit;text-decoration:none;font-weight:600}
+[hidden]{display:none!important}
+progress{width:100%}
+.card{margin-top:16px;padding-top:12px;border-top:1px solid #8886}
+video{display:block;width:100%;max-height:60vh;background:#000}
+.stage{--cut:50%;position:relative}
+.stage canvas{display:block;width:100%;height:auto}
+.stage canvas+canvas{position:absolute;inset:0;clip-path:inset(0 0 0 var(--cut))}
+input[type=range]{width:100%}
+pre{white-space:pre-wrap;font-size:.8rem}
+</style></head><body>
+<h1>¿Puede este teléfono comprimir tu video?</h1>
+<p>Comprime 30 segundos del centro del video a 4, 6 y 8 Mbps. El archivo no sale del equipo y el original no se toca. Deja la pantalla encendida y esta pestaña abierta.</p>
+<label>Video<input type="file" id="file" accept="video/*"></label>
+<label>Códec de salida<select id="codec"><option value="avc">H.264 (compatible con todo)</option><option value="hevc">H.265 (más pequeño, si el equipo lo permite)</option></select></label>
+<button id="go">Empezar la prueba</button><button id="stop" hidden>Detener</button><button id="copy" hidden>Copiar informe</button>
+<p id="status" role="status"></p><progress id="bar" max="1" hidden></progress>
+<div id="results"></div>
+<script>/*APP*/</script>
+</body></html>

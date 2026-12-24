@@ -4,7 +4,7 @@ import { timelineEnd, localTime, covers, correction } from './sync-math.js';
 export function createPlayer(items, media, onTick) {
   const offsets = items.map(() => 0);
   let t = 0, playing = false, frame = 0, previous = 0, audible = -1;
-  const videos = () => items.map((it, k) => [it, media[k], k]).filter(([it]) => it.video);
+  const videos = () => items.map((it, k) => [it, media[k], k]).filter(([it]) => it.timed);
   const end = () => timelineEnd(items, offsets);
 
   function place() {
@@ -53,6 +53,6 @@ export function createPlayer(items, media, onTick) {
     toggle: () => playing ? pause() : play(),
     seek(value) { t = Math.max(0, Math.min(value, end())); place(); onTick(); },
     setOffset(k, value) { offsets[k] = value; t = Math.min(t, end()); place(); onTick(); },
-    listen(k) { audible = k; media.forEach((m, i) => { if (items[i].video) m.muted = i !== k; }); },
+    listen(k) { audible = k; media.forEach((m, i) => { if (items[i].timed) m.muted = i !== k; }); },
   };
 }

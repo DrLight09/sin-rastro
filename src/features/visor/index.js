@@ -16,20 +16,21 @@ const viewer = createViewer({
   onCompare: it => { closeViewer?.(); gallery.select(it); },
 });
 const comparator = createCompare({ onClose: () => closeCompare?.() });
-function compare(list) {
+function compare(list, options) {
   if (list.length < 2 || closeCompare) return;
   gallery.root.hidden = true;
-  comparator.open(list);
+  comparator.open(list, options);
   closeCompare = openLayer(() => { comparator.close(); closeCompare = null; gallery.root.hidden = false; gallery.render(); });
+}
+function openViewer(list, i, options) {
+  gallery.root.hidden = true;
+  viewer.open(list, i, options);
+  closeViewer = openLayer(() => { viewer.close(); closeViewer = null; gallery.root.hidden = false; gallery.render(); });
 }
 const gallery = createGallery({
   onClose: () => closeGallery?.(),
   onCompare: compare,
-  onOpen: (list, i) => {
-    viewer.open(list, i);
-    gallery.root.hidden = true;
-    closeViewer = openLayer(() => { viewer.close(); closeViewer = null; gallery.root.hidden = false; gallery.render(); });
-  },
+  onOpen: openViewer,
   onSettings: () => openSettings(() => { gallery.render(); viewer.refresh(); comparator.refresh(); arm(); if (flag('sr-mm-bg')) sync(); }),
 });
 dialog.append(gallery.root, viewer.root, comparator.root);
@@ -43,6 +44,28 @@ function open() {
   gallery.render();
   sync().then(arm);
 }
+
+/* Abre el visor sobre unos archivos concretos y los mide: 1 en grande, 2 a 4 comparados, más en la galería. */
+async function show(files) {
+  if (dialog.open) return;
+  const ids = V.workspace.add(files, { quiet: true }).map(e => e.id);
+  open();
+  await sync();
+  while (dialog.open && state.busy === 'scan') await new Promise(r => setTimeout(r, 100));
+  if (!dialog.open || closeViewer || closeCompare) return;
+  const picked = ids.map(id => state.items.find(i => i.id === id)).filter(Boolean);
+  if (picked.length === 1) openViewer(picked, 0, { measure: true });
+  else if (picked.length && picked.length <= 4) compare(picked, { measure: true });
+  else if (picked.length) gallery.choose(picked);
+}
+V.visor = { show };
+V.actions.register({
+  id: 'quality', order: 30,
+  label: 'Calidad y comparar', desc: 'Mide fotos, videos o audios, y compara hasta cuatro lado a lado.',
+  accepts: es => V.all(es, 'image', 'video', 'audio'),
+  isActive: () => false,
+  run: files => { show(files); },
+});
 
 /* duplicados en segundo plano cuando la persona deja de tocar */
 function arm() {

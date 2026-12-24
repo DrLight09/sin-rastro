@@ -4,7 +4,7 @@ import { dataRate } from './analysis/rank.js';
 export const emptyFilters = () => ({ type: '', text: '', minDur: '', maxDur: '', minSize: '', minHeight: '' });
 
 export function matches(it, f, { durUnit = 60, sizeUnit = 1048576 } = {}) {
-  if (f.type && (f.type === 'v') !== it.video) return false;
+  if (f.type && f.type !== (it.audio ? 'a' : it.video ? 'v' : 'i')) return false;
   if (f.minDur && !(it.duration >= f.minDur * durUnit)) return false;
   if (f.maxDur && !(it.duration <= f.maxDur * durUnit)) return false;
   if (f.minSize && !(it.file.size >= f.minSize * sizeUnit)) return false;

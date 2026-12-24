@@ -4,7 +4,7 @@ import { timelineEnd, localTime, covers, correction } from '../src/features/viso
 import { findOffset } from '../src/features/visor/analysis/offset.js';
 import { signatureOfPixels } from '../src/features/visor/analysis/signature.js';
 
-const v = duration => ({ video: true, duration });
+const v = duration => ({ timed: true, duration });
 test('línea de tiempo con desfase', () => {
   assert.equal(timelineEnd([v(20), v(30)], [0, 4]), 26);
   assert.equal(localTime(v(20), -3, 1), 0);

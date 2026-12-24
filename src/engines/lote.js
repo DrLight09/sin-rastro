@@ -9,7 +9,7 @@ let running = false, lastZip = null, paused = false, stop = false, saved = true;
 const unsaved = () => !saved && items.some(i => i.out);
 
 function leave() { body.classList.remove('mode-batch'); tab.setAttribute('aria-pressed', 'false'); }
-['#m-meta', '#m-tools', '#m-qual'].forEach(s => q(s).addEventListener('click', leave));
+['#m-meta', '#m-tools'].forEach(s => q(s).addEventListener('click', leave));
 tab.addEventListener('click', () => {
   q('#m-meta').click();
   body.classList.add('mode-batch'); tab.setAttribute('aria-pressed', 'true'); q('#m-meta').setAttribute('aria-pressed', 'false');

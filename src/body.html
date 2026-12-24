@@ -16,7 +16,6 @@
   <nav class="modes" aria-label="Modo de la página" hidden>
     <button type="button" class="tabbtn" id="m-meta" aria-pressed="true">Metadatos</button>
     <button type="button" class="tabbtn" id="m-tools" aria-pressed="false">Herramientas PDF</button>
-    <button type="button" class="tabbtn" id="m-qual" aria-pressed="false">Calidad y comparar</button>
     <button type="button" class="tabbtn" id="m-batch" aria-pressed="false">Limpiar varios</button>
   </nav>
 
@@ -152,14 +151,6 @@
     <div id="bmsg" role="status" aria-live="polite" style="margin-top:14px"></div>
     <details class="more-info"><summary>Qué hace y qué no hace</summary>
       <p>Aplica a cada archivo lo mismo que «Vaciar todo» en la pestaña Metadatos: vacía los campos y quita todos los bloques ocultos que pueda. Después comprueba que se haya quitado. Si en un archivo quedan rastros que no se pueden borrar (por ejemplo, el estilo de redacción o píxeles), te lo marca en su fila. Los PDF con contraseña se omiten: ábrelos antes en Metadatos. Los originales no se modifican. Con videos grandes, el ZIP se arma en memoria: mejor no mezclar muchos GB.</p>
-    </details>
-  </section>
-  <section id="quality">
-    <div class="qslots" id="qslots"></div>
-    <div id="qmsg" role="alert"></div>
-    <div id="qres" aria-live="polite"></div>
-    <details class="more-info"><summary>Cómo leer estas medidas y sus límites</summary>
-      <p>La nitidez depende mucho de lo que aparece en la imagen, y el ruido o grano también la sube: compárala solo entre versiones de la misma toma. Más tamaño, resolución o frecuencia de muestreo no garantizan más calidad, porque un archivo se puede agrandar sin ganar detalle. La calidad JPEG y la frecuencia máxima del audio son estimaciones. La imagen de un video se mide en 5 cuadros, no en todos, y se asume que ambos empiezan en el mismo instante. El volumen está en RMS, no en LUFS.</p>
     </details>
   </section>
   <section id="tools">

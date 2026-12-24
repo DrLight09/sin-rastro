@@ -6,7 +6,7 @@ import { emptyFilters, matches, comparator, SORTS } from '../query.js';
 import { state, duplicatesReady, liveGroups, computeDuplicates, stopWork, removeItems } from '../library.js';
 
 const V = window.Visor;
-const resName = it => Math.min(it.w, it.h) >= 2160 ? '4K' : `${Math.min(it.w, it.h)}p`;
+const resName = it => it.audio ? 'Audio' : !it.w ? 'Sin vista previa' : Math.min(it.w, it.h) >= 2160 ? '4K' : `${Math.min(it.w, it.h)}p`;
 const fullName = it => it.file.webkitRelativePath || it.file.name;
 
 export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
@@ -26,7 +26,7 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
   const filterBtn = button('btn vz-icon', 'Filtros', () => { filterPanel.hidden = !filterPanel.hidden; filterBtn.setAttribute('aria-expanded', String(!filterPanel.hidden)); }, icon('filter'), filterCount);
   filterBtn.setAttribute('aria-expanded', 'false');
 
-  const tabs = [['', 'Todo'], ['v', 'Videos'], ['i', 'Fotos'], ['dups', 'Duplicados']].map(([value, text]) => {
+  const tabs = [['', 'Todo'], ['v', 'Videos'], ['i', 'Fotos'], ['a', 'Audios'], ['dups', 'Duplicados']].map(([value, text]) => {
     const b = h('button', { type: 'button', class: 'vz-tab', text, onclick: async () => {
       ui.tab = value; render();
       if (value === 'dups' && !duplicatesReady()) await computeDuplicates();
@@ -94,7 +94,7 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
       },
       onpointerdown: e => { held = false; if (e.pointerType === 'touch') timer = setTimeout(() => { held = true; toggle(it); }, 450); },
       oncontextmenu: e => e.preventDefault(),
-    }, h('img', { src: it.thumb, alt: '', loading: 'lazy' }), it.video ? h('span', { class: 'vz-dur', text: fmt.duration(it.duration) }) : null);
+    }, it.thumb ? h('img', { src: it.thumb, alt: '', loading: 'lazy' }) : h('span', { class: 'vz-noimg', text: it.audio ? '♪' : (it.file.name.split('.').pop() || '?').toUpperCase() }), it.timed && it.duration ? h('span', { class: 'vz-dur', text: fmt.duration(it.duration) }) : null);
     for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) open.addEventListener(ev, () => clearTimeout(timer));
     const check = button('vz-check', (on ? 'Quitar de la selección ' : 'Seleccionar ') + it.file.name, e => toggle(it, e.shiftKey), icon('check'));
     check.setAttribute('aria-pressed', String(on));
@@ -156,6 +156,7 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
     const groupCount = duplicatesReady() ? liveGroups().length : null;
     for (const b of tabs) {
       b.setAttribute('aria-pressed', String(b.dataset.value === ui.tab));
+      if (b.dataset.value === 'a') b.hidden = !all.some(i => i.audio);
       if (b.dataset.value === 'dups') { b.textContent = groupCount == null ? 'Duplicados' : `Duplicados (${groupCount})`; b.disabled = all.length < 2; }
     }
     marked.hidden = !canFilterMarked;
@@ -192,6 +193,7 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
 
   return {
     root, render,
+    choose(list) { selected.clear(); list.slice(0, 4).forEach(i => selected.add(i.id)); ui.note = 'Se comparan hasta cuatro a la vez: ajusta la selección.'; render(); },
     reset() { selected.clear(); ui.note = ''; ui.tab = ''; },
     select(it) { selected.clear(); selected.add(it.id); ui.tab = ''; ui.note = 'Elige con qué otro archivo comparar.'; render(); },
     clearSelection() { if (!selected.size) return false; selected.clear(); render(); return true; },

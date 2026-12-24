@@ -222,27 +222,12 @@ body:not(.mode-tools) #tools{display:none}
 .frow.pick:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .frow.sel{border-color:var(--accent);background:rgba(29,90,71,.12);box-shadow:0 0 0 1px var(--accent)}
 .frow .tag{font-size:.75rem;font-weight:700;letter-spacing:.04em;color:var(--accent);white-space:nowrap}
-.qslots,.qprev.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.qslots{margin-bottom:18px}.qslot{display:flex;flex-direction:column;min-width:0}.qslot .drop{overflow-wrap:anywhere;flex:1 1 auto}.qslot .linkbtn{flex:none;margin:6px 0 0;align-self:flex-start}.qslots{align-items:stretch}
-.qprev{margin-bottom:18px}.qprev figure{margin:0;min-width:0}
-.qprev img,.qprev video{display:block;width:100%;max-height:340px;object-fit:contain;background:#000;border-radius:6px}
-.qprev audio{width:100%}.qprev figcaption{font-size:.875rem;color:var(--muted);overflow-wrap:anywhere;margin-top:4px}
-.qscroll{overflow-x:auto;margin-bottom:18px}
-.qtable{width:100%;border-collapse:collapse;font-size:.9375rem;table-layout:fixed}
-.qtable th,.qtable td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
-.qtable tbody th{font-weight:600;color:var(--muted)}
-.qtable .qsec th{font:600 1.125rem/1.3 var(--font-serif);color:var(--ink);padding-top:18px}
-.qtable td.win{background:var(--ok-bg);color:var(--ok-ink)}
-.qbadge{display:inline-block;margin-left:6px;font-size:.7rem;font-weight:700;text-transform:uppercase}
 .qstage{overflow:auto;background:#000;margin:12px auto;width:100%;max-height:75vh}
 .qinner{position:relative;width:100%;height:100%}
 .qinner>img,.qinner>video,.qtop,.qtop>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .qline{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 3px #000}
 .tpanel input[type=range]{width:100%;accent-color:var(--accent)}
 .tpanel select{font:inherit;min-height:44px;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:5px;padding:0 10px}
-@media(max-width:520px){.qslots{grid-template-columns:1fr}.qtable{font-size:.8125rem}}
-body.mode-quality #intro,body.mode-quality #pw,body.mode-quality #work,body.mode-quality #bar,body.mode-quality #alert{display:none!important}
-body:not(.mode-quality) #quality{display:none}
 .alsoact{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 18px;font-size:.9375rem;color:var(--muted)}
 .alsoact .btn{min-height:40px;padding:0 14px;font-size:.9375rem}
 body.mode-batch #intro,body.mode-batch #pw,body.mode-batch #work,body.mode-batch #bar,body.mode-batch #alert{display:none!important}
@@ -341,7 +326,7 @@ body.has-files header{margin-bottom:10px}
 .caps li,.tpanel,.check,.trace,.crack,details.box,.pwbox,#shell,.sh-file{border-radius:var(--r);border-color:var(--line)}
 .caps li,.tpanel,.trace,.check,#shell{background:var(--surface);box-shadow:var(--shadow);border:0}
 .caps li{padding:14px 16px}
-.tpanel{padding:20px}.tpanel h2,.group>legend,.group>h2,.tstep,.qtable .qsec th{font-family:var(--font-ui);font-weight:700;letter-spacing:-.01em}
+.tpanel{padding:20px}.tpanel h2,.group>legend,.group>h2,.tstep{font-family:var(--font-ui);font-weight:700;letter-spacing:-.01em}
 .fname{font:700 1.25rem/1.25 var(--font-ui)}
 .more-info{margin-top:16px}.more-info summary,.crack>summary,details.box>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:48px}
 .more-info summary::after,.crack>summary::after,details.box>summary::after{content:"›";font-size:1.4rem;transition:transform .2s;color:var(--muted)}
@@ -355,7 +340,7 @@ details[open]>summary::after{transform:rotate(90deg)}
 
 /* pantallas: entrada suave */
 @keyframes rise{from{opacity:0}to{opacity:1}} /* solo opacidad: un transform rompería la barra fija */
-#intro,#work,#host,#tools,#quality,#batch{animation:rise .28s ease-out}
+#intro,#work,#host,#tools,#batch{animation:rise .28s ease-out}
 
 /* acciones = barra inferior (móvil) */
 #shell{padding:14px}
@@ -474,7 +459,6 @@ body.has-files:not(.is-working) .sh-act small{font-size:.8125rem;line-height:1.3
 .drop.tdrop .drop-title{font:600 .9375rem/1.3 var(--font-ui);margin:0;overflow-wrap:anywhere}
 .drop.tdrop .drop-sub{margin:2px 0 0;font-size:.8125rem}
 .drop.tdrop .drop-types{display:block;margin:2px 0 0;font-size:.8125rem}
-.qslot .drop.tdrop{display:flex;flex-direction:column;justify-content:center;min-height:0}
 
 /* ===== Editar texto: vista continua, zoom, pantalla completa, texto nuevo movible ===== */
 .tedit-wrap{display:flex;flex-direction:column;min-width:0}
@@ -1110,9 +1094,6 @@ dialog::backdrop{background:rgba(10,16,13,.5);backdrop-filter:blur(3px)}
 .qline:focus-visible{outline:2px solid #4af}
 /* Vista de un archivo en el visor */
 /* «Quitar» del comparador: esquina superior derecha de su recuadro */
-.qslot{position:relative}
-.qslot>.linkbtn{position:absolute;top:8px;right:10px;z-index:2}
-.qslot .drop-title{padding-right:5.5rem}
 /* Encabezado: siempre del ancho de la pantalla (no del contenido) y sin desbordarse */
 header{flex-wrap:wrap;row-gap:6px}
 @media(min-width:700px){header{margin-inline:calc(50% - 50vw);padding-inline:max(20px,calc(50vw - 600px))}html{overflow-x:clip}}
@@ -1176,6 +1157,17 @@ header{flex-wrap:wrap;row-gap:6px}
   .cmpv-time{flex-basis:100%;order:-1}
   .cmpv .cmpv-btn{padding:0 9px}
 }
+.cmpv-quality{margin-top:10px}
+.cmpv-ssim{font-weight:600}
+.cmpv-panel>.btn{width:100%}
+.vq-scroll{overflow-x:auto}
+.vq table{width:100%;border-collapse:collapse;font-size:.8125rem;font-variant-numeric:tabular-nums}
+.vq th,.vq td{padding:6px 4px;text-align:left;vertical-align:top;border-bottom:1px solid #ffffff1f}
+.vq tbody th{font-weight:400;opacity:.7}
+.vq .vq-sec th{padding-top:14px;font-weight:700;opacity:1}
+.vq .vq-win{background:#4fd19a26}
+.vq-note{margin:8px 0 0;padding:8px 10px;background:#f0b34a24;border-radius:8px;font-size:.8125rem}
+.vq details{margin-top:10px;font-size:.8125rem;opacity:.8}
 /* Visor a pantalla completa: solo se desplaza el contenido, las barras quedan fijas. */
 .vz{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--bg);color:var(--ink);overflow:hidden}
 .vz::backdrop{background:var(--bg)}
@@ -1250,6 +1242,11 @@ header{flex-wrap:wrap;row-gap:6px}
 .vz-setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:10px;margin-bottom:12px}
 .vz-checkline{display:flex;gap:10px;align-items:flex-start;padding:6px 0}
 .vz-settings .btns{margin-top:12px}
+.vz-noimg{display:grid;place-items:center;height:100%;color:#c9d2ce;font-size:1.6rem;font-weight:700}
+.vz-stage audio{margin:auto;width:min(480px,90%)}
+.vz-nopreview{margin:auto;max-width:28rem;padding:16px;text-align:center}
+.vz-quality{margin-top:14px}
+.vz-quality>.btn[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -1290,7 +1287,6 @@ header{flex-wrap:wrap;row-gap:6px}
   <nav class="modes" aria-label="Modo de la página" hidden>
     <button type="button" class="tabbtn" id="m-meta" aria-pressed="true">Metadatos</button>
     <button type="button" class="tabbtn" id="m-tools" aria-pressed="false">Herramientas PDF</button>
-    <button type="button" class="tabbtn" id="m-qual" aria-pressed="false">Calidad y comparar</button>
     <button type="button" class="tabbtn" id="m-batch" aria-pressed="false">Limpiar varios</button>
   </nav>
 
@@ -1426,14 +1422,6 @@ header{flex-wrap:wrap;row-gap:6px}
     <div id="bmsg" role="status" aria-live="polite" style="margin-top:14px"></div>
     <details class="more-info"><summary>Qué hace y qué no hace</summary>
       <p>Aplica a cada archivo lo mismo que «Vaciar todo» en la pestaña Metadatos: vacía los campos y quita todos los bloques ocultos que pueda. Después comprueba que se haya quitado. Si en un archivo quedan rastros que no se pueden borrar (por ejemplo, el estilo de redacción o píxeles), te lo marca en su fila. Los PDF con contraseña se omiten: ábrelos antes en Metadatos. Los originales no se modifican. Con videos grandes, el ZIP se arma en memoria: mejor no mezclar muchos GB.</p>
-    </details>
-  </section>
-  <section id="quality">
-    <div class="qslots" id="qslots"></div>
-    <div id="qmsg" role="alert"></div>
-    <div id="qres" aria-live="polite"></div>
-    <details class="more-info"><summary>Cómo leer estas medidas y sus límites</summary>
-      <p>La nitidez depende mucho de lo que aparece en la imagen, y el ruido o grano también la sube: compárala solo entre versiones de la misma toma. Más tamaño, resolución o frecuencia de muestreo no garantizan más calidad, porque un archivo se puede agrandar sin ganar detalle. La calidad JPEG y la frecuencia máxima del audio son estimaciones. La imagen de un video se mide en 5 cuadros, no en todos, y se asume que ambos empiezan en el mismo instante. El volumen está en RMS, no en LUFS.</p>
     </details>
   </section>
   <section id="tools">
@@ -5888,7 +5876,7 @@ function offerMore() {
   const isPdf = /PDF/.test(S.model.kind), isImg = /^Imagen/.test(S.model.kind);
   const cur = () => (S.dirty ? new File([S.u8], f.name, { type: MIME[ext] || f.type }) : f);
   const acts = [];
-  if (isImg || mp4) acts.push(['Ver calidad y comparar', () => { $('#m-qual').click(); window.__qual.load('A', cur()); }]);
+  if (isImg || mp4) acts.push(['Ver calidad y comparar', () => { window.Visor.visor.show([cur()]); }]);
   if (isPdf || isImg) acts.push([isPdf ? 'Usar en Herramientas PDF' : 'Convertir a PDF', () => { $('#m-tools').click(); window.__tools.add([cur()]); }]);
   acts.push(['Añadir al lote de limpieza', () => { $('#m-batch').click(); window.__batch.add([cur()]); }]);
   box.replaceChildren(h('span', null, 'Con este mismo archivo:'), ...acts.map(([t, fn]) => h('button', { type: 'button', class: 'btn', onclick: fn }, t)));
@@ -7448,410 +7436,6 @@ drawWs();
 })();
 </script>
 <script>
-/* ============================== Calidad y comparativa ============================== */
-(function () {
-'use strict';
-const q = s => document.querySelector(s);
-const body = document.body, h1 = q('header h1'), lede = q('header .lede');
-const MAX_AUDIO = 300 * 1048576, MAX_IMG_PX = 100e6;
-const num = (n, d = 0) => n.toLocaleString('es-CO', { maximumFractionDigits: d });
-const kbps = b => (b >= 1e6 ? num(b / 1e6, 2) + ' Mbps' : num(b / 1e3) + ' kbps');
-const hz = f => (f >= 1000 ? num(f / 1000, 1) + ' kHz' : num(f) + ' Hz');
-const dur = s => (s >= 60 ? Math.floor(s / 60) + ' min ' + Math.floor(s % 60) + ' s' : num(s, 2) + ' s');
-const db = x => (x > 0 ? 20 * Math.log10(x) : -Infinity);
-const dbt = v => (isFinite(v) ? num(v, 1) + ' dBFS' : 'silencio total');
-const tick = () => new Promise(r => setTimeout(r));
-
-/* ---- modo ---- */
-const tab = q('#m-qual');
-function leave() { body.classList.remove('mode-quality'); tab.setAttribute('aria-pressed', 'false'); document.querySelectorAll('#quality video,#quality audio').forEach(m => m.pause()); }
-['#m-meta', '#m-tools'].forEach(s => q(s).addEventListener('click', leave));
-tab.addEventListener('click', () => {
-  q('#m-meta').click();
-  body.classList.add('mode-quality'); tab.setAttribute('aria-pressed', 'true'); q('#m-meta').setAttribute('aria-pressed', 'false');
-  h1.textContent = 'Calidad'; lede.textContent = 'Mide la calidad de imágenes, videos y audios, y compara dos archivos lado a lado.';
-  document.title = 'Calidad y comparativa — sin conexión';
-});
-['dragenter', 'dragover', 'dragleave', 'drop'].forEach(t => addEventListener(t, e => {
-  if (!body.classList.contains('mode-quality')) return;
-  e.preventDefault();
-  if (!(e.target.closest && e.target.closest('.qdrop'))) {
-    e.stopImmediatePropagation();
-    if (t === 'drop' && e.dataTransfer) fill([...e.dataTransfer.files]);   /* soltar en cualquier parte llena A y B */
-  }
-}, true));
-/* reparte archivos en A y B: con dos o más, el primero va a A y el segundo a B */
-function fill(files, id) {
-  files = files.filter(f => f); if (!files.length) return;
-  window.Visor && Visor.workspace.add(files, { quiet: true });
-  const other = id === 'B' ? 'A' : 'B';
-  if (files.length === 1) { loaders[id || (slots.A && !slots.B ? 'B' : 'A')](files[0]); return; }
-  const first = id === 'B' ? 'B' : 'A';
-  loaders[first](files[0]); loaders[other](files[1]);
-  if (files.length > 2) { const m = q('#qmsg'); m.replaceChildren(); const n = document.createElement('p'); n.className = 'alert ok'; n.textContent = 'Se comparan dos archivos a la vez: usé «' + files[0].name + '» (' + first + ') y «' + files[1].name + '» (' + other + '). Cambia cualquiera tocando su casilla.'; m.append(n); }
-}
-
-/* ---- imagen ---- */
-function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-function luma(src, w, h) {
-  const x = canvas(w, h).getContext('2d', { willReadFrequently: true });
-  x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(src, 0, 0, w, h);
-  const d = x.getImageData(0, 0, w, h).data, g = new Float32Array(w * h);
-  for (let i = 0; i < g.length; i++) g[i] = .299 * d[i * 4] + .587 * d[i * 4 + 1] + .114 * d[i * 4 + 2];
-  return g;
-}
-/* todo se mide a 1280 px de lado largo, para que dos archivos de distinto tamaño sean comparables */
-function pixelStats(src, W, H) {
-  const k = 1280 / Math.max(W, H), w = Math.max(3, Math.round(W * k)), h = Math.max(3, Math.round(H * k)), g = luma(src, w, h);
-  let s = 0, s2 = 0, n = 0, mean = 0, m2 = 0, lo = 0, hi = 0;
-  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-    const i = y * w + x, l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - w] - g[i + w]; s += l; s2 += l * l; n++;
-  }
-  for (const v of g) { mean += v; m2 += v * v; if (v <= 2) lo++; if (v >= 253) hi++; }
-  mean /= g.length;
-  return { sharp: s2 / n - (s / n) ** 2, mean, contrast: Math.sqrt(Math.max(0, m2 / g.length - mean * mean)), lo: 100 * lo / g.length, hi: 100 * hi / g.length };
-}
-function jpegQuality(u) {
-  let p = 2;
-  while (p + 4 < u.length && u[p] === 0xFF) {
-    const m = u[p + 1]; if (m === 0xDA) break;
-    const len = (u[p + 2] << 8) | u[p + 3];
-    if (m === 0xDB) for (let i = p + 4; i < p + 2 + len;) {
-      const wide = u[i] >> 4, id = u[i] & 15; i++; let sum = 0;
-      for (let j = 0; j < 64; j++) sum += wide ? (u[i + 2 * j] << 8) | u[i + 2 * j + 1] : u[i + j];
-      i += wide ? 128 : 64;
-      if (id === 0) { const sc = sum * 100 / 3688; return Math.max(1, Math.min(100, Math.round(sc <= 100 ? (200 - sc) / 2 : 5000 / sc))); }
-    }
-    p += 2 + len;
-  }
-  return null;
-}
-const resName = (w, h) => { const L = Math.max(w, h), S = Math.min(w, h); return L >= 7680 || S >= 4320 ? '8K' : L >= 3840 || S >= 2160 ? '4K' : L >= 2560 || S >= 1440 ? '1440p (2K)' : L >= 1920 || S >= 1080 ? '1080p (Full HD)' : L >= 1280 || S >= 720 ? '720p (HD)' : S >= 480 ? '480p (SD)' : 'baja resolución'; };
-const aspect = (w, h) => { let a = w, b = h; while (b) [a, b] = [b, a % b]; return w / a <= 50 ? `${w / a}:${h / a}` : num(w / h, 2) + ':1'; };
-
-/* fila: [clave, etiqueta, texto, valor numérico, mejor: 1 = más, -1 = menos, 0 = sin ganador] */
-const row = (R, sec, key, label, text, v, better) => R.push({ sec, key, label, text, v, better: better || 0 });
-function visualRows(R, st) {
-  row(R, 'Imagen', 'sharp', 'Nitidez (detalle de bordes)', num(st.sharp), st.sharp, 1);
-  row(R, 'Imagen', 'bright', 'Brillo medio', num(st.mean / 2.55) + ' %');
-  row(R, 'Imagen', 'contrast', 'Contraste', num(st.contrast, 1));
-  row(R, 'Imagen', 'lo', 'Negros empastados', num(st.lo, 1) + ' %', st.lo, -1);
-  row(R, 'Imagen', 'hi', 'Blancos quemados', num(st.hi, 1) + ' %', st.hi, -1);
-}
-
-/* ---- contenedor MP4 / MOV ---- */
-const CODECS = { avc1: 'H.264 (AVC)', avc3: 'H.264 (AVC)', hvc1: 'H.265 (HEVC)', hev1: 'H.265 (HEVC)', av01: 'AV1', vp09: 'VP9', mp4v: 'MPEG-4', apch: 'ProRes 422 HQ', apcn: 'ProRes 422', dvh1: 'Dolby Vision', mp4a: 'AAC / MPEG-4 audio', 'ac-3': 'Dolby Digital', 'ec-3': 'Dolby Digital Plus', Opus: 'Opus', alac: 'Apple Lossless', fLaC: 'FLAC', sowt: 'PCM sin comprimir', twos: 'PCM sin comprimir', lpcm: 'PCM sin comprimir', samr: 'AMR (voz)' };
-async function mp4Tracks(file) {
-  const u = (await mp4Mini(file)).mini, dv = new DataView(u.buffer, u.byteOffset, u.byteLength);
-  const kids = b => mp4Boxes(u, b.start + b.hs, b.end), find = (b, t) => b && kids(b).find(x => x.type === t);
-  const moov = mp4Boxes(u, 0, u.length).find(b => b.type === 'moov'); if (!moov) return [];
-  return kids(moov).filter(b => b.type === 'trak').map(tr => {
-    try {
-      const mdia = find(tr, 'mdia'), hd = find(mdia, 'hdlr'), md = find(mdia, 'mdhd'), stbl = find(find(mdia, 'minf'), 'stbl');
-      const type = fourcc(u, hd.start + hd.hs + 8), p = md.start + md.hs, v1 = u[p] === 1;
-      const ts = dv.getUint32(p + (v1 ? 20 : 12)), d = v1 ? Number(dv.getBigUint64(p + 24)) : dv.getUint32(p + 16), secs = ts ? d / ts : 0;
-      const sd = find(stbl, 'stsd'), e = sd.start + sd.hs + 8, code = fourcc(u, e + 4), t = { type, code, codec: CODECS[code] || code.trim(), secs };
-      const sz = find(stbl, 'stsz');
-      if (sz) {
-        const q0 = sz.start + sz.hs + 4, fixed = dv.getUint32(q0), n = dv.getUint32(q0 + 4); let bytes = fixed * n;
-        if (!fixed) for (let i = 0; i < n && q0 + 12 + 4 * i <= sz.end; i++) bytes += dv.getUint32(q0 + 8 + 4 * i);
-        t.samples = n;
-        /* en PCM antiguo stsz cuenta muestras de 1 byte: ahí no sirve para la tasa de bits */
-        if (secs && bytes && !(type === 'soun' && fixed === 1)) t.rate = bytes * 8 / secs;
-      }
-      if (type === 'vide') {
-        t.w = dv.getUint16(e + 32); t.h = dv.getUint16(e + 34);
-        for (const b of mp4Boxes(u, e + 86, e + dv.getUint32(e))) if (b.type === 'colr' && fourcc(u, b.start + 8).startsWith('ncl')) { const tf = dv.getUint16(b.start + 14); t.hdr = tf === 16 ? 'HDR (PQ)' : tf === 18 ? 'HDR (HLG)' : 'SDR'; }
-      }
-      if (type === 'soun') { t.ch = dv.getUint16(e + 24); t.sr = dv.getUint32(e + 32) >>> 16; }
-      return t;
-    } catch (err) { return null; }
-  }).filter(Boolean);
-}
-
-/* ---- audio ---- */
-function fft(re, im) {
-  const n = re.length;
-  for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j |= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
-  for (let len = 2; len <= n; len <<= 1) {
-    const a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a);
-    for (let i = 0; i < n; i += len) for (let j = 0, cr = 1, ci = 0; j < len / 2; j++) {
-      const x = i + j, y = x + len / 2, vr = re[y] * cr - im[y] * ci, vi = re[y] * ci + im[y] * cr;
-      re[y] = re[x] - vr; im[y] = im[x] - vi; re[x] += vr; im[x] += vi; [cr, ci] = [cr * wr - ci * wi, cr * wi + ci * wr];
-    }
-  }
-}
-async function audioStats(file) {
-  const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-  const buf = await new AC(1, 1, 48000).decodeAudioData(await file.arrayBuffer());
-  const chs = [...Array(buf.numberOfChannels).keys()].map(i => buf.getChannelData(i)), len = buf.length, sr = buf.sampleRate;
-  let peak = 0, sq = 0, clips = 0;
-  for (const d of chs) { let run = 0; for (let i = 0; i < len; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; sq += a * a; if (a >= .999) { if (++run === 3) clips++; } else run = 0; } await tick(); }
-  const win = Math.round(sr * .05), levels = [];
-  for (let s = 0; s + win <= len; s += win) { let e = 0; for (const d of chs) for (let i = s; i < s + win; i++) e += d[i] * d[i]; levels.push(Math.sqrt(e / (win * chs.length))); }
-  levels.sort((a, b) => a - b);
-  const N = 4096, top = new Float64Array(N / 2), count = Math.min(300, Math.floor(len / N));
-  for (let k = 0; k < count; k++) {
-    const s = Math.floor((len - N) * (k + .5) / count);
-    for (const d of chs.slice(0, 2)) {
-      const re = new Float64Array(N), im = new Float64Array(N);
-      for (let i = 0; i < N; i++) re[i] = d[s + i] * (.5 - .5 * Math.cos(2 * Math.PI * i / (N - 1)));
-      fft(re, im);
-      for (let i = 0; i < N / 2; i++) top[i] = Math.max(top[i], re[i] * re[i] + im[i] * im[i]);
-    }
-    if (k % 25 === 0) await tick();
-  }
-  let mx = 0; for (const v of top) mx = Math.max(mx, v);
-  let cut = 0; for (let i = N / 2 - 1; i > 0; i--) if (mx && top[i] > mx * 1e-7) { cut = (i + 1) * sr / N; break; }
-  let same = false; if (chs.length === 2) { same = true; for (let i = 0; i < len; i += 7) if (Math.abs(chs[0][i] - chs[1][i]) > 1e-4) { same = false; break; } }
-  return { channels: chs.length, secs: buf.duration, peak: db(peak), rms: db(Math.sqrt(sq / (len * chs.length || 1))), clips,
-    floor: levels.length ? db(levels[Math.floor(levels.length * .1)]) : -Infinity, cut: count ? cut : null, same };
-}
-const chName = n => (n === 1 ? 'Mono' : n === 2 ? 'Estéreo' : n + ' canales');
-function audioRows(R, a, notes) {
-  row(R, 'Audio', 'ach2', 'Canales detectados', chName(a.channels) + (a.same ? ' (los dos son iguales: en la práctica es mono)' : ''), a.same ? 1 : a.channels, 1);
-  if (a.cut) row(R, 'Audio', 'cut', 'Frecuencia máxima con señal (aprox.)', hz(a.cut), a.cut, 1);
-  row(R, 'Audio', 'rms', 'Volumen medio (RMS)', dbt(a.rms));
-  row(R, 'Audio', 'peak', 'Pico máximo', dbt(a.peak));
-  row(R, 'Audio', 'clip', 'Tramos saturados', num(a.clips), a.clips, -1);
-  row(R, 'Audio', 'floor', 'Nivel en los momentos más callados', dbt(a.floor));
-  if (a.clips > 10) notes.push('El audio tiene saturación (recortes): puede sonar distorsionado.');
-  if (a.rms < -35 && isFinite(a.rms)) notes.push('El audio está muy bajo de volumen.');
-  if (a.cut && a.cut < 12000) notes.push('El audio casi no tiene agudos: suena apagado, a llamada o a archivo muy comprimido (o el contenido simplemente no los tiene).');
-}
-
-/* ---- video ---- */
-const once = (el, ok, ms) => new Promise((res, rej) => {
-  const done = f => { clearTimeout(t); el.removeEventListener(ok, good); el.removeEventListener('error', bad); f(); };
-  const good = () => done(res), bad = () => done(() => rej(new Error('El navegador no puede reproducir este formato.')));
-  const t = setTimeout(bad, ms || 15000); el.addEventListener(ok, good); el.addEventListener('error', bad);
-});
-async function seek(v, t) { if (Math.abs(v.currentTime - t) < .001 && v.readyState >= 2) return; const p = once(v, 'seeked', 8000); v.currentTime = t; await p; }
-async function openVideo(url) {
-  const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.playsInline = true;
-  const p = once(v, 'loadedmetadata'); v.src = url; await p;
-  if (!isFinite(v.duration)) { const p2 = once(v, 'durationchange', 8000); v.currentTime = 1e9; await p2.catch(() => {}); await seek(v, 0).catch(() => {}); }
-  if (v.readyState < 2 && v.videoWidth) await once(v, 'loadeddata').catch(() => {});
-  return v;
-}
-
-/* ---- análisis de un archivo ---- */
-const IMG_EXT = /^(jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?|svg)$/, AUD_EXT = /^(mp3|wav|m4a|aac|ogg|oga|opus|flac|weba|amr)$/;
-async function analyzeMedia(file, say) {
-  const ext = extOf(file.name), url = URL.createObjectURL(file), R = [], notes = [];
-  const out = { file, url, rows: R, notes };
-  try {
-    if (!file.size) throw new Error('El archivo está vacío.');
-    const head = new Uint8Array(await file.slice(0, 262144).arrayBuffer());
-    row(R, 'Archivo', 'size', 'Tamaño', fmtSize(file.size), file.size);
-    row(R, 'Archivo', 'fmt', 'Formato', (ext || file.type || '?').toUpperCase());
-    if (file.type.startsWith('image/') || IMG_EXT.test(ext)) {
-      say('Analizando la imagen…');
-      let bm; try { bm = await createImageBitmap(file); } catch (e) { throw new Error('Este navegador no puede abrir esa imagen' + (/hei[cf]|tif/.test(ext) ? ' (HEIC y TIFF casi nunca se abren; conviértela a JPG o PNG).' : '.')); }
-      const w = bm.width, h = bm.height; if (w * h > MAX_IMG_PX) throw new Error('La imagen es demasiado grande para analizarla aquí.');
-      Object.assign(out, { kind: 'image', w, h, el: bm });
-      row(R, 'Archivo', 'res', 'Resolución', `${num(w)} × ${num(h)} px · ${resName(w, h)}`, w * h, 1);
-      row(R, 'Archivo', 'mp', 'Megapíxeles', num(w * h / 1e6, 2) + ' MP');
-      row(R, 'Archivo', 'ar', 'Proporción', aspect(w, h));
-      row(R, 'Archivo', 'bpp', 'Bits por píxel', num(file.size * 8 / (w * h), 2));
-      if (head[0] === 0xFF && head[1] === 0xD8) { const jq = jpegQuality(head); if (jq) { row(R, 'Archivo', 'jq', 'Calidad JPEG estimada', jq + ' / 100', jq, 1); if (jq < 70) notes.push('Compresión JPEG fuerte: es probable que se vean bloques o halos.'); } }
-      if (head[0] === 0x89 && head[1] === 0x50) row(R, 'Archivo', 'depth', 'Profundidad de color', head[24] + ' bits por canal');
-      const st = pixelStats(bm, w, h); visualRows(R, st);
-      if (ext === 'gif') notes.push('En GIF u otras imágenes animadas solo se analiza el primer cuadro.');
-    } else {
-      say('Leyendo el archivo…');
-      let tracks = [];
-      if (isMp4(head)) tracks = await mp4Tracks(file).catch(() => []);
-      const vt = tracks.find(t => t.type === 'vide'), at = tracks.find(t => t.type === 'soun');
-      let v = null; try { v = await openVideo(url); } catch (e) { if (!vt && !at) throw new Error('No puedo leer este archivo como imagen, video ni audio.'); notes.push('Este navegador no puede reproducir el video (códec ' + ((vt || at).codec) + '): solo muestro los datos del contenedor, sin medir la imagen.'); }
-      const w = (v && v.videoWidth) || (vt && vt.w) || 0, h = (v && v.videoHeight) || (vt && vt.h) || 0, video = !!w && !AUD_EXT.test(ext);
-      const secs = (v && isFinite(v.duration) && v.duration) || (vt || at || {}).secs || 0;
-      Object.assign(out, { kind: video ? 'video' : 'audio', w, h, secs, el: v, playable: !!v });
-      if (secs) { row(R, 'Archivo', 'dur', 'Duración', dur(secs), secs); row(R, 'Archivo', 'rate', 'Tasa de bits total', kbps(file.size * 8 / secs), file.size * 8 / secs); }
-      if (video) {
-        row(R, 'Video', 'res', 'Resolución', `${num(w)} × ${num(h)} px · ${resName(w, h)}`, w * h, 1);
-        row(R, 'Video', 'ar', 'Proporción', aspect(w, h));
-        if (vt) {
-          row(R, 'Video', 'vc', 'Códec de video', vt.codec);
-          const fps = vt.samples && vt.secs ? vt.samples / vt.secs : 0;
-          if (fps) row(R, 'Video', 'fps', 'Cuadros por segundo (promedio)', num(fps, 2) + ' fps', fps, 1);
-          if (vt.rate) { row(R, 'Video', 'vr', 'Tasa de bits de video', kbps(vt.rate), vt.rate); if (fps) row(R, 'Video', 'bpf', 'Bits por píxel por cuadro', num(vt.rate / (w * h * fps), 3)); }
-          if (vt.hdr) row(R, 'Video', 'hdr', 'Rango dinámico', vt.hdr);
-        } else notes.push('Los FPS, códecs y tasas por pista solo se leen en MP4, MOV, M4A y 3GP.');
-      }
-      if (at) {
-        row(R, 'Audio', 'ac', 'Códec de audio', at.codec);
-        if (at.sr) row(R, 'Audio', 'sr', 'Frecuencia de muestreo', hz(at.sr), at.sr, 1);
-        if (at.ch) row(R, 'Audio', 'ach', 'Canales declarados', chName(at.ch));
-        if (at.rate) row(R, 'Audio', 'ar2', 'Tasa de bits de audio', kbps(at.rate), at.rate);
-      }
-      if (head[0] === 0x52 && head[8] === 0x57 && fourcc(head, 12) === 'fmt ') { const d = new DataView(head.buffer); row(R, 'Audio', 'sr', 'Frecuencia de muestreo', hz(d.getUint32(24, true)), d.getUint32(24, true), 1); row(R, 'Audio', 'bits', 'Bits por muestra', d.getUint16(34, true) + ' bits', d.getUint16(34, true), 1); }
-      if (video && v && v.videoWidth) {
-        const acc = {}; let n = 0;
-        for (let i = 0; i < 5; i++) {
-          say(`Midiendo la imagen: cuadro ${i + 1} de 5…`);
-          try { await seek(v, secs * (i + .5) / 5); const st = pixelStats(v, w, h); for (const k in st) acc[k] = (acc[k] || 0) + st[k]; n++; } catch (e) { break; }
-        }
-        if (n) { for (const k in acc) acc[k] /= n; visualRows(R, acc); }
-      }
-      if (file.size > MAX_AUDIO) notes.push('El archivo pasa de 300 MB: no analizo la señal de audio para no agotar la memoria.');
-      else { say('Analizando el audio…'); try { const a = await audioStats(file); audioRows(R, a, notes); } catch (e) { notes.push(video ? 'No encontré una pista de audio que este navegador pueda decodificar.' : 'Este navegador no puede decodificar la señal de audio.'); } }
-    }
-    return out;
-  } catch (e) { URL.revokeObjectURL(url); throw e; }
-}
-
-/* ---- parecido entre A y B ---- */
-function similarity(a, b, w, h) {
-  const x = luma(a, w, h), y = luma(b, w, h); let se = 0, sum = 0, n = 0;
-  for (let i = 0; i < x.length; i++) se += (x[i] - y[i]) ** 2;
-  for (let r = 0; r + 8 <= h; r += 8) for (let c = 0; c + 8 <= w; c += 8) {
-    let mx = 0, my = 0, vx = 0, vy = 0, cv = 0;
-    for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const k = (r + j) * w + c + i; mx += x[k]; my += y[k]; vx += x[k] * x[k]; vy += y[k] * y[k]; cv += x[k] * y[k]; }
-    mx /= 64; my /= 64; vx = vx / 64 - mx * mx; vy = vy / 64 - my * my; cv = cv / 64 - mx * my;
-    sum += ((2 * mx * my + 6.5025) * (2 * cv + 58.5225)) / ((mx * mx + my * my + 6.5025) * (vx + vy + 58.5225)); n++;
-  }
-  return { mse: se / x.length, ssim: n ? sum / n : 1 };
-}
-/* Busca el desfase d (tiempo de B = tiempo de A + d) con correlación normalizada, que no cambia con brillo ni contraste.
-   Primero prueba «mismos instantes» (un video es la continuación del otro); si no coincide, explora ±15 s y afina. */
-async function findOffset(A, B) {
-  const refs = [], small = Math.min(A.secs, B.secs), norm = x => { const m = x.reduce((t, v) => t + v, 0) / x.length, z = Array.from(x, v => v - m), sd = Math.sqrt(z.reduce((t, v) => t + v * v, 0) / z.length); return sd < 8 ? null : z.map(v => v / sd); };
-  for (const p of [.5, .3, .7, .15, .85, .4, .6]) { if (refs.length >= 3) break; await seek(A.el, small * p); const z = norm(luma(A.el, 32, 32)); if (z) refs.push({ t: small * p, z }); }
-  if (!refs.length) return { delta: 0 };
-  const score = async d => { let s = 0; for (const r of refs) { await seek(B.el, Math.min(B.secs - .05, Math.max(0, r.t + d))); const y = norm(luma(B.el, 32, 32)); s += y ? 1 - r.z.reduce((t, v, i) => t + v * y[i], 0) / r.z.length : 1; } return s / refs.length; };
-  let best = { d: 0, s: await score(0) };
-  if (best.s > .1) {
-    for (let d = -15; d <= 15; d += 1) if (d) { const s = await score(d); if (s < best.s) best = { d, s }; }
-    const c = best.d; for (let d = c - 1; d <= c + 1; d += .1) { const s = await score(d); if (s < best.s) best = { d: Math.round(d * 100) / 100, s }; }
-  }
-  return { delta: best.s > .25 ? 0 : best.d };
-}
-async function compare(A, B) {
-  const visual = m => m.kind === 'image' || (m.kind === 'video' && m.playable);
-  if (!visual(A) || !visual(B)) return null;
-  if (Math.abs(A.w / A.h - B.w / B.h) / (A.w / A.h) > .02) return { why: 'No calculo el parecido porque A y B tienen proporciones distintas.' };
-  const small = A.w * A.h <= B.w * B.h ? A : B, k = Math.min(1, 1280 / Math.max(small.w, small.h)), w = Math.max(8, Math.round(small.w * k)), h = Math.max(8, Math.round(small.h * k));
-  const vids = [A, B].filter(m => m.kind === 'video');
-  if (vids.length === 1) return { why: 'No calculo el parecido entre una imagen y un video.' };
-  const res = [];
-  if (!vids.length) res.push(similarity(A.el, B.el, w, h));
-  let delta = 0, lo = 0, hi = Math.min(A.secs, B.secs);
-  if (vids.length === 2 && Math.abs(A.secs - B.secs) > .5) ({ delta } = await findOffset(A, B));
-  if (vids.length === 2) { lo = Math.max(0, -delta); hi = Math.min(A.secs, B.secs - delta); if (hi - lo < 1) return { why: 'Los dos videos no comparten un tramo en común, así que no hay fotogramas que comparar.' }; }
-  if (vids.length) for (let i = 0; i < 5; i++) { const t = lo + (hi - lo) * (i + .5) / 5; await seek(A.el, t); await seek(B.el, t + delta); res.push(similarity(A.el, B.el, w, h)); }
-  const mse = res.reduce((s, r) => s + r.mse, 0) / res.length, ssim = res.reduce((s, r) => s + r.ssim, 0) / res.length;
-  return { w, h, ssim, psnr: mse ? 10 * Math.log10(65025 / mse) : Infinity, note: vids.length === 2 && Math.abs(A.secs - B.secs) > .5 ? 'Los videos duran distinto: se comparó el tramo que comparten (' + (hi - lo).toFixed(1) + ' s)' + (Math.abs(delta) > .04 ? ', con B desplazado ' + (delta > 0 ? '+' : '') + delta.toFixed(2) + ' s respecto a A.' : ', en los mismos instantes.') : '' };
-}
-
-/* ---- interfaz ---- */
-const slots = { A: null, B: null }, busy = { A: 0, B: 0 }, boxes = {}, loaders = {};
-window.__qual = { load: (id, f) => loaders[id](f), fill, clear: () => document.querySelectorAll('#qslots .linkbtn').forEach(b => { if (!b.hidden) b.click(); }) };
-const results = q('#qres');
-function makeSlot(id) {
-  const inp = h('input', { type: 'file', hidden: true, multiple: true, accept: 'image/*,video/*,audio/*,.mkv,.mov,.m4a,.flac,.opus' });
-  const title = h('span', { class: 'drop-title' }), sub = h('span', { class: 'drop-types' });
-  const btn = h('button', { type: 'button', class: 'drop tdrop qdrop' }, title, sub);
-  const clear = h('button', { type: 'button', class: 'linkbtn', hidden: true, onclick: () => { busy[id]++; drop(id); idle(); draw(); } }, 'Quitar ' + id);
-  const idle = () => { const m = slots[id]; title.textContent = m ? id + ': ' + m.file.name : id === 'A' ? 'Archivo A' : 'Archivo B (para comparar)'; sub.textContent = m ? 'Toca o arrastra para cambiarlo' : 'Arrastra o elige uno o dos archivos (imagen, video o audio)'; clear.hidden = !m; };
-  async function load(file) {
-    if (!file) return;
-    const turn = ++busy[id]; q('#qmsg').replaceChildren(); title.textContent = id + ': ' + file.name;
-    try {
-      const m = await analyzeMedia(file, t => { if (turn === busy[id]) sub.textContent = t; });
-      if (turn !== busy[id]) return URL.revokeObjectURL(m.url);
-      drop(id); slots[id] = m; idle(); await draw();
-    } catch (e) { console.error(e); if (turn !== busy[id]) return; q('#qmsg').append(h('p', { class: 'alert err' }, id + ' · ' + file.name + ': ' + (e.message || 'No pude analizarlo.'))); idle(); }
-  }
-  btn.onclick = () => inp.click(); inp.onchange = () => { fill([...inp.files], id); inp.value = ''; };
-  btn.addEventListener('dragover', () => btn.classList.add('over'));
-  btn.addEventListener('dragleave', () => btn.classList.remove('over'));
-  btn.addEventListener('drop', e => { e.stopPropagation(); btn.classList.remove('over'); fill([...e.dataTransfer.files], id); });
-  loaders[id] = load;
-  idle(); boxes[id] = h('div', { class: 'qslot' }, btn, inp, clear); return boxes[id];
-}
-function drop(id) { if (slots[id]) { URL.revokeObjectURL(slots[id].url); slots[id] = null; } }
-
-function player(m) {
-  if (m.kind === 'image') return h('img', { src: m.url, alt: m.file.name });
-  return h(m.kind, { src: m.url, controls: true, preload: 'metadata', playsInline: true });
-}
-function wipeView(A, B) {
-  const mk = m => { const e = player(m); if (m.kind === 'video') { e.controls = false; e.muted = true; e.preload = 'auto'; e.addEventListener('loadedmetadata', () => { e.currentTime = 0.01; }, { once: true }); } return e; };
-  const a = mk(A), b = mk(B), top = h('div', { class: 'qtop' }, a), line = h('i', { class: 'qline' });
-  const inner = h('div', { class: 'qinner' }, b, top, line), stage = h('div', { class: 'qstage' }, inner);
-  stage.style.aspectRatio = A.w + ' / ' + A.h;
-  const pos = { v: 50 };   // posición del divisor, en % de la parte visible del recuadro
-  const zoom = h('select', { 'aria-label': 'Zoom', onchange: () => { inner.style.width = inner.style.height = zoom.value * 100 + '%'; set(); } }, [1, 2, 4, 8].map(z => h('option', { value: z, text: 'Zoom ' + z + '×' })));
-  const set = () => {
-    const z = +zoom.value, w = stage.clientWidth || 1, edge = Math.max(0, Math.min(100, (stage.scrollLeft / w + pos.v / 100) / z * 100));
-    top.style.clipPath = `inset(0 ${100 - edge}% 0 0)`; line.style.left = edge + '%';
-    line.style.setProperty('--ky', (stage.scrollTop + stage.clientHeight / 2) + 'px'); line.style.setProperty('--kt', pos.v > 90 ? '-100%' : pos.v < 10 ? '0%' : '-50%');
-    line.setAttribute('aria-valuenow', String(Math.round(pos.v)));
-  };
-  Object.entries({ role: 'slider', tabindex: '0', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': 'Divisor entre A y B: arrástralo o usa las flechas' }).forEach(([k, v]) => line.setAttribute(k, v));
-  const drag = e => { const r = stage.getBoundingClientRect(); pos.v = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)); set(); };
-  line.addEventListener('pointerdown', e => { e.preventDefault(); line.setPointerCapture(e.pointerId); line.onpointermove = drag; });
-  for (const ev of ['pointerup', 'pointercancel']) line.addEventListener(ev, () => { line.onpointermove = null; });
-  line.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); pos.v = Math.max(0, Math.min(100, pos.v + (e.key === 'ArrowLeft' ? -2 : 2))); set(); } });
-  stage.onscroll = set; new ResizeObserver(set).observe(stage); set();   // se recalcula al tener tamaño real (antes quedaba a la izquierda)
-  const box = h('div', { class: 'tpanel' }, h('h2', { text: 'Comparador visual' }), h('p', { class: 'help', text: 'A se ve a la izquierda del divisor y B a la derecha. Arrastra el divisor sobre la imagen. Con zoom, desplaza la imagen para revisar detalles.' }), stage, h('div', { class: 'trow' }, zoom));
-  if (A.kind === 'video') {
-    const time = h('input', { type: 'range', min: 0, max: Math.min(A.secs, B.secs), step: .01, value: 0, 'aria-label': 'Momento del video' });
-    const stop = () => { a.pause(); b.pause(); play.textContent = 'Reproducir ambos'; };
-    const play = h('button', { type: 'button', class: 'btn', onclick: () => { if (!a.paused) return stop(); b.currentTime = a.currentTime; a.play(); b.play(); play.textContent = 'Pausar'; } }, 'Reproducir ambos');
-    time.oninput = () => { stop(); a.currentTime = b.currentTime = +time.value; };
-    a.ontimeupdate = () => { time.value = a.currentTime; if (!a.paused && Math.abs(a.currentTime - b.currentTime) > .15) b.currentTime = a.currentTime; };
-    a.onended = stop;
-    box.append(h('p', { class: 'help', text: 'Momento del video' }), time, h('div', { class: 'trow' }, play));
-  }
-  return box;
-}
-let drawTurn = 0;
-async function draw() {
-  const turn = ++drawTurn, { A, B } = slots, list = [A, B].filter(Boolean);
-  results.querySelectorAll('video,audio').forEach(m => m.pause());
-  results.replaceChildren(); if (!list.length) return;
-  const two = list.length === 2, kids = [];
-  kids.push(h('div', { class: 'qprev' + (two ? ' two' : '') }, ['A', 'B'].filter(k => slots[k]).map(k => h('figure', null, player(slots[k]), h('figcaption', { text: k + ' · ' + slots[k].file.name })))));
-  const keys = [];
-  for (const m of list) for (const r of m.rows) if (!keys.some(k => k.key === r.key)) keys.push(r);
-  const wins = { A: 0, B: 0 }, tbl = h('table', { class: 'qtable' });
-  tbl.append(h('thead', null, h('tr', null, h('th', { text: 'Medida' }), two ? [h('th', { text: 'A' }), h('th', { text: 'B' })] : h('th', { text: 'Resultado' }))));
-  const tb = h('tbody'); tbl.append(tb);
-  for (const sec of ['Archivo', 'Video', 'Imagen', 'Audio']) {
-    const rs = keys.filter(k => k.sec === sec); if (!rs.length) continue;
-    tb.append(h('tr', { class: 'qsec' }, h('th', { colSpan: two ? 3 : 2, text: sec })));
-    for (const k of rs) {
-      const cells = list.map(m => m.rows.find(r => r.key === k.key));
-      let win = -1;
-      if (two && A.kind === B.kind && k.better && cells[0] && cells[1]) { const [x, y] = [cells[0].v, cells[1].v]; if (Math.abs(x - y) > Math.max(Math.abs(x), Math.abs(y)) * (k.key === 'cut' ? .2 : .03) && !((k.key === 'lo' || k.key === 'hi') && Math.abs(x - y) < .5)) { win = (x - y) * k.better > 0 ? 0 : 1; wins[win ? 'B' : 'A']++; } }
-      tb.append(h('tr', null, h('th', { scope: 'row', text: k.label }), cells.map((c, i) => h('td', { class: win === i ? 'win' : '' }, c ? c.text : '—', win === i ? h('span', { class: 'qbadge', text: 'mejor' }) : null))));
-    }
-  }
-  if (two) {
-    const s = h('div', { class: 'note info' });
-    if (A.kind !== B.kind) s.textContent = 'A y B son de tipos distintos: muestro sus datos sin elegir ganador.';
-    else s.textContent = `Medidas a favor: A ${wins.A} · B ${wins.B}. No todas pesan igual: es una guía, no un veredicto. Mira también el comparador y escucha ambos.`;
-    kids.push(s);
-  }
-  const simBox = h('div'); kids.push(simBox, h('div', { class: 'qscroll' }, tbl));
-  for (const [k, m] of Object.entries(slots)) if (m) for (const n of m.notes) kids.push(h('p', { class: 'note warn', text: (two ? k + ': ' : '') + n }));
-  if (two && A.kind === B.kind && A.kind !== 'audio' && (A.kind === 'image' || (A.playable && B.playable))) kids.push(wipeView(A, B));
-  results.append(...kids);
-  if (two) {
-    simBox.replaceChildren(h('p', { class: 'note info', text: 'Calculando qué tanto se parecen…' }));
-    let s; try { s = await compare(A, B); } catch (e) { console.error(e); s = { why: 'No pude comparar los cuadros.' }; }
-    if (turn !== drawTurn) return;
-    simBox.replaceChildren(); if (!s) return;
-    simBox.append(h('p', { class: 'note info', text: s.why || `Parecido visual entre A y B: SSIM ${num(s.ssim, 4)} (1 = idénticos) · PSNR ${isFinite(s.psnr) ? num(s.psnr, 1) + ' dB' : 'infinito (sin diferencias)'}. Comparados a ${s.w} × ${s.h} px${A.kind === 'video' ? ', en 5 momentos' : ''}. Solo tiene sentido si son versiones del mismo contenido; no dice cuál es mejor.` }));
-    if (s.note) simBox.append(h('p', { class: 'note info', text: s.note }));
-  }
-}
-q('#qslots').append(makeSlot('A'), makeSlot('B'));
-})();
-</script>
-<script>
 /* ============================== Limpiar varios archivos ============================== */
 (function () {
 'use strict';
@@ -7862,7 +7446,7 @@ let running = false, lastZip = null, paused = false, stop = false, saved = true;
 const unsaved = () => !saved && items.some(i => i.out);
 
 function leave() { body.classList.remove('mode-batch'); tab.setAttribute('aria-pressed', 'false'); }
-['#m-meta', '#m-tools', '#m-qual'].forEach(s => q(s).addEventListener('click', leave));
+['#m-meta', '#m-tools'].forEach(s => q(s).addEventListener('click', leave));
 tab.addEventListener('click', () => {
   q('#m-meta').click();
   body.classList.add('mode-batch'); tab.setAttribute('aria-pressed', 'true'); q('#m-meta').setAttribute('aria-pressed', 'false');
@@ -8207,7 +7791,7 @@ window.Visor = (() => {
   let open = null;                        // { a, ids: [id…] }
   let hostId = null, entering = false, wasWorking = false, busy = 0;
   const H1 = $('header h1'), LEDE = $('header .lede'), HOME = { h1: H1.textContent, lede: LEDE.textContent, title: document.title };
-  const navIds = ['#m-meta', '#m-tools', '#m-qual', '#m-batch'];
+  const navIds = ['#m-meta', '#m-tools', '#m-batch'];
 
   /* botón «Volver» en la cabecera: cierra la vista y deja tus archivos en la bandeja */
   const BACK = h('button', { type: 'button', class: 'sh-back', id: 'sh-back', title: 'Volver a tus archivos', 'aria-label': 'Volver a tus archivos', hidden: true, onclick: () => close() });
@@ -8297,7 +7881,7 @@ window.Visor = (() => {
     else if (a.accepts(left)) run(a, left, { keep: true });
     else close(true);
   }
-  function resetEngines() { try { window.__batch.set([]); window.__tools.set([]); window.__qual.clear(); } catch (e) { console.error(e); } }
+  function resetEngines() { try { window.__batch.set([]); window.__tools.set([]); } catch (e) { console.error(e); } }
   async function removeEntry(e) {
     if (open && open.ids.includes(e.id) && !(await canLeave([e.file]))) return;
     V.workspace.remove(e.id);
@@ -9176,7 +8760,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   // src/features/visor/query.js
   var emptyFilters = () => ({ type: "", text: "", minDur: "", maxDur: "", minSize: "", minHeight: "" });
   function matches(it, f, { durUnit = 60, sizeUnit: sizeUnit2 = 1048576 } = {}) {
-    if (f.type && f.type === "v" !== it.video) return false;
+    if (f.type && f.type !== (it.audio ? "a" : it.video ? "v" : "i")) return false;
     if (f.minDur && !(it.duration >= f.minDur * durUnit)) return false;
     if (f.maxDur && !(it.duration <= f.maxDur * durUnit)) return false;
     if (f.minSize && !(it.file.size >= f.minSize * sizeUnit2)) return false;
@@ -9238,7 +8822,12 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
 
   // src/features/visor/analysis/probe.js
   var isVideoFile = (f) => /^video\//.test(f.type) || /\.(mp4|m4v|webm|mov|mkv|ogv)$/i.test(f.name);
-  var isMediaFile = (f) => /^(image|video)\//.test(f.type) || /\.(mkv|mov|m4v|avif|heic)$/i.test(f.name);
+  var isAudioFile = (f) => /^audio\//.test(f.type) || /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|weba|amr)$/i.test(f.name);
+  var isMediaFile = (f) => /^(image|video|audio)\//.test(f.type) || isAudioFile(f) || /\.(mkv|mov|m4v|avif|heic|heif|tiff?)$/i.test(f.name);
+  function blank(file) {
+    const audio = isAudioFile(file), video = !audio && isVideoFile(file);
+    return { video, audio, timed: audio || video, duration: 0, w: 0, h: 0, s: [], e: [], v: 5 };
+  }
   var waitFor = (el, ev) => new Promise((ok, no) => {
     const t = setTimeout(() => no(new Error("tiempo agotado")), 1e4);
     el.addEventListener(ev, () => {
@@ -9261,9 +8850,9 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     const at = async (t) => {
       if (stopped2()) throw new Error("stop");
       if (Math.abs(el.currentTime - t) > 1e-3) {
-        const seek = waitFor(el, "seeked");
+        const seek2 = waitFor(el, "seeked");
         el.currentTime = t;
-        await seek;
+        await seek2;
       }
       return signatureOf(el);
     };
@@ -9280,9 +8869,18 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     }
   }
   async function probe(file, stopped2) {
-    const url = URL.createObjectURL(file), video = isVideoFile(file);
-    const it = { video, duration: 0, s: [], e: [], v: 4 };
+    const url = URL.createObjectURL(file), it = blank(file), { video, audio } = it;
     try {
+      if (audio) {
+        const el2 = Object.assign(document.createElement("audio"), { preload: "metadata" });
+        const ready2 = waitFor(el2, "loadedmetadata");
+        el2.src = url;
+        await ready2;
+        it.duration = Number.isFinite(el2.duration) ? el2.duration : 0;
+        el2.removeAttribute("src");
+        el2.load();
+        return it;
+      }
       const el = video ? Object.assign(document.createElement("video"), { muted: true, preload: "auto" }) : new Image();
       const ready = waitFor(el, video ? "loadeddata" : "load");
       el.src = url;
@@ -9314,14 +8912,14 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       const times2 = [];
       await new Promise((done) => {
         const t = setTimeout(done, 3e3);
-        const tick = (_, m) => {
+        const tick2 = (_, m) => {
           times2.push(m.mediaTime);
           if (times2.length >= 40) {
             clearTimeout(t);
             done();
-          } else v.requestVideoFrameCallback(tick);
+          } else v.requestVideoFrameCallback(tick2);
         };
-        v.requestVideoFrameCallback(tick);
+        v.requestVideoFrameCallback(tick2);
         v.play().catch(done);
       });
       v.pause();
@@ -9426,16 +9024,16 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     }
   };
   async function idb(mode, fn) {
-    const db = await new Promise((ok, no) => {
+    const db2 = await new Promise((ok, no) => {
       const r = indexedDB.open("sr-mm", 1);
       r.onupgradeneeded = () => r.result.createObjectStore("a");
       r.onsuccess = () => ok(r.result);
       r.onerror = () => no(r.error);
     });
     return new Promise((ok, no) => {
-      const tx = db.transaction("a", mode), rq = fn(tx.objectStore("a"));
+      const tx = db2.transaction("a", mode), rq = fn(tx.objectStore("a"));
       tx.oncomplete = () => {
-        db.close();
+        db2.close();
         ok(rq?.result);
       };
       tx.onerror = () => no(tx.error);
@@ -9490,7 +9088,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       try {
         const keep = flag(KEEP);
         let r = keep ? await idb("readonly", (s) => s.get(keyOf(e))).catch(() => null) : null;
-        if (r?.v !== 4) {
+        if (r?.v !== 5) {
           r = await probe(e.file, stopped);
           const record = { ...r };
           if (keep) idb("readwrite", (s) => s.put(record, keyOf(e))).catch(() => {
@@ -9498,7 +9096,10 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         }
         cache.set(e.id, Object.assign(r, { file: e.file, id: e.id }));
       } catch (err) {
-        if (err.message !== "stop") state.unreadable++;
+        if (err.message !== "stop") {
+          state.unreadable++;
+          cache.set(e.id, Object.assign(blank(e.file), { unreadable: true, file: e.file, id: e.id }));
+        }
       }
       rebuild();
     }
@@ -9555,7 +9156,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
 
   // src/features/visor/gallery/gallery.js
   var V2 = window.Visor;
-  var resName = (it) => Math.min(it.w, it.h) >= 2160 ? "4K" : `${Math.min(it.w, it.h)}p`;
+  var resName = (it) => it.audio ? "Audio" : !it.w ? "Sin vista previa" : Math.min(it.w, it.h) >= 2160 ? "4K" : `${Math.min(it.w, it.h)}p`;
   var fullName = (it) => it.file.webkitRelativePath || it.file.name;
   function createGallery({ onClose, onOpen, onCompare, onSettings }) {
     const ui = { tab: "", sort: "name", desc: false, onlyMarked: false, filters: emptyFilters(), note: "" };
@@ -9587,7 +9188,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       filterBtn.setAttribute("aria-expanded", String(!filterPanel.hidden));
     }, icon("filter"), filterCount);
     filterBtn.setAttribute("aria-expanded", "false");
-    const tabs = [["", "Todo"], ["v", "Videos"], ["i", "Fotos"], ["dups", "Duplicados"]].map(([value, text]) => {
+    const tabs = [["", "Todo"], ["v", "Videos"], ["i", "Fotos"], ["a", "Audios"], ["dups", "Duplicados"]].map(([value, text]) => {
       const b = h("button", { type: "button", class: "vz-tab", text, onclick: async () => {
         ui.tab = value;
         render();
@@ -9697,7 +9298,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
           }, 450);
         },
         oncontextmenu: (e) => e.preventDefault()
-      }, h("img", { src: it.thumb, alt: "", loading: "lazy" }), it.video ? h("span", { class: "vz-dur", text: duration(it.duration) }) : null);
+      }, it.thumb ? h("img", { src: it.thumb, alt: "", loading: "lazy" }) : h("span", { class: "vz-noimg", text: it.audio ? "♪" : (it.file.name.split(".").pop() || "?").toUpperCase() }), it.timed && it.duration ? h("span", { class: "vz-dur", text: duration(it.duration) }) : null);
       for (const ev of ["pointerup", "pointerleave", "pointercancel"]) open2.addEventListener(ev, () => clearTimeout(timer));
       const check = button("vz-check", (on ? "Quitar de la selección " : "Seleccionar ") + it.file.name, (e) => toggle(it, e.shiftKey), icon("check"));
       check.setAttribute("aria-pressed", String(on));
@@ -9777,6 +9378,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       const groupCount = duplicatesReady() ? liveGroups().length : null;
       for (const b of tabs) {
         b.setAttribute("aria-pressed", String(b.dataset.value === ui.tab));
+        if (b.dataset.value === "a") b.hidden = !all.some((i) => i.audio);
         if (b.dataset.value === "dups") {
           b.textContent = groupCount == null ? "Duplicados" : `Duplicados (${groupCount})`;
           b.disabled = all.length < 2;
@@ -9818,6 +9420,12 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     return {
       root,
       render,
+      choose(list) {
+        selected.clear();
+        list.slice(0, 4).forEach((i) => selected.add(i.id));
+        ui.note = "Se comparan hasta cuatro a la vez: ajusta la selección.";
+        render();
+      },
       reset() {
         selected.clear();
         ui.note = "";
@@ -9837,6 +9445,449 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         return true;
       }
     };
+  }
+
+  // src/features/visor/analysis/quality/text.js
+  var num2 = (n, d = 0) => n.toLocaleString("es-CO", { maximumFractionDigits: d });
+  var kbps = (b) => b >= 1e6 ? num2(b / 1e6, 2) + " Mbps" : num2(b / 1e3) + " kbps";
+  var hz = (f) => f >= 1e3 ? num2(f / 1e3, 1) + " kHz" : num2(f) + " Hz";
+  var db = (x) => x > 0 ? 20 * Math.log10(x) : -Infinity;
+  var dbt = (v) => isFinite(v) ? num2(v, 1) + " dBFS" : "silencio total";
+  var tick = () => new Promise((r) => setTimeout(r));
+  var row = (R, sec, key, label, text, v, better) => R.push({ sec, key, label, text, v, better: better || 0 });
+
+  // src/features/visor/analysis/quality/image.js
+  function canvas(w, h2) {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h2;
+    return c;
+  }
+  function luma(src, w, h2) {
+    const x = canvas(w, h2).getContext("2d", { willReadFrequently: true });
+    x.imageSmoothingQuality = "high";
+    x.fillStyle = "#fff";
+    x.fillRect(0, 0, w, h2);
+    x.drawImage(src, 0, 0, w, h2);
+    const d = x.getImageData(0, 0, w, h2).data, g = new Float32Array(w * h2);
+    for (let i = 0; i < g.length; i++) g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+    return g;
+  }
+  function pixelStats(src, W, H) {
+    const k = 1280 / Math.max(W, H), w = Math.max(3, Math.round(W * k)), h2 = Math.max(3, Math.round(H * k)), g = luma(src, w, h2);
+    let s = 0, s2 = 0, n = 0, mean = 0, m2 = 0, lo = 0, hi = 0;
+    for (let y = 1; y < h2 - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x, l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - w] - g[i + w];
+      s += l;
+      s2 += l * l;
+      n++;
+    }
+    for (const v of g) {
+      mean += v;
+      m2 += v * v;
+      if (v <= 2) lo++;
+      if (v >= 253) hi++;
+    }
+    mean /= g.length;
+    return { sharp: s2 / n - (s / n) ** 2, mean, contrast: Math.sqrt(Math.max(0, m2 / g.length - mean * mean)), lo: 100 * lo / g.length, hi: 100 * hi / g.length };
+  }
+  function jpegQuality(u) {
+    let p = 2;
+    while (p + 4 < u.length && u[p] === 255) {
+      const m = u[p + 1];
+      if (m === 218) break;
+      const len = u[p + 2] << 8 | u[p + 3];
+      if (m === 219) for (let i = p + 4; i < p + 2 + len; ) {
+        const wide3 = u[i] >> 4, id = u[i] & 15;
+        i++;
+        let sum = 0;
+        for (let j = 0; j < 64; j++) sum += wide3 ? u[i + 2 * j] << 8 | u[i + 2 * j + 1] : u[i + j];
+        i += wide3 ? 128 : 64;
+        if (id === 0) {
+          const sc = sum * 100 / 3688;
+          return Math.max(1, Math.min(100, Math.round(sc <= 100 ? (200 - sc) / 2 : 5e3 / sc)));
+        }
+      }
+      p += 2 + len;
+    }
+    return null;
+  }
+  var resName2 = (w, h2) => {
+    const L = Math.max(w, h2), S = Math.min(w, h2);
+    return L >= 7680 || S >= 4320 ? "8K" : L >= 3840 || S >= 2160 ? "4K" : L >= 2560 || S >= 1440 ? "1440p (2K)" : L >= 1920 || S >= 1080 ? "1080p (Full HD)" : L >= 1280 || S >= 720 ? "720p (HD)" : S >= 480 ? "480p (SD)" : "baja resolución";
+  };
+  var aspect = (w, h2) => {
+    let a = w, b = h2;
+    while (b) [a, b] = [b, a % b];
+    return w / a <= 50 ? `${w / a}:${h2 / a}` : num2(w / h2, 2) + ":1";
+  };
+  function visualRows(R, st) {
+    row(R, "Imagen", "sharp", "Nitidez (detalle de bordes)", num2(st.sharp), st.sharp, 1);
+    row(R, "Imagen", "bright", "Brillo medio", num2(st.mean / 2.55) + " %");
+    row(R, "Imagen", "contrast", "Contraste", num2(st.contrast, 1));
+    row(R, "Imagen", "lo", "Negros empastados", num2(st.lo, 1) + " %", st.lo, -1);
+    row(R, "Imagen", "hi", "Blancos quemados", num2(st.hi, 1) + " %", st.hi, -1);
+  }
+  function similarity(a, b, w, h2) {
+    const x = luma(a, w, h2), y = luma(b, w, h2);
+    let se = 0, sum = 0, n = 0;
+    for (let i = 0; i < x.length; i++) se += (x[i] - y[i]) ** 2;
+    for (let r = 0; r + 8 <= h2; r += 8) for (let c = 0; c + 8 <= w; c += 8) {
+      let mx = 0, my = 0, vx = 0, vy = 0, cv = 0;
+      for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
+        const k = (r + j) * w + c + i;
+        mx += x[k];
+        my += y[k];
+        vx += x[k] * x[k];
+        vy += y[k] * y[k];
+        cv += x[k] * y[k];
+      }
+      mx /= 64;
+      my /= 64;
+      vx = vx / 64 - mx * mx;
+      vy = vy / 64 - my * my;
+      cv = cv / 64 - mx * my;
+      sum += (2 * mx * my + 6.5025) * (2 * cv + 58.5225) / ((mx * mx + my * my + 6.5025) * (vx + vy + 58.5225));
+      n++;
+    }
+    return { mse: se / x.length, ssim: n ? sum / n : 1 };
+  }
+
+  // src/features/visor/analysis/quality/mp4.js
+  var CODECS = { avc1: "H.264 (AVC)", avc3: "H.264 (AVC)", hvc1: "H.265 (HEVC)", hev1: "H.265 (HEVC)", av01: "AV1", vp09: "VP9", mp4v: "MPEG-4", apch: "ProRes 422 HQ", apcn: "ProRes 422", dvh1: "Dolby Vision", mp4a: "AAC / MPEG-4 audio", "ac-3": "Dolby Digital", "ec-3": "Dolby Digital Plus", Opus: "Opus", alac: "Apple Lossless", fLaC: "FLAC", sowt: "PCM sin comprimir", twos: "PCM sin comprimir", lpcm: "PCM sin comprimir", samr: "AMR (voz)" };
+  async function mp4Tracks(file) {
+    const u = (await mp4Mini(file)).mini, dv = new DataView(u.buffer, u.byteOffset, u.byteLength);
+    const kids = (b) => mp4Boxes(u, b.start + b.hs, b.end), find = (b, t) => b && kids(b).find((x) => x.type === t);
+    const moov = mp4Boxes(u, 0, u.length).find((b) => b.type === "moov");
+    if (!moov) return [];
+    return kids(moov).filter((b) => b.type === "trak").map((tr) => {
+      try {
+        const mdia = find(tr, "mdia"), hd = find(mdia, "hdlr"), md = find(mdia, "mdhd"), stbl = find(find(mdia, "minf"), "stbl");
+        const type = fourcc(u, hd.start + hd.hs + 8), p = md.start + md.hs, v1 = u[p] === 1;
+        const ts = dv.getUint32(p + (v1 ? 20 : 12)), d = v1 ? Number(dv.getBigUint64(p + 24)) : dv.getUint32(p + 16), secs = ts ? d / ts : 0;
+        const sd = find(stbl, "stsd"), e = sd.start + sd.hs + 8, code = fourcc(u, e + 4), t = { type, code, codec: CODECS[code] || code.trim(), secs };
+        const sz = find(stbl, "stsz");
+        if (sz) {
+          const q0 = sz.start + sz.hs + 4, fixed = dv.getUint32(q0), n = dv.getUint32(q0 + 4);
+          let bytes = fixed * n;
+          if (!fixed) for (let i = 0; i < n && q0 + 12 + 4 * i <= sz.end; i++) bytes += dv.getUint32(q0 + 8 + 4 * i);
+          t.samples = n;
+          if (secs && bytes && !(type === "soun" && fixed === 1)) t.rate = bytes * 8 / secs;
+        }
+        if (type === "vide") {
+          t.w = dv.getUint16(e + 32);
+          t.h = dv.getUint16(e + 34);
+          for (const b of mp4Boxes(u, e + 86, e + dv.getUint32(e))) if (b.type === "colr" && fourcc(u, b.start + 8).startsWith("ncl")) {
+            const tf = dv.getUint16(b.start + 14);
+            t.hdr = tf === 16 ? "HDR (PQ)" : tf === 18 ? "HDR (HLG)" : "SDR";
+          }
+        }
+        if (type === "soun") {
+          t.ch = dv.getUint16(e + 24);
+          t.sr = dv.getUint32(e + 32) >>> 16;
+        }
+        return t;
+      } catch (err) {
+        return null;
+      }
+    }).filter(Boolean);
+  }
+
+  // src/features/visor/analysis/quality/audio.js
+  function fft(re, im) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+      let b = n >> 1;
+      for (; j & b; b >>= 1) j ^= b;
+      j |= b;
+      if (i < j) {
+        [re[i], re[j]] = [re[j], re[i]];
+        [im[i], im[j]] = [im[j], im[i]];
+      }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+      const a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a);
+      for (let i = 0; i < n; i += len) for (let j = 0, cr = 1, ci = 0; j < len / 2; j++) {
+        const x = i + j, y = x + len / 2, vr = re[y] * cr - im[y] * ci, vi = re[y] * ci + im[y] * cr;
+        re[y] = re[x] - vr;
+        im[y] = im[x] - vi;
+        re[x] += vr;
+        im[x] += vi;
+        [cr, ci] = [cr * wr - ci * wi, cr * wi + ci * wr];
+      }
+    }
+  }
+  async function audioStats(file) {
+    const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const buf = await new AC(1, 1, 48e3).decodeAudioData(await file.arrayBuffer());
+    const chs = [...Array(buf.numberOfChannels).keys()].map((i) => buf.getChannelData(i)), len = buf.length, sr = buf.sampleRate;
+    let peak = 0, sq = 0, clips = 0;
+    for (const d of chs) {
+      let run = 0;
+      for (let i = 0; i < len; i++) {
+        const a = Math.abs(d[i]);
+        if (a > peak) peak = a;
+        sq += a * a;
+        if (a >= 0.999) {
+          if (++run === 3) clips++;
+        } else run = 0;
+      }
+      await tick();
+    }
+    const win = Math.round(sr * 0.05), levels = [];
+    for (let s = 0; s + win <= len; s += win) {
+      let e = 0;
+      for (const d of chs) for (let i = s; i < s + win; i++) e += d[i] * d[i];
+      levels.push(Math.sqrt(e / (win * chs.length)));
+    }
+    levels.sort((a, b) => a - b);
+    const N = 4096, top = new Float64Array(N / 2), count = Math.min(300, Math.floor(len / N));
+    for (let k = 0; k < count; k++) {
+      const s = Math.floor((len - N) * (k + 0.5) / count);
+      for (const d of chs.slice(0, 2)) {
+        const re = new Float64Array(N), im = new Float64Array(N);
+        for (let i = 0; i < N; i++) re[i] = d[s + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1)));
+        fft(re, im);
+        for (let i = 0; i < N / 2; i++) top[i] = Math.max(top[i], re[i] * re[i] + im[i] * im[i]);
+      }
+      if (k % 25 === 0) await tick();
+    }
+    let mx = 0;
+    for (const v of top) mx = Math.max(mx, v);
+    let cut = 0;
+    for (let i = N / 2 - 1; i > 0; i--) if (mx && top[i] > mx * 1e-7) {
+      cut = (i + 1) * sr / N;
+      break;
+    }
+    let same = false;
+    if (chs.length === 2) {
+      same = true;
+      for (let i = 0; i < len; i += 7) if (Math.abs(chs[0][i] - chs[1][i]) > 1e-4) {
+        same = false;
+        break;
+      }
+    }
+    return {
+      channels: chs.length,
+      secs: buf.duration,
+      peak: db(peak),
+      rms: db(Math.sqrt(sq / (len * chs.length || 1))),
+      clips,
+      floor: levels.length ? db(levels[Math.floor(levels.length * 0.1)]) : -Infinity,
+      cut: count ? cut : null,
+      same
+    };
+  }
+  var chName = (n) => n === 1 ? "Mono" : n === 2 ? "Estéreo" : n + " canales";
+  function audioRows(R, a, notes) {
+    row(R, "Audio", "ach2", "Canales detectados", chName(a.channels) + (a.same ? " (los dos son iguales: en la práctica es mono)" : ""), a.same ? 1 : a.channels, 1);
+    if (a.cut) row(R, "Audio", "cut", "Frecuencia máxima con señal (aprox.)", hz(a.cut), a.cut, 1);
+    row(R, "Audio", "rms", "Volumen medio (RMS)", dbt(a.rms));
+    row(R, "Audio", "peak", "Pico máximo", dbt(a.peak));
+    row(R, "Audio", "clip", "Tramos saturados", num2(a.clips), a.clips, -1);
+    row(R, "Audio", "floor", "Nivel en los momentos más callados", dbt(a.floor));
+    if (a.clips > 10) notes.push("El audio tiene saturación (recortes): puede sonar distorsionado.");
+    if (a.rms < -35 && isFinite(a.rms)) notes.push("El audio está muy bajo de volumen.");
+    if (a.cut && a.cut < 12e3) notes.push("El audio casi no tiene agudos: suena apagado, a llamada o a archivo muy comprimido (o el contenido simplemente no los tiene).");
+  }
+
+  // src/features/visor/analysis/quality/analyze.js
+  var MAX_AUDIO = 300 * 1048576;
+  var MAX_IMG_PX = 1e8;
+  var IMG_EXT = /^(jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?|svg)$/;
+  var AUD_EXT = /^(mp3|wav|m4a|aac|ogg|oga|opus|flac|weba|amr)$/;
+  async function seek(v, t) {
+    if (Math.abs(v.currentTime - t) < 1e-3 && v.readyState >= 2) return;
+    const done = waitFor(v, "seeked");
+    v.currentTime = t;
+    await done;
+  }
+  async function openVideo(url) {
+    const v = Object.assign(document.createElement("video"), { muted: true, preload: "auto", playsInline: true });
+    const ready = waitFor(v, "loadedmetadata");
+    v.src = url;
+    await ready;
+    if (!Number.isFinite(v.duration)) {
+      const known = waitFor(v, "durationchange");
+      v.currentTime = 1e9;
+      await known.catch(() => {
+      });
+      await seek(v, 0).catch(() => {
+      });
+    }
+    if (v.readyState < 2 && v.videoWidth) await waitFor(v, "loadeddata").catch(() => {
+    });
+    return v;
+  }
+  async function analyze(file, say = () => {
+  }) {
+    const ext2 = (file.name.match(/\.([^.]+)$/)?.[1] || "").toLowerCase();
+    const url = URL.createObjectURL(file), R = [], notes = [], out = { rows: R, notes };
+    let media = null;
+    try {
+      if (!file.size) throw new Error("El archivo está vacío.");
+      const head = new Uint8Array(await file.slice(0, 262144).arrayBuffer());
+      row(R, "Archivo", "size", "Tamaño", size(file.size), file.size);
+      row(R, "Archivo", "fmt", "Formato", (ext2 || file.type || "?").toUpperCase());
+      if (file.type.startsWith("image/") || IMG_EXT.test(ext2)) {
+        say("Analizando la imagen…");
+        let bm;
+        try {
+          bm = await createImageBitmap(file);
+        } catch (e) {
+          throw new Error("Este navegador no puede abrir esa imagen" + (/hei[cf]|tif/.test(ext2) ? " (HEIC y TIFF casi nunca se abren; conviértela a JPG o PNG)." : "."));
+        }
+        const w = bm.width, h2 = bm.height;
+        if (w * h2 > MAX_IMG_PX) throw new Error("La imagen es demasiado grande para analizarla aquí.");
+        Object.assign(out, { kind: "image", w, h: h2 });
+        row(R, "Archivo", "res", "Resolución", `${num2(w)} × ${num2(h2)} px · ${resName2(w, h2)}`, w * h2, 1);
+        row(R, "Archivo", "mp", "Megapíxeles", num2(w * h2 / 1e6, 2) + " MP");
+        row(R, "Archivo", "ar", "Proporción", aspect(w, h2));
+        row(R, "Archivo", "bpp", "Bits por píxel", num2(file.size * 8 / (w * h2), 2));
+        if (head[0] === 255 && head[1] === 216) {
+          const jq = jpegQuality(head);
+          if (jq) {
+            row(R, "Archivo", "jq", "Calidad JPEG estimada", jq + " / 100", jq, 1);
+            if (jq < 70) notes.push("Compresión JPEG fuerte: es probable que se vean bloques o halos.");
+          }
+        }
+        if (head[0] === 137 && head[1] === 80) row(R, "Archivo", "depth", "Profundidad de color", head[24] + " bits por canal");
+        const st = pixelStats(bm, w, h2);
+        visualRows(R, st);
+        bm.close();
+        if (ext2 === "gif") notes.push("En GIF u otras imágenes animadas solo se analiza el primer cuadro.");
+      } else {
+        say("Leyendo el archivo…");
+        let tracks = [];
+        if (isMp4(head)) tracks = await mp4Tracks(file).catch(() => []);
+        const vt = tracks.find((t) => t.type === "vide"), at = tracks.find((t) => t.type === "soun");
+        let v = null;
+        try {
+          v = media = await openVideo(url);
+        } catch (e) {
+          if (!vt && !at) throw new Error("No puedo leer este archivo como imagen, video ni audio.");
+          notes.push("Este navegador no puede reproducir el video (códec " + (vt || at).codec + "): solo muestro los datos del contenedor, sin medir la imagen.");
+        }
+        const w = v && v.videoWidth || vt && vt.w || 0, h2 = v && v.videoHeight || vt && vt.h || 0, video = !!w && !AUD_EXT.test(ext2);
+        const secs = v && isFinite(v.duration) && v.duration || (vt || at || {}).secs || 0;
+        Object.assign(out, { kind: video ? "video" : "audio", w, h: h2, secs, playable: !!v });
+        if (secs) {
+          row(R, "Archivo", "dur", "Duración", duration(secs), secs);
+          row(R, "Archivo", "rate", "Tasa de bits total", kbps(file.size * 8 / secs), file.size * 8 / secs);
+        }
+        if (video) {
+          row(R, "Video", "res", "Resolución", `${num2(w)} × ${num2(h2)} px · ${resName2(w, h2)}`, w * h2, 1);
+          row(R, "Video", "ar", "Proporción", aspect(w, h2));
+          if (vt) {
+            row(R, "Video", "vc", "Códec de video", vt.codec);
+            const fps2 = vt.samples && vt.secs ? vt.samples / vt.secs : 0;
+            if (fps2) row(R, "Video", "fps", "Cuadros por segundo (promedio)", num2(fps2, 2) + " fps", fps2, 1);
+            if (vt.rate) {
+              row(R, "Video", "vr", "Tasa de bits de video", kbps(vt.rate), vt.rate);
+              if (fps2) row(R, "Video", "bpf", "Bits por píxel por cuadro", num2(vt.rate / (w * h2 * fps2), 3));
+            }
+            if (vt.hdr) row(R, "Video", "hdr", "Rango dinámico", vt.hdr);
+          } else notes.push("Los FPS, códecs y tasas por pista solo se leen en MP4, MOV, M4A y 3GP.");
+        }
+        if (at) {
+          row(R, "Audio", "ac", "Códec de audio", at.codec);
+          if (at.sr) row(R, "Audio", "sr", "Frecuencia de muestreo", hz(at.sr), at.sr, 1);
+          if (at.ch) row(R, "Audio", "ach", "Canales declarados", chName(at.ch));
+          if (at.rate) row(R, "Audio", "ar2", "Tasa de bits de audio", kbps(at.rate), at.rate);
+        }
+        if (head[0] === 82 && head[8] === 87 && fourcc(head, 12) === "fmt ") {
+          const d = new DataView(head.buffer);
+          row(R, "Audio", "sr", "Frecuencia de muestreo", hz(d.getUint32(24, true)), d.getUint32(24, true), 1);
+          row(R, "Audio", "bits", "Bits por muestra", d.getUint16(34, true) + " bits", d.getUint16(34, true), 1);
+        }
+        if (video && v && v.videoWidth) {
+          const acc = {};
+          let n = 0;
+          for (let i = 0; i < 5; i++) {
+            say(`Midiendo la imagen: cuadro ${i + 1} de 5…`);
+            try {
+              await seek(v, secs * (i + 0.5) / 5);
+              const st = pixelStats(v, w, h2);
+              for (const k in st) acc[k] = (acc[k] || 0) + st[k];
+              n++;
+            } catch (e) {
+              break;
+            }
+          }
+          if (n) {
+            for (const k in acc) acc[k] /= n;
+            visualRows(R, acc);
+          }
+        }
+        if (file.size > MAX_AUDIO) notes.push("El archivo pasa de 300 MB: no analizo la señal de audio para no agotar la memoria.");
+        else {
+          say("Analizando el audio…");
+          try {
+            const a = await audioStats(file);
+            audioRows(R, a, notes);
+          } catch (e) {
+            notes.push(video ? "No encontré una pista de audio que este navegador pueda decodificar." : "Este navegador no puede decodificar la señal de audio.");
+          }
+        }
+      }
+      return out;
+    } finally {
+      if (media) {
+        media.removeAttribute("src");
+        media.load();
+      }
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  // src/features/visor/analysis/quality/wins.js
+  function winners(reports, key) {
+    const cells = reports.map((r) => r.rows.find((x) => x.key === key));
+    const out = /* @__PURE__ */ new Set();
+    if (reports.length < 2 || cells.some((c) => !c?.better) || new Set(reports.map((r) => r.kind)).size > 1) return out;
+    const values = cells.map((c) => c.v * c.better), top = Math.max(...values), bottom = Math.min(...values);
+    const span = top - bottom, scale = Math.max(...cells.map((c) => Math.abs(c.v)));
+    if (span <= scale * (key === "cut" ? 0.2 : 0.03) || (key === "lo" || key === "hi") && span < 0.5) return out;
+    values.forEach((v, i) => {
+      if (v === top) out.add(i);
+    });
+    return out;
+  }
+
+  // src/features/visor/quality-view.js
+  var SECTIONS = ["Archivo", "Video", "Imagen", "Audio"];
+  var HELP = "La nitidez depende mucho de lo que aparece en la imagen, y el grano también la sube: compárala solo entre versiones de la misma toma. Más tamaño, resolución o frecuencia de muestreo no garantizan más calidad, porque un archivo se puede agrandar sin ganar detalle. La calidad JPEG y la frecuencia máxima del audio son estimaciones. La imagen de un video se mide en 5 cuadros. El volumen está en RMS, no en LUFS.";
+  function measure(it, say) {
+    it.report ||= analyze(it.file, say).catch((e) => {
+      it.report = null;
+      throw e;
+    });
+    return it.report;
+  }
+  function qualityTable(reports, names) {
+    const keys = [];
+    for (const r of reports) for (const x of r.rows) if (!keys.some((k) => k.key === x.key)) keys.push(x);
+    const many = reports.length > 1;
+    const body = SECTIONS.flatMap((sec) => {
+      const rows = keys.filter((k) => k.sec === sec);
+      if (!rows.length) return [];
+      return [h("tr", { class: "vq-sec" }, h("th", { colSpan: reports.length + 1, text: sec })), ...rows.map((k) => {
+        const best2 = winners(reports, k.key);
+        return h("tr", {}, h("th", { scope: "row", text: k.label }), reports.map((r, i) => h(
+          "td",
+          { class: best2.has(i) ? "vq-win" : "" },
+          r.rows.find((x) => x.key === k.key)?.text ?? "—",
+          best2.has(i) ? h("small", { text: " mejor" }) : null
+        )));
+      })];
+    });
+    return h(
+      "div",
+      { class: "vq" },
+      h("div", { class: "vq-scroll" }, h("table", {}, many ? h("thead", {}, h("tr", {}, h("th", {}), names.map((n) => h("th", { scope: "col", text: n })))) : null, h("tbody", {}, body))),
+      reports.flatMap((r, i) => r.notes.map((n) => h("p", { class: "vq-note", text: (many ? names[i] + ": " : "") + n }))),
+      h("details", {}, h("summary", { text: "Cómo leer estas medidas" }), h("p", { text: HELP }))
+    );
   }
 
   // src/features/visor/viewer/viewer.js
@@ -9869,7 +9920,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       infoBtn.setAttribute("aria-pressed", String(open2));
     }
     function release() {
-      const video = stage.querySelector("video");
+      const video = stage.querySelector("video,audio");
       if (video) {
         video.pause();
         video.removeAttribute("src");
@@ -9882,23 +9933,46 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     function fill(it) {
       const rows = [
         ["Formato", (it.file.name.split(".").pop() || "?").toUpperCase()],
-        ["Resolución", `${it.w} × ${it.h}`],
+        ["Resolución", it.w ? `${it.w} × ${it.h}` : "—"],
         ["Tamaño", size(it.file.size)],
+        ...it.audio ? [["Duración", duration(it.duration)]] : [],
         ...it.video ? [["Duración", duration(it.duration)], ["Datos por segundo", it.duration ? rate(it.file.size * 8 / it.duration) : "—"], ["Cuadros por segundo", it.fps == null ? "Calculando…" : it.fps ? it.fps + " fps" : "No disponible"]] : [],
         ["Modificado", date(it.file.lastModified)]
       ];
       info.replaceChildren(
         h("h3", { text: it.file.webkitRelativePath || it.file.name }),
         h("dl", {}, rows.map(([k, v]) => h("div", {}, h("dt", { text: k }), h("dd", { text: v })))),
-        h("button", { type: "button", class: "btn", text: "Comparar con otro", onclick: () => onCompare(it) })
+        h("button", { type: "button", class: "btn", text: "Comparar con otro", onclick: () => onCompare(it) }),
+        quality(it)
       );
+    }
+    function quality(it) {
+      if (it.box) return it.box;
+      const out = h("div", {});
+      const button2 = h("button", { type: "button", class: "btn", text: "Medir calidad", onclick: () => it.run() });
+      it.run = async () => {
+        if (button2.disabled) return;
+        button2.disabled = true;
+        const say = (text) => out.replaceChildren(h("p", { role: "status", text }));
+        say("Midiendo…");
+        try {
+          const r = await measure(it, say);
+          out.replaceChildren(qualityTable([r]));
+          button2.hidden = true;
+        } catch (e) {
+          say(e.message || "No pude medirlo.");
+          button2.disabled = false;
+        }
+      };
+      it.box = h("div", { class: "vz-quality" }, button2, out);
+      return it.box;
     }
     function go(i) {
       release();
       at = (i + list.length) % list.length;
       const it = list[at];
       url = URL.createObjectURL(it.file);
-      const media = it.video ? h("video", { src: url, controls: true, autoplay: false, playsInline: true, preload: "metadata" }) : h("img", { src: url, alt: it.file.name, onclick: () => stage.classList.toggle("actual") });
+      const media = it.unreadable ? h("p", { class: "vz-nopreview", text: "Este navegador no puede mostrar este archivo. Aun así puedes ver sus datos y medir su contenedor." }) : it.timed ? h(it.audio ? "audio" : "video", { src: url, controls: true, playsInline: true, preload: "metadata" }) : h("img", { src: url, alt: it.file.name, onclick: () => stage.classList.toggle("actual") });
       stage.classList.remove("actual");
       stage.append(media);
       title.textContent = `${at + 1} de ${list.length}: ${it.file.name}`;
@@ -9918,11 +9992,12 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     }
     return {
       root,
-      open(items, i) {
+      open(items, i, options = {}) {
         list = items.slice();
         root.hidden = false;
-        setInfo(infoOpen ?? wide());
+        setInfo(!!options.measure || (infoOpen ?? wide()));
         go(i);
+        if (options.measure) list[at].run();
       },
       close() {
         release();
@@ -9932,8 +10007,8 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         if (!root.hidden && list[at]) fill(list[at]);
       },
       key(e) {
-        if (e.target.matches("input,select,textarea,video")) return;
-        const video = stage.querySelector("video");
+        if (e.target.matches("input,select,textarea,video,audio")) return;
+        const video = stage.querySelector("video,audio");
         if (e.key === "ArrowLeft") go(at - 1);
         else if (e.key === "ArrowRight") go(at + 1);
         else if (e.key.toLowerCase() === "i") setInfo(info.hidden);
@@ -10062,9 +10137,10 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   // src/features/visor/compare/stage.js
   var letter = (k) => String.fromCharCode(65 + k);
   function createStage(items, urls) {
-    const media = items.map((it, k) => it.video ? h("video", { src: urls[k], muted: true, playsInline: true, preload: "auto" }) : h("img", { src: urls[k], alt: it.file.name, draggable: false }));
+    const media = items.map((it, k) => it.timed ? h(it.audio ? "audio" : "video", { src: urls[k], muted: true, playsInline: true, preload: "auto" }) : h("img", { src: urls[k], alt: it.file.name, draggable: false }));
     const layers = media.map((m, k) => {
       const layer = h("div", { class: "cmpv-layer" }, m, h("span", { class: "cmpv-tag", text: `${letter(k)} · ${items[k].file.name}` }));
+      if (items[k].audio) layer.append(h("p", { class: "cmpv-fail", text: "♪ Audio: elige su sonido abajo para escucharlo." }));
       m.addEventListener("error", () => {
         if (m.getAttribute("src")) layer.append(h("p", { class: "cmpv-fail", text: "Este navegador no puede mostrar este archivo." }));
       });
@@ -10151,9 +10227,9 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   }
 
   // src/features/visor/compare/sync-math.js
-  var timelineEnd = (items, offsets) => Math.max(0, ...items.map((it, k) => it.video ? it.duration - offsets[k] : 0));
+  var timelineEnd = (items, offsets) => Math.max(0, ...items.map((it, k) => it.timed ? it.duration - offsets[k] : 0));
   var localTime = (it, offset, t) => Math.max(0, Math.min(t + offset, it.duration - 0.05));
-  var covers = (it, offset, t) => it.video && t + offset >= 0 && t + offset < it.duration - 0.05;
+  var covers = (it, offset, t) => it.timed && t + offset >= 0 && t + offset < it.duration - 0.05;
   function correction(drift) {
     if (Math.abs(drift) > 0.3) return { seek: true, rate: 1 };
     if (Math.abs(drift) > 0.04) return { seek: false, rate: drift > 0 ? 0.94 : 1.06 };
@@ -10164,7 +10240,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   function createPlayer(items, media, onTick) {
     const offsets = items.map(() => 0);
     let t = 0, playing = false, frame = 0, previous = 0, audible = -1;
-    const videos = () => items.map((it, k) => [it, media[k], k]).filter(([it]) => it.video);
+    const videos = () => items.map((it, k) => [it, media[k], k]).filter(([it]) => it.timed);
     const end = () => timelineEnd(items, offsets);
     function place() {
       for (const [it, v, k] of videos()) v.currentTime = localTime(it, offsets[k], t);
@@ -10252,7 +10328,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       listen(k) {
         audible = k;
         media.forEach((m, i) => {
-          if (items[i].video) m.muted = i !== k;
+          if (items[i].timed) m.muted = i !== k;
         });
       }
     };
@@ -10266,7 +10342,8 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     const out = [];
     const pair = (x, y) => x > y ? [nameA, x, y, nameB] : [nameB, y, x, nameA];
     const pa = a.w * a.h, pb = b.w * b.h;
-    if (Math.abs(pa - pb) > 0.01 * Math.max(pa, pb)) {
+    if (!pa || !pb) {
+    } else if (Math.abs(pa - pb) > 0.01 * Math.max(pa, pb)) {
       const [w, x, y, l] = pair(pa, pb);
       out.push(`${w} tiene ${more(x, y)} píxeles que ${l}.`);
     } else out.push("Tienen la misma resolución.");
@@ -10281,7 +10358,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         const [w, x, y, l] = pair(ra, rb);
         out.push(`${w} usa ${more(x, y)} datos por segundo que ${l}.` + (ext(a) === ext(b) ? "" : " Como son formatos distintos, eso no indica por sí solo más calidad."));
       }
-      if (a.fps && b.fps && Math.abs(a.fps - b.fps) > 0.5) {
+      if (a.fps && b.fps && Math.abs(a.fps - b.fps) > 1.5) {
         const [w, x, y] = pair(a.fps, b.fps);
         out.push(`${w} va a más cuadros por segundo (${times(x)} frente a ${times(y)}).`);
       }
@@ -10306,20 +10383,20 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   }
   var fps = (it) => !it.video ? "—" : it.fps == null ? "Calculando…" : it.fps ? it.fps.toLocaleString("es-CO") : "No disponible";
   var ROWS = [
-    ["Resolución", (it) => `${it.w} × ${it.h}`],
+    ["Resolución", (it) => it.w ? `${it.w} × ${it.h}` : "—"],
     ["Tamaño", (it) => size(it.file.size)],
-    ["Duración", (it) => it.video ? duration(it.duration) : "—"],
+    ["Duración", (it) => it.timed ? duration(it.duration) : "—"],
     ["Datos por segundo", (it) => it.video && it.duration ? rate(it.file.size * 8 / it.duration) : "—"],
     ["Cuadros por segundo", fps],
     ["Formato", (it) => (it.file.name.split(".").pop() || "?").toUpperCase()],
     ["Modificado", (it) => date(it.file.lastModified)]
   ];
-  function fillPanel(panel, items, { a, b }, { keep, remove }) {
+  function fillPanel(panel, items, { a, b }, { extra = [], keep, remove }) {
     const values = ROWS.map(([, fn]) => items.map(fn));
     panel.replaceChildren(
       h("h3", { text: `Diferencias entre ${letter(a)} y ${letter(b)}` }),
       h("ul", { class: "cmpv-diffs" }, differences(items[a], items[b], letter(a), letter(b)).map((text) => h("li", { text }))),
-      h("p", { class: "cmpv-like", text: `Parecido visual: ${likeness(items[a], items[b])}` }),
+      h("p", { class: "cmpv-like", text: `Coincidencia de contenido: ${likeness(items[a], items[b])}` }),
       h("div", { class: "cmpv-tablewrap" }, h(
         "table",
         {},
@@ -10331,6 +10408,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
           values[r].map((v) => h("td", { text: v }))
         )))
       )),
+      ...extra,
       ...items.map((it, k) => h(
         "div",
         { class: "cmpv-file" },
@@ -10344,6 +10422,8 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   // src/features/visor/compare/compare.js
   var MODES = [["side", "Lado a lado"], ["curtain", "Cortina"], ["flip", "Alternar"]];
   var HINTS = { side: "", curtain: "Arrastra el divisor.", flip: "Mantén pulsada la imagen (o la tecla B) para ver el otro." };
+  var SURE = 0.97;
+  var GOOD = 0.9;
   var wide2 = () => matchMedia("(min-width: 800px)").matches;
   async function sampler(url) {
     const v = h("video", { muted: true, preload: "auto" });
@@ -10354,9 +10434,9 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       async at(t) {
         const time = Math.max(0, Math.min(t, v.duration - 0.05));
         if (Math.abs(v.currentTime - time) > 1e-3) {
-          const seek = waitFor(v, "seeked");
+          const seek2 = waitFor(v, "seeked");
           v.currentTime = time;
-          await seek;
+          await seek2;
         }
         return signatureOf(v);
       },
@@ -10369,12 +10449,12 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   function createCompare({ onClose }) {
     const root = h("section", { class: "cmpv", hidden: true });
     let session = null;
-    function open2(items) {
+    function open2(items, options = {}) {
       close();
       const L = items.slice(0, 4), urls = L.map((i) => URL.createObjectURL(i.file));
-      const stage = createStage(L, urls), videos = L.some((i) => i.video);
+      const stage = createStage(L, urls), videos = L.some((i) => i.timed);
       const s = session = { L, urls, stage, alive: true, search: 0 };
-      const player = s.player = createPlayer(L, stage.media, () => tick());
+      const player = s.player = createPlayer(L, stage.media, () => tick2());
       const btn = (text, onclick, cls = "") => h("button", { type: "button", class: "cmpv-btn " + cls, text, onclick });
       const iconBtn = (name, label, onclick) => h("button", { type: "button", class: "vz-dark", "aria-label": label, title: label, onclick }, icon(name));
       const pick = (label, list, value, onchange) => {
@@ -10401,8 +10481,8 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       const pair = h("div", { class: "cmpv-pair", hidden: true }, pairA, h("span", { text: "y" }), pairB);
       const play = btn("Reproducir", () => player.toggle(), "cmpv-play");
       const clock = h("span", { class: "cmpv-clock" });
-      const seek = h("input", { type: "range", class: "cmpv-seek", min: 0, step: 0.01, "aria-label": "Instante", oninput: () => {
-        const t = +seek.value;
+      const seek2 = h("input", { type: "range", class: "cmpv-seek", min: 0, step: 0.01, "aria-label": "Instante", oninput: () => {
+        const t = +seek2.value;
         player.pause();
         player.seek(t);
       } });
@@ -10411,7 +10491,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         const f = Math.max(...L.map((i) => i.fps || 0)) || 30;
         player.seek(player.time + dir / f);
       };
-      const sound = pick("Sonido", [[-1, "Sin sonido"], ...L.flatMap((it, k) => it.video ? [[k, "Sonido de " + letter(k)]] : [])], -1, (k) => player.listen(k));
+      const sound = pick("Sonido", [[-1, "Sin sonido"], ...L.flatMap((it, k) => it.timed ? [[k, "Sonido de " + letter(k)]] : [])], -1, (k) => player.listen(k));
       const zoom = h("input", { type: "range", min: 1, max: 8, step: 0.1, value: 1, "aria-label": "Zoom", oninput: () => setZoom(+zoom.value) });
       const zoomTxt = h("span", { class: "cmpv-clock", text: "1×" });
       function setZoom(z) {
@@ -10444,21 +10524,30 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
           say("Buscando el mismo momento…");
           a = await sampler(urls[0]);
           b = await sampler(urls[k]);
-          const r = await findOffset({
-            sampleA: a.at,
-            sampleB: b.at,
-            at: Math.max(0, Math.min(player.time, L[0].duration - 4)),
-            durationA: L[0].duration,
-            durationB: L[k].duration,
-            cancelled: stale,
-            progress: (p) => say(`Buscando el mismo momento… ${Math.round(p * 100)} %`)
-          });
-          if (stale()) return;
-          if (r.error === "liso") return say("Aquí la imagen es lisa. Avanza a un momento con detalle y vuelve a alinear.");
-          if (r.error) return;
+          const shorter = Math.min(L[0].duration, L[k].duration);
+          const moments = [...player.time > 1 ? [player.time] : [], shorter * 0.5, shorter * 0.7, shorter * 0.3];
+          let r = null, flat = true;
+          for (const [i, moment] of moments.entries()) {
+            const found = await findOffset({
+              sampleA: a.at,
+              sampleB: b.at,
+              at: Math.max(0, Math.min(moment, L[0].duration - 4)),
+              durationA: L[0].duration,
+              durationB: L[k].duration,
+              cancelled: stale,
+              progress: (p) => say(`Buscando el mismo momento… ${Math.round((i + p) / moments.length * 100)} %`)
+            });
+            if (stale()) return;
+            if (found.error) continue;
+            flat = false;
+            if (!r || found.quality > r.quality) r = found;
+            if (r.quality >= SURE) break;
+          }
+          if (flat) return say("La imagen es demasiado lisa para alinear. Ajusta el desfase a mano.");
+          if (r.quality < GOOD) return say("No encontré un momento que coincida bien. No cambié el desfase.");
           offsetInputs[k].value = r.offset;
           player.setOffset(k, r.offset);
-          say(`Desfase de ${letter(k)}: ${r.offset.toLocaleString("es-CO")} s. ${r.quality < 0.85 ? "No coincide bien, revísalo a ojo." : "Buen ajuste."}`);
+          say(`Desfase de ${letter(k)}: ${r.offset.toLocaleString("es-CO")} s. ${r.quality >= SURE ? "Buen ajuste." : "Coincidencia aproximada, revísalo a ojo."}`);
         } catch (e) {
           if (!stale()) say("No pude alinear: " + e.message);
         } finally {
@@ -10466,13 +10555,89 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
           b?.free();
         }
       }
-      function tick() {
-        seek.max = player.duration || 1;
-        seek.value = player.time;
+      function tick2() {
+        seek2.max = player.duration || 1;
+        seek2.value = player.time;
         clock.textContent = `${duration(Math.floor(player.time), "auto")} / ${duration(player.duration, "auto")}`;
         play.textContent = player.playing ? "Pausa" : "Reproducir";
       }
+      const quality = h("div", { class: "cmpv-quality" });
+      const measureBtn = h("button", { type: "button", class: "btn primary", text: "Medir calidad y parecido", onclick: () => runQuality() });
+      async function fidelity(a, b) {
+        const [x, y] = [L[a], L[b]];
+        if (x.audio || y.audio || x.unreadable || y.unreadable) return null;
+        if (x.video !== y.video) return "No calculo SSIM entre una imagen y un video.";
+        if (Math.abs(x.w / x.h - y.w / y.h) / (x.w / x.h) > 0.02) return "No calculo SSIM porque tienen proporciones distintas.";
+        const small = x.w * x.h <= y.w * y.h ? x : y, k = Math.min(1, 1280 / Math.max(small.w, small.h));
+        const w = Math.max(8, Math.round(small.w * k)), hh = Math.max(8, Math.round(small.h * k));
+        const shift = player.offsets[b] - player.offsets[a], res = [];
+        const load = async (i) => {
+          const el = h(L[i].video ? "video" : "img", { muted: true, preload: "auto" });
+          const ready = waitFor(el, L[i].video ? "loadeddata" : "load");
+          el.src = urls[i];
+          await ready;
+          return el;
+        };
+        const ea = await load(a), eb = await load(b);
+        try {
+          if (!x.video) res.push(similarity(ea, eb, w, hh));
+          else {
+            const lo = Math.max(0, -shift), hi = Math.min(x.duration, y.duration - shift);
+            if (hi - lo < 1) return "No comparten un tramo en común: no hay fotogramas que comparar.";
+            for (let i = 0; i < 5 && s.alive; i++) {
+              const t = lo + (hi - lo) * (i + 0.5) / 5;
+              for (const [el, time] of [[ea, t], [eb, t + shift]]) {
+                const seeked = waitFor(el, "seeked");
+                el.currentTime = time;
+                await seeked;
+              }
+              res.push(similarity(ea, eb, w, hh));
+            }
+          }
+        } finally {
+          for (const el of [ea, eb]) {
+            el.removeAttribute("src");
+            el.load?.();
+          }
+        }
+        if (!res.length) return null;
+        const mse = res.reduce((t, r) => t + r.mse, 0) / res.length, ssim = res.reduce((t, r) => t + r.ssim, 0) / res.length;
+        const n = (v, d) => v.toLocaleString("es-CO", { maximumFractionDigits: d });
+        return `SSIM ${n(ssim, 4)} (1 = idénticos) y PSNR ${mse ? n(10 * Math.log10(65025 / mse), 1) + " dB" : "infinito"} entre ${letter(a)} y ${letter(b)}` + (x.video ? `, en 5 momentos${Math.abs(shift) > 0.04 ? ` con desfase de ${n(shift, 2)} s` : ""}.` : ".");
+      }
+      async function runQuality() {
+        const id = s.measure = (s.measure || 0) + 1, stale = () => !s.alive || id !== s.measure;
+        const { a, b } = stage.view;
+        measureBtn.disabled = true;
+        const line = (text) => quality.replaceChildren(h("p", { role: "status", text }));
+        try {
+          line("Midiendo…");
+          const reports = [];
+          for (const [i, it] of L.entries()) {
+            try {
+              reports.push(await measure(it, (t) => {
+                if (!stale()) line(`${letter(i)}: ${t}`);
+              }));
+            } catch (e) {
+              reports.push({ rows: [], notes: [e.message || "No pude medirlo."] });
+            }
+            if (stale()) return;
+          }
+          if (a === 0 && L[a].video && L[b].video && !L[b].unreadable && !player.offsets[b] && Math.abs(L[a].duration - L[b].duration) > 0.5) await autoAlign(b);
+          if (stale()) return;
+          line("Calculando el parecido…");
+          const fid = await fidelity(a, b).catch(() => "No pude comparar los fotogramas.");
+          if (stale()) return;
+          quality.replaceChildren(...[fid ? h("p", { class: "cmpv-ssim", text: fid }) : null, qualityTable(reports, L.map((_, i) => letter(i)))].filter(Boolean));
+        } finally {
+          if (!stale()) {
+            measureBtn.disabled = false;
+            measureBtn.textContent = "Volver a medir";
+          }
+        }
+      }
       const refill = () => fillPanel(panel, L, stage.view, {
+        extra: [measureBtn, quality],
         keep: async (it) => {
           player.pause();
           if (await removeItems(L.filter((x) => x !== it), L.length - 1 + " archivos de esta comparación")) onClose();
@@ -10510,7 +10675,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
             h(
               "div",
               { class: "cmpv-transport" },
-              videos ? [play, btn("‹", () => step(-1), "cmpv-step"), btn("›", () => step(1), "cmpv-step"), h("div", { class: "cmpv-time" }, seek, clock), sound, offsetBtn] : null,
+              videos ? [play, btn("‹", () => step(-1), "cmpv-step"), btn("›", () => step(1), "cmpv-step"), h("div", { class: "cmpv-time" }, seek2, clock), sound, offsetBtn] : null,
               h("label", { class: "cmpv-zoom" }, "Zoom", zoom, zoomTxt)
             )
           ),
@@ -10525,9 +10690,10 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       }, refill });
       root.hidden = false;
       setMode("side");
-      showPanel(wide2());
+      showPanel(wide2() || !!options.measure);
       refill();
-      tick();
+      tick2();
+      if (options.measure) runQuality();
       (async () => {
         for (const it of L) {
           if (!it.video || it.fps != null) continue;
@@ -10592,10 +10758,10 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     }
   });
   var comparator2 = createCompare({ onClose: () => closeCompare?.() });
-  function compare(list) {
+  function compare(list, options) {
     if (list.length < 2 || closeCompare) return;
     gallery.root.hidden = true;
-    comparator2.open(list);
+    comparator2.open(list, options);
     closeCompare = openLayer(() => {
       comparator2.close();
       closeCompare = null;
@@ -10603,19 +10769,20 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       gallery.render();
     });
   }
+  function openViewer(list, i, options) {
+    gallery.root.hidden = true;
+    viewer.open(list, i, options);
+    closeViewer = openLayer(() => {
+      viewer.close();
+      closeViewer = null;
+      gallery.root.hidden = false;
+      gallery.render();
+    });
+  }
   var gallery = createGallery({
     onClose: () => closeGallery?.(),
     onCompare: compare,
-    onOpen: (list, i) => {
-      viewer.open(list, i);
-      gallery.root.hidden = true;
-      closeViewer = openLayer(() => {
-        viewer.close();
-        closeViewer = null;
-        gallery.root.hidden = false;
-        gallery.render();
-      });
-    },
+    onOpen: openViewer,
     onSettings: () => openSettings(() => {
       gallery.render();
       viewer.refresh();
@@ -10640,6 +10807,30 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     gallery.render();
     sync().then(arm);
   }
+  async function show(files) {
+    if (dialog.open) return;
+    const ids = V3.workspace.add(files, { quiet: true }).map((e) => e.id);
+    open();
+    await sync();
+    while (dialog.open && state.busy === "scan") await new Promise((r) => setTimeout(r, 100));
+    if (!dialog.open || closeViewer || closeCompare) return;
+    const picked = ids.map((id) => state.items.find((i) => i.id === id)).filter(Boolean);
+    if (picked.length === 1) openViewer(picked, 0, { measure: true });
+    else if (picked.length && picked.length <= 4) compare(picked, { measure: true });
+    else if (picked.length) gallery.choose(picked);
+  }
+  V3.visor = { show };
+  V3.actions.register({
+    id: "quality",
+    order: 30,
+    label: "Calidad y comparar",
+    desc: "Mide fotos, videos o audios, y compara hasta cuatro lado a lado.",
+    accepts: (es) => V3.all(es, "image", "video", "audio"),
+    isActive: () => false,
+    run: (files) => {
+      show(files);
+    }
+  });
   function arm() {
     clearTimeout(idle);
     if (!dialog.open || !flag("sr-mm-auto", true)) return;
@@ -10818,46 +11009,6 @@ Visor.actions.register({
     await window.__tools.set(files);
   },
 });
-</script>
-<script>/* Acción: calidad de imagen/video/audio y comparación A/B (motor: engines/calidad.js) */
-(() => {
-  /* diálogo para elegir cuáles dos archivos van en A y B cuando hay más de dos */
-  function pickTwo(files) {
-    return new Promise(resolve => {
-      const dlg = document.createElement('dialog'); dlg.className = 'pwdlg'; dlg.style.maxWidth = '520px'; dlg.setAttribute('aria-label', 'Elegir A y B');
-      const mk = id => {
-        const s = document.createElement('select'); s.id = 'pick-' + id;
-        files.forEach((f, i) => s.append(new Option(f.name, i)));
-        const l = document.createElement('label'); l.htmlFor = s.id; l.textContent = 'Archivo ' + id;
-        const d = document.createElement('div'); d.className = 'pickrow'; d.append(l, s); return [d, s];
-      };
-      const [da, sa] = mk('A'), [db, sb] = mk('B'); sb.value = '1';
-      const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn primary'; ok.textContent = 'Comparar';
-      const no = document.createElement('button'); no.type = 'button'; no.className = 'btn'; no.textContent = 'Cancelar';
-      const chk = () => { ok.disabled = sa.value === sb.value; }; sa.onchange = sb.onchange = chk;
-      let out = null;
-      ok.onclick = () => { out = [files[+sa.value], files[+sb.value]]; dlg.close(); }; no.onclick = () => dlg.close();
-      const p = document.createElement('p'); p.style.marginTop = '0'; p.textContent = 'Se comparan dos archivos a la vez. ¿Cuáles?';
-      const bt = document.createElement('div'); bt.className = 'btns'; bt.style.marginTop = '14px'; bt.append(ok, no);
-      dlg.append(p, da, db, bt); dlg.addEventListener('close', () => { dlg.remove(); resolve(out); });
-      document.body.append(dlg); dlg.showModal();
-    });
-  }
-  Visor.actions.register({
-    id: 'quality', order: 30,
-    label: 'Calidad y comparar', desc: 'Mide un archivo, o compara dos (A y B) lado a lado.',
-    accepts: es => Visor.all(es, 'image', 'video', 'audio'),
-    isActive: () => document.body.classList.contains('mode-quality'),
-    async run(files) {
-      let two = files;
-      if (files.length > 2) { two = await pickTwo(files); if (!two) return; }
-      document.querySelector('#m-qual').click();
-      window.__qual.clear();
-      window.__qual.load('A', two[0]);
-      if (two[1]) window.__qual.load('B', two[1]);
-    },
-  });
-})();
 </script>
 <script>/* Acción: quitar metadatos de muchos archivos y bajarlos en un ZIP (motor: engines/lote.js) */
 Visor.actions.register({

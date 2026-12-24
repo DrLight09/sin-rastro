@@ -2,7 +2,14 @@
 import { signatureOf } from './signature.js';
 
 export const isVideoFile = f => /^video\//.test(f.type) || /\.(mp4|m4v|webm|mov|mkv|ogv)$/i.test(f.name);
-export const isMediaFile = f => /^(image|video)\//.test(f.type) || /\.(mkv|mov|m4v|avif|heic)$/i.test(f.name);
+export const isAudioFile = f => /^audio\//.test(f.type) || /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|weba|amr)$/i.test(f.name);
+export const isMediaFile = f => /^(image|video|audio)\//.test(f.type) || isAudioFile(f) || /\.(mkv|mov|m4v|avif|heic|heif|tiff?)$/i.test(f.name);
+
+/* ficha vacía; también sirve para lo que este navegador no puede mostrar (se conserva para medir su contenedor) */
+export function blank(file) {
+  const audio = isAudioFile(file), video = !audio && isVideoFile(file);
+  return { video, audio, timed: audio || video, duration: 0, w: 0, h: 0, s: [], e: [], v: 5 };
+}
 
 export const waitFor = (el, ev) => new Promise((ok, no) => {
   const t = setTimeout(() => no(new Error('tiempo agotado')), 10000);
@@ -41,9 +48,17 @@ async function sampleVideo(el, it, stopped) {
 }
 
 export async function probe(file, stopped) {
-  const url = URL.createObjectURL(file), video = isVideoFile(file);
-  const it = { video, duration: 0, s: [], e: [], v: 4 };
+  const url = URL.createObjectURL(file), it = blank(file), { video, audio } = it;
   try {
+    if (audio) {
+      const el = Object.assign(document.createElement('audio'), { preload: 'metadata' });
+      const ready = waitFor(el, 'loadedmetadata');
+      el.src = url;
+      await ready;
+      it.duration = Number.isFinite(el.duration) ? el.duration : 0;
+      el.removeAttribute('src'); el.load();
+      return it;
+    }
     const el = video ? Object.assign(document.createElement('video'), { muted: true, preload: 'auto' }) : new Image();
     const ready = waitFor(el, video ? 'loadeddata' : 'load');
     el.src = url;

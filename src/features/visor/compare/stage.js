@@ -4,11 +4,12 @@ import { h } from '../../../shared/dom.js';
 export const letter = k => String.fromCharCode(65 + k);
 
 export function createStage(items, urls) {
-  const media = items.map((it, k) => it.video
-    ? h('video', { src: urls[k], muted: true, playsInline: true, preload: 'auto' })
+  const media = items.map((it, k) => it.timed
+    ? h(it.audio ? 'audio' : 'video', { src: urls[k], muted: true, playsInline: true, preload: 'auto' })
     : h('img', { src: urls[k], alt: it.file.name, draggable: false }));
   const layers = media.map((m, k) => {
     const layer = h('div', { class: 'cmpv-layer' }, m, h('span', { class: 'cmpv-tag', text: `${letter(k)} · ${items[k].file.name}` }));
+    if (items[k].audio) layer.append(h('p', { class: 'cmpv-fail', text: '♪ Audio: elige su sonido abajo para escucharlo.' }));
     m.addEventListener('error', () => { if (m.getAttribute('src')) layer.append(h('p', { class: 'cmpv-fail', text: 'Este navegador no puede mostrar este archivo.' })); });
     return layer;
   });

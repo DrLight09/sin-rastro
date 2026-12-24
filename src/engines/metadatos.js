@@ -1925,7 +1925,7 @@ function offerMore() {
   const isPdf = /PDF/.test(S.model.kind), isImg = /^Imagen/.test(S.model.kind);
   const cur = () => (S.dirty ? new File([S.u8], f.name, { type: MIME[ext] || f.type }) : f);
   const acts = [];
-  if (isImg || mp4) acts.push(['Ver calidad y comparar', () => { $('#m-qual').click(); window.__qual.load('A', cur()); }]);
+  if (isImg || mp4) acts.push(['Ver calidad y comparar', () => { window.Visor.visor.show([cur()]); }]);
   if (isPdf || isImg) acts.push([isPdf ? 'Usar en Herramientas PDF' : 'Convertir a PDF', () => { $('#m-tools').click(); window.__tools.add([cur()]); }]);
   acts.push(['Añadir al lote de limpieza', () => { $('#m-batch').click(); window.__batch.add([cur()]); }]);
   box.replaceChildren(h('span', null, 'Con este mismo archivo:'), ...acts.map(([t, fn]) => h('button', { type: 'button', class: 'btn', onclick: fn }, t)));

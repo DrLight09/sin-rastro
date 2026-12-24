@@ -27,7 +27,7 @@
   let open = null;                        // { a, ids: [id…] }
   let hostId = null, entering = false, wasWorking = false, busy = 0;
   const H1 = $('header h1'), LEDE = $('header .lede'), HOME = { h1: H1.textContent, lede: LEDE.textContent, title: document.title };
-  const navIds = ['#m-meta', '#m-tools', '#m-qual', '#m-batch'];
+  const navIds = ['#m-meta', '#m-tools', '#m-batch'];
 
   /* botón «Volver» en la cabecera: cierra la vista y deja tus archivos en la bandeja */
   const BACK = h('button', { type: 'button', class: 'sh-back', id: 'sh-back', title: 'Volver a tus archivos', 'aria-label': 'Volver a tus archivos', hidden: true, onclick: () => close() });
@@ -117,7 +117,7 @@
     else if (a.accepts(left)) run(a, left, { keep: true });
     else close(true);
   }
-  function resetEngines() { try { window.__batch.set([]); window.__tools.set([]); window.__qual.clear(); } catch (e) { console.error(e); } }
+  function resetEngines() { try { window.__batch.set([]); window.__tools.set([]); } catch (e) { console.error(e); } }
   async function removeEntry(e) {
     if (open && open.ids.includes(e.id) && !(await canLeave([e.file]))) return;
     V.workspace.remove(e.id);

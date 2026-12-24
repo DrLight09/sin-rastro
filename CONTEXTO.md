@@ -1,0 +1,107 @@
+# Sin rastro: traspaso para continuar en otro chat
+
+Fecha: 23 de diciembre de 2026. Idioma de trabajo: español.
+**Para el siguiente chat:** pide el ZIP más reciente del proyecto; este documento no contiene el código.
+
+## 1. Qué es
+App web de un solo HTML (`docs/index.html`), instalable (PWA), para trabajar archivos sin subirlos a ningún servidor:
+metadatos, PDF, Markdown, SVG, imagen, video, lote, huella SHA-256, proyectos y visor.
+
+## 2. Qué se pidió
+- Mejorar mucho la experiencia de uso: que se sienta una app, no una página. Se aceptan cambios radicales.
+- Revisar también arquitectura y código, no solo lo visual. Ser crítico.
+- Un apartado a la vez: analizar, proponer, acordar, implementar, comprobar.
+
+## 3. Hecho: apartado Visor y Comparar
+- Un solo Visor a pantalla completa: galería, archivo individual, comparador (hasta 4) y duplicados.
+- Comparador: lado a lado, cortina, alternar; reproductor sincronizado, desfase manual y automático, zoom, sonido.
+- «Calidad y comparar» retirada como pantalla: sus medidas están en el panel de datos. Admite audio.
+- Videos que el navegador no reproduce: aparecen «Sin vista previa» y se miden los datos del contenedor.
+- «Atrás» del teléfono cierra capa por capa.
+- Decisiones: no declarar un «ganador»; módulos ES + Node + esbuild; salida en un único HTML.
+
+## 4. Cómo está organizado
+    src/app/router.js              capas a pantalla completa e historial
+    src/shared/                    formatos y ayudas de DOM
+    src/features/visor/
+      analysis/                    firmas, duplicados, desfase, quality/
+      gallery/ viewer/ compare/
+      library.js  query.js  quality-view.js  settings.js  index.js
+    src/core, modules, engines     código anterior (scripts concatenados, globales)
+    tools/bundle.mjs               empaqueta los módulos; build.py los inserta
+    tests/                         `npm test` (11 pruebas)
+
+Compilar: `npm install` (una vez) y `python build.py`. Requiere Node 20+.
+Abrir sobre archivos concretos: `Visor.visor.show([file])`.
+
+## 5. Instalación pendiente de confirmar
+Hay que **reemplazar toda la carpeta `src`** (copiar encima deja archivos viejos que duplican cosas) y copiar el resto.
+
+## 6. Sin comprobar
+MP4/HEVC grandes reales del teléfono, iPhone, gestos táctiles, pantalla completa, compilación en Windows,
+compresor y conversor de video tras los cambios (no cargan abriendo el archivo directamente).
+Las pruebas de navegador se hicieron en Chromium con videos cortos.
+
+## 7. Siguiente apartado: Inicio y lista de archivos (solo analizado, nada cambiado)
+Problemas vistos a 390 px:
+- El Inicio mide 1.882 px: zona de carga, texto, cuatro enlaces y muchas tarjetas compiten.
+- Con una herramienta abierta, el título se corta («Hu…») y el botón «Directa» cae a otra fila.
+  A 1366 px se sale de la pantalla.
+- Se navega simulando clics en botones ocultos (`#m-meta`, etc.) y el estado se deduce de clases del `body`.
+
+Propuesta (falta que el usuario la apruebe):
+- Cabecera: atrás, título y un menú (Proyectos, Ajustes, Visor, Directa).
+- Inicio: zona de carga, proyectos recientes y herramientas compactas agrupadas (Documentos, Imagen, Video y audio).
+- Con archivos: lista a la izquierda (móvil: arriba) y acciones abajo en móvil.
+- Ampliar `app/router.js` para navegar entre pantallas; conservar el registro `Visor.actions`, que es buena base.
+- Mover el shell a `src/features/home/` y el estado del espacio de trabajo a `src/app/`.
+
+## 8. Compresor de video (documento «contexto-proyecto-video-compressor.md»)
+Pide: comprimir sin terminal, web y Android, local, lotes, cola, perfiles, historial, comparar.
+Ejemplo: MP4 H.264 720×1280, 59,76 fps, 15:54, ~31,5 Mbps, ~3,5 GB, sin audio.
+
+### Recomendación: no crear un proyecto aparte; hacerlo dentro de Sin rastro
+Ya existen: compresor de un video (`modules/75-comprimir-video.js`), lectura de metadatos, comparador,
+SSIM/PSNR, PWA instalable y la regla de no subir nada.
+
+Problema del compresor actual: usa FFmpeg.wasm de un solo hilo con x264. Para 15 minutos a 60 fps
+es previsible que sea impracticable por lentitud y memoria (no se ha medido).
+
+Motor propuesto: **WebCodecs mediante Mediabunny** (codifica con el hardware del equipo cuando puede y
+lee y escribe por partes). FFmpeg.wasm queda como respaldo para formatos raros en archivos pequeños.
+
+Qué cambiaría del plan original:
+- React/TypeScript/Vite: no. Sería reescribir lo que ya hay. Sí módulos ES; tipos con JSDoc si hacen falta.
+- Capacitor/Kotlin/Media3: aplazar. Android Studio pide 8 GB de RAM como mínimo y el PC tiene 4 GB.
+  Primero PWA; nativo solo si hace falta codificar en segundo plano y la web no alcanza.
+- `CompressionEngine`: buena idea. Añadir `capabilities()` para no mostrar controles que el motor no aplique.
+- CRF: WebCodecs no lo ofrece como x264; la interfaz debe trabajar con bitrate o tamaño objetivo.
+- Codificar por hardware suele dar peor calidad por bit que x264 lento: hay que comparar con muestras.
+
+Tamaños aproximados para el ejemplo (solo cálculo bitrate × duración): 8 Mbps ≈ 954 MB,
+6 Mbps ≈ 715 MB, 4 Mbps ≈ 477 MB. La calidad hay que verla.
+
+Riesgos por comprobar: soporte de codificación H.264/HEVC en su teléfono, pantalla apagada o app en
+segundo plano (pausa o corta el trabajo), espacio para guardar la salida, temperatura y batería.
+
+Si solo urge ese video, se puede hacer ya en el PC con FFmpeg instalado (tardará):
+
+    ffmpeg -i entrada.mp4 -c:v libx264 -preset slow -crf 23 -fps_mode passthrough salida.mp4
+
+Probar antes con 30 s (añadir `-t 30`) y subir calidad bajando el CRF.
+
+## 9. Orden recomendado
+1. **Prueba técnica** pequeña: página que comprima 30 s del video real con Mediabunny en el teléfono,
+   midiendo tiempo, tamaño y calidad con el comparador. Decide si basta la web.
+2. Inicio, cabecera y navegación.
+3. Compresor nuevo: `src/features/compress/` con `engines/`, `queue/`, `history/`, `ui/`.
+
+### Prueba técnica creada (falta ejecutarla en el teléfono)
+`docs/prueba-compresion.html` (fuente en `tools/prueba/`, se regenera con `node tools/prueba.mjs`; Mediabunny 1.66.5).
+Comprime 30 s a 4, 6 y 8 Mbps y da tiempo, tamaño estimado y SSIM; tiene botón «Copiar informe».
+Necesita https (el sitio publicado). Probada solo en Chromium de escritorio, sin aceleración por hardware.
+**Siguiente paso: que el usuario pegue el informe del teléfono.**
+
+## 10. Cómo trabajar
+Explicar decisiones y comandos, ser crítico, etapas pequeñas verificadas, no añadir dependencias sin motivo,
+no afirmar que algo funciona si no se comprobó, conservar siempre los originales.

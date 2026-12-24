@@ -57,3 +57,6 @@
   .cmpv-time{flex-basis:100%;order:-1}
   .cmpv .cmpv-btn{padding:0 9px}
 }
+.cmpv-quality{margin-top:10px}
+.cmpv-ssim{font-weight:600}
+.cmpv-panel>.btn{width:100%}

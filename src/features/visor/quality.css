@@ -1,0 +1,8 @@
+.vq-scroll{overflow-x:auto}
+.vq table{width:100%;border-collapse:collapse;font-size:.8125rem;font-variant-numeric:tabular-nums}
+.vq th,.vq td{padding:6px 4px;text-align:left;vertical-align:top;border-bottom:1px solid #ffffff1f}
+.vq tbody th{font-weight:400;opacity:.7}
+.vq .vq-sec th{padding-top:14px;font-weight:700;opacity:1}
+.vq .vq-win{background:#4fd19a26}
+.vq-note{margin:8px 0 0;padding:8px 10px;background:#f0b34a24;border-radius:8px;font-size:.8125rem}
+.vq details{margin-top:10px;font-size:.8125rem;opacity:.8}

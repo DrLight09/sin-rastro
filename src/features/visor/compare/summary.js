@@ -11,7 +11,8 @@ export function differences(a, b, nameA = 'A', nameB = 'B') {
   const out = [];
   const pair = (x, y) => x > y ? [nameA, x, y, nameB] : [nameB, y, x, nameA];
   const pa = a.w * a.h, pb = b.w * b.h;
-  if (Math.abs(pa - pb) > .01 * Math.max(pa, pb)) { const [w, x, y, l] = pair(pa, pb); out.push(`${w} tiene ${more(x, y)} píxeles que ${l}.`); }
+  if (!pa || !pb) { /* audio o sin vista previa: no hay resolución que comparar */ }
+  else if (Math.abs(pa - pb) > .01 * Math.max(pa, pb)) { const [w, x, y, l] = pair(pa, pb); out.push(`${w} tiene ${more(x, y)} píxeles que ${l}.`); }
   else out.push('Tienen la misma resolución.');
   const sa = a.file.size, sb = b.file.size;
   if (Math.abs(sa - sb) > .01 * Math.max(sa, sb)) { const [w, x, y] = pair(sa, sb); out.push(`${w} pesa ${fmt.size(x - y)} más.`); }
@@ -22,7 +23,7 @@ export function differences(a, b, nameA = 'A', nameB = 'B') {
       const [w, x, y, l] = pair(ra, rb);
       out.push(`${w} usa ${more(x, y)} datos por segundo que ${l}.` + (ext(a) === ext(b) ? '' : ' Como son formatos distintos, eso no indica por sí solo más calidad.'));
     }
-    if (a.fps && b.fps && Math.abs(a.fps - b.fps) > .5) { const [w, x, y] = pair(a.fps, b.fps); out.push(`${w} va a más cuadros por segundo (${times(x)} frente a ${times(y)}).`); }
+    if (a.fps && b.fps && Math.abs(a.fps - b.fps) > 1.5) { const [w, x, y] = pair(a.fps, b.fps); out.push(`${w} va a más cuadros por segundo (${times(x)} frente a ${times(y)}).`); }
     if (Math.abs(a.duration - b.duration) > .5) { const [w, x, y] = pair(a.duration, b.duration); out.push(`${w} dura ${fmt.duration(x - y)} más.`); }
   }
   return out;

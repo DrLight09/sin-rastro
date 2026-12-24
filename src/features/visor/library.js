@@ -1,5 +1,5 @@
 /* Biblioteca del visor: analiza las imágenes y videos de «Mis archivos» y recuerda el resultado. */
-import { probe, isMediaFile } from './analysis/probe.js';
+import { probe, blank, isMediaFile } from './analysis/probe.js';
 import { findDuplicates } from './analysis/duplicates.js';
 
 const V = window.Visor;
@@ -60,13 +60,15 @@ export async function sync() {
     try {
       const keep = flag(KEEP);
       let r = keep ? await idb('readonly', s => s.get(keyOf(e))).catch(() => null) : null;
-      if (r?.v !== 4) {
+      if (r?.v !== 5) {
         r = await probe(e.file, stopped);
         const record = { ...r };   // copia sin el archivo, que se añade después
         if (keep) idb('readwrite', s => s.put(record, keyOf(e))).catch(() => {});
       }
       cache.set(e.id, Object.assign(r, { file: e.file, id: e.id }));
-    } catch (err) { if (err.message !== 'stop') state.unreadable++; }
+    } catch (err) {
+      if (err.message !== 'stop') { state.unreadable++; cache.set(e.id, Object.assign(blank(e.file), { unreadable: true, file: e.file, id: e.id })); }
+    }
     rebuild();
   }
   syncing = false; state.busy = ''; state.progress = ''; rebuild(); emit();

@@ -3,6 +3,7 @@ import { h, icon } from '../../../shared/dom.js';
 import * as fmt from '../../../shared/format.js';
 import { measureFps } from '../analysis/probe.js';
 import { removeItems } from '../library.js';
+import { measure, qualityTable } from '../quality-view.js';
 
 const wide = () => matchMedia('(min-width: 800px)').matches;
 
@@ -26,7 +27,7 @@ export function createViewer({ onBack, onCompare }) {
     infoBtn.setAttribute('aria-pressed', String(open));
   }
   function release() {
-    const video = stage.querySelector('video');
+    const video = stage.querySelector('video,audio');
     if (video) { video.pause(); video.removeAttribute('src'); video.load(); }
     stage.replaceChildren();
     if (url) URL.revokeObjectURL(url);
@@ -35,23 +36,41 @@ export function createViewer({ onBack, onCompare }) {
   function fill(it) {
     const rows = [
       ['Formato', (it.file.name.split('.').pop() || '?').toUpperCase()],
-      ['Resolución', `${it.w} × ${it.h}`],
+      ['Resolución', it.w ? `${it.w} × ${it.h}` : '—'],
       ['Tamaño', fmt.size(it.file.size)],
+      ...(it.audio ? [['Duración', fmt.duration(it.duration)]] : []),
       ...(it.video ? [['Duración', fmt.duration(it.duration)], ['Datos por segundo', it.duration ? fmt.rate(it.file.size * 8 / it.duration) : '—'], ['Cuadros por segundo', it.fps == null ? 'Calculando…' : it.fps ? it.fps + ' fps' : 'No disponible']] : []),
       ['Modificado', fmt.date(it.file.lastModified)],
     ];
     info.replaceChildren(
       h('h3', { text: it.file.webkitRelativePath || it.file.name }),
       h('dl', {}, rows.map(([k, v]) => h('div', {}, h('dt', { text: k }), h('dd', { text: v })))),
-      h('button', { type: 'button', class: 'btn', text: 'Comparar con otro', onclick: () => onCompare(it) }));
+      h('button', { type: 'button', class: 'btn', text: 'Comparar con otro', onclick: () => onCompare(it) }),
+      quality(it));
+  }
+  /* la caja de medidas es propia de cada archivo, para que repintar los datos no la pierda */
+  function quality(it) {
+    if (it.box) return it.box;
+    const out = h('div', {});
+    const button = h('button', { type: 'button', class: 'btn', text: 'Medir calidad', onclick: () => it.run() });
+    it.run = async () => {
+      if (button.disabled) return;
+      button.disabled = true;
+      const say = text => out.replaceChildren(h('p', { role: 'status', text }));
+      say('Midiendo…');
+      try { const r = await measure(it, say); out.replaceChildren(qualityTable([r])); button.hidden = true; }
+      catch (e) { say(e.message || 'No pude medirlo.'); button.disabled = false; }
+    };
+    it.box = h('div', { class: 'vz-quality' }, button, out);
+    return it.box;
   }
   function go(i) {
     release();
     at = (i + list.length) % list.length;
     const it = list[at];
     url = URL.createObjectURL(it.file);
-    const media = it.video
-      ? h('video', { src: url, controls: true, autoplay: false, playsInline: true, preload: 'metadata' })
+    const media = it.unreadable ? h('p', { class: 'vz-nopreview', text: 'Este navegador no puede mostrar este archivo. Aun así puedes ver sus datos y medir su contenedor.' })
+      : it.timed ? h(it.audio ? 'audio' : 'video', { src: url, controls: true, playsInline: true, preload: 'metadata' })
       : h('img', { src: url, alt: it.file.name, onclick: () => stage.classList.toggle('actual') });
     stage.classList.remove('actual');
     stage.append(media);
@@ -69,12 +88,15 @@ export function createViewer({ onBack, onCompare }) {
 
   return {
     root,
-    open(items, i) { list = items.slice(); root.hidden = false; setInfo(infoOpen ?? wide()); go(i); },
+    open(items, i, options = {}) {
+      list = items.slice(); root.hidden = false; setInfo(!!options.measure || (infoOpen ?? wide())); go(i);
+      if (options.measure) list[at].run();
+    },
     close() { release(); root.hidden = true; },
     refresh() { if (!root.hidden && list[at]) fill(list[at]); },
     key(e) {
-      if (e.target.matches('input,select,textarea,video')) return;
-      const video = stage.querySelector('video');
+      if (e.target.matches('input,select,textarea,video,audio')) return;
+      const video = stage.querySelector('video,audio');
       if (e.key === 'ArrowLeft') go(at - 1);
       else if (e.key === 'ArrowRight') go(at + 1);
       else if (e.key.toLowerCase() === 'i') setInfo(info.hidden);
