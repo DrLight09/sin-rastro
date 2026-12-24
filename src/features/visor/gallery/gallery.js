@@ -1,7 +1,7 @@
 /* Galería: barra superior, cuadrícula (lo único que se desplaza) y barra de selección. */
 import { h, icon } from '../../../shared/dom.js';
 import * as fmt from '../../../shared/format.js';
-import { best, why } from '../analysis/rank.js';
+import { createDuplicates } from '../duplicates/view.js';
 import { emptyFilters, matches, comparator, SORTS } from '../query.js';
 import { state, duplicatesReady, liveGroups, computeDuplicates, stopWork, removeItems } from '../library.js';
 
@@ -65,6 +65,7 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
   });
   const selBar = h('div', { class: 'vz-selbar' }, selText, compareBtn, removeBtn, textBtn('Cancelar', () => { selected.clear(); render(); }));
 
+  const dups = createDuplicates({ onOpen, onCompare, onChange: () => render() });
   const root = h('section', { class: 'vz-gallery' },
     h('header', { class: 'vz-bar' },
       button('btn vz-icon', 'Cerrar el visor', onClose, icon('back')),
@@ -73,7 +74,7 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
         button('btn vz-icon', 'Opciones', onSettings, icon('more')),
         button('btn vz-icon primary', 'Añadir archivos', () => document.querySelector('#file').click(), icon('plus')))),
     h('nav', { class: 'vz-tabs', 'aria-label': 'Qué mostrar' }, tabs, marked),
-    filterPanel, statusBar, body, selBar);
+    filterPanel, statusBar, body, selBar, dups.bar);
 
   function toggle(it, range) {
     if (range && last) {
@@ -84,7 +85,7 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
     render();
   }
 
-  function card(it, list, tag) {
+  function card(it, list) {
     const on = selected.has(it.id);
     let timer, held = false;
     const open = h('button', { type: 'button', class: 'vz-thumb', 'aria-label': 'Abrir ' + it.file.name,
@@ -100,37 +101,10 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
     check.setAttribute('aria-pressed', String(on));
     return h('article', { class: 'vz-card' + (on ? ' on' : '') }, open, check,
       h('p', { class: 'vz-name', text: fullName(it), title: fullName(it) }),
-      h('p', { class: 'vz-meta', text: `${resName(it)}, ${fmt.size(it.file.size)}` }),
-      tag ? h('p', { class: 'vz-suggest', text: 'Sugerido para conservar: ' + tag }) : null);
+      h('p', { class: 'vz-meta', text: `${resName(it)}, ${fmt.size(it.file.size)}` }));
   }
 
   const emptyState = (text, action) => h('div', { class: 'vz-empty' }, h('p', { text }), action);
-
-  async function copySurplus(groups) {
-    const list = groups.flatMap(({ g }) => { const b = best(g); return g.filter(i => i !== b); }).map(fullName).join('\n');
-    try { await navigator.clipboard.writeText(list); ui.note = 'Lista copiada: son los archivos que sobran. Bórralos desde tu gestor de archivos.'; render(); }
-    catch { await V.ui.prompt('Copia esta lista de archivos sobrantes:', { value: list, ok: 'Cerrar' }); }
-  }
-
-  function duplicateNodes(pass, order) {
-    const groups = liveGroups().map(({ exact, g }) => ({ exact, g: g.filter(pass).sort(order) })).filter(x => x.g.length > 1)
-      .sort((a, b) => order(a.g[0], b.g[0]) || b.exact - a.exact);
-    if (!groups.length) return { nodes: [], list: [] };
-    const surplus = groups.filter(x => x.exact).flatMap(({ g }) => { const b = best(g); return g.filter(i => i !== b); });
-    const head = h('div', { class: 'vz-actions' },
-      surplus.length ? textBtn(`Quitar sobrantes exactos (${surplus.length})`, () => removeItems(surplus, surplus.length + ' duplicados exactos (se conserva el mejor de cada grupo)')) : null,
-      textBtn('Copiar lista de sobrantes', () => copySurplus(groups)));
-    const sections = groups.map(({ exact, g }) => {
-      const pick = best(g);
-      return h('section', { class: 'vz-group' },
-        h('div', { class: 'vz-grouphead' },
-          h('h3', { text: exact ? 'Idénticos, byte a byte' : 'Se ven iguales, revísalos' }),
-          g.length <= 4 ? textBtn('Comparar', () => onCompare(g), 'primary') : textBtn('Comparar los 4 primeros', () => onCompare(g.slice(0, 4)), 'primary'),
-          textBtn('Conservar el sugerido', () => removeItems(g.filter(i => i !== pick), (g.length - 1) + ' archivos de este grupo'))),
-        h('div', { class: 'vz-cards' }, g.map(i => card(i, g, i === pick ? why(g, pick) : ''))));
-    });
-    return { nodes: [head, ...sections], list: groups.flatMap(x => x.g) };
-  }
 
   function render() {
     const all = state.items, ids = new Set(all.map(i => i.id));
@@ -165,12 +139,12 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
 
     let nodes = [];
     shown = [];
+    dups.hide();
     if (!all.length) {
       if (!state.busy) nodes = [emptyState('Añade fotos o videos para verlos aquí.', textBtn('Añadir archivos', () => document.querySelector('#file').click(), 'primary'))];
     } else if (ui.tab === 'dups') {
       if (duplicatesReady()) {
-        ({ nodes, list: shown } = duplicateNodes(pass, order));
-        if (!nodes.length) nodes = [emptyState(liveGroups().length ? 'Ningún grupo coincide con los filtros.' : 'No hay duplicados.')];
+        nodes = dups.render(pass, order);
       } else if (!state.busy) nodes = [emptyState('La búsqueda no ha terminado.', textBtn('Buscar duplicados', computeDuplicates, 'primary'))];
     } else {
       shown = all.filter(pass).sort(order);
@@ -194,7 +168,7 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
   return {
     root, render,
     choose(list) { selected.clear(); list.slice(0, 4).forEach(i => selected.add(i.id)); ui.note = 'Se comparan hasta cuatro a la vez: ajusta la selección.'; render(); },
-    reset() { selected.clear(); ui.note = ''; ui.tab = ''; },
+    reset() { selected.clear(); ui.note = ''; ui.tab = ''; dups.reset(); },
     select(it) { selected.clear(); selected.add(it.id); ui.tab = ''; ui.note = 'Elige con qué otro archivo comparar.'; render(); },
     clearSelection() { if (!selected.size) return false; selected.clear(); render(); return true; },
   };

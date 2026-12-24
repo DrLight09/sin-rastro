@@ -20,6 +20,12 @@ metadatos, PDF, Markdown, SVG, imagen, video, lote, huella SHA-256, proyectos y 
 - «Atrás» del teléfono cierra capa por capa.
 - Decisiones: no declarar un «ganador»; módulos ES + Node + esbuild; salida en un único HTML.
 
+### Duplicados (rehecho)
+Las copias exactas y sus versiones recomprimidas caen en el mismo grupo; comprueba color además de forma;
+exigencia estricta/normal/flexible; marcar qué quitar por archivo y quitar todo de una vez (nunca el grupo entero);
+«No son duplicados» se recuerda. Falta probar los umbrales con fotos y videos reales.
+Límite de la web: quita de la lista, no borra de la galería del teléfono.
+
 ## 4. Cómo está organizado
     src/app/router.js              capas a pantalla completa e historial
     src/shared/                    formatos y ayudas de DOM
@@ -29,7 +35,7 @@ metadatos, PDF, Markdown, SVG, imagen, video, lote, huella SHA-256, proyectos y 
       library.js  query.js  quality-view.js  settings.js  index.js
     src/core, modules, engines     código anterior (scripts concatenados, globales)
     tools/bundle.mjs               empaqueta los módulos; build.py los inserta
-    tests/                         `npm test` (11 pruebas)
+    tests/                         `npm test` (12 pruebas)
 
 Compilar: `npm install` (una vez) y `python build.py`. Requiere Node 20+.
 Abrir sobre archivos concretos: `Visor.visor.show([file])`.
@@ -104,7 +110,9 @@ Primer informe (Poco X6 Pro 5G, Chrome 156; video 1081×1920, 30 fps, 40 min, 1.
 codifica H.264 por hardware; pidiendo 1,9 y 2,9 Mbps salió 4,7 en ambos; 30 s tardaron 16–20 s
 (completo ≈ 1.422 MB en 21–27 min); SSIM 0,9952. H.265 dio «no puede codificar» (antes de corregir el ancho impar).
 La página ahora prueba 5 modos de control y permite 720p.
-**Siguiente paso: que el usuario pegue el nuevo informe.**
+Segundo informe: hardware variable 4,7 Mbps (≈1.422 MB, ~24 min); **software variable 3,1 Mbps (≈938 MB, ~44 min, SSIM 0,993)**;
+720p: hardware 3,6 Mbps, software 3,1 (≈922 MB, ~31 min). Hardware constante no admitido; «calidad constante» dio salida rota.
+**Compresor aparcado por decisión del usuario.** Prioridad: Visor, duplicados y reestructuración.
 
 ## 10. Cómo trabajar
 Explicar decisiones y comandos, ser crítico, etapas pequeñas verificadas, no añadir dependencias sin motivo,

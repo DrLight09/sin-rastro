@@ -1,7 +1,12 @@
 /* ¿Dos archivos muestran lo mismo? Solo compara firmas ya calculadas: no toca el DOM. */
-import { ncc } from './signature.js';
+import { ncc, colorDistance } from './signature.js';
 
-const TAU = .9;
+/* exigencia: parecido mínimo en video y en foto, y diferencia de color tolerada (0–255) */
+export const LEVELS = {
+  strict: { video: .95, image: .98, color: 10 },
+  normal: { video: .9, image: .95, color: 18 },
+  loose: { video: .84, image: .9, color: 30 },
+};
 
 /* Cada candidato es un conjunto de pares de fotogramas que se corresponderían si el contenido fuera el mismo:
    mismos instantes absolutos (el corto dentro del largo), inicio desplazado ±3 s o final desplazado. */
@@ -16,10 +21,11 @@ export function align(a, b) {
   return out;
 }
 
-function judge({ pairs, kind, shared, shift }, a) {
-  const need = a.video ? (a.duration <= 20 ? 3 : 4) : 1, threshold = a.video ? TAU : .95;
+function judge({ pairs, kind, shared, shift }, a, level) {
+  const need = a.video ? (a.duration <= 20 ? 3 : 4) : 1, threshold = a.video ? level.video : level.image;
   if (pairs.length < need) return null;
   const maxFail = Math.floor(pairs.length * .15);
+  if (pairs.reduce((t, [x, y]) => t + colorDistance(x, y), 0) / pairs.length > level.color) return null;
   let fail = 0, sum = 0;
   for (const [x, y] of pairs) { const q = ncc(x, y); sum += q; if (q < threshold && ++fail > maxFail) return null; }
   if (pairs.length > 2) {   // si todos los fotogramas son casi iguales entre sí, no hay evidencia
@@ -30,11 +36,11 @@ function judge({ pairs, kind, shared, shift }, a) {
   return { sim: sum / pairs.length, n: pairs.length, kind, shared, shift };
 }
 
-export function matchPair(a, b) {
+export function matchPair(a, b, level = LEVELS.normal) {
   if (a.video !== b.video || Math.abs(a.w / a.h - b.w / b.h) > .08) return null;
   let best = null;
   for (const c of align(a, b)) {
-    const r = judge(c, a);
+    const r = judge(c, a, level);
     if (r && (!best || r.n > best.n || (r.n === best.n && r.sim > best.sim))) best = r;
   }
   return best;

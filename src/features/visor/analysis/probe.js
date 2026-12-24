@@ -8,7 +8,7 @@ export const isMediaFile = f => /^(image|video|audio)\//.test(f.type) || isAudio
 /* ficha vacía; también sirve para lo que este navegador no puede mostrar (se conserva para medir su contenedor) */
 export function blank(file) {
   const audio = isAudioFile(file), video = !audio && isVideoFile(file);
-  return { video, audio, timed: audio || video, duration: 0, w: 0, h: 0, s: [], e: [], v: 5 };
+  return { video, audio, timed: audio || video, duration: 0, w: 0, h: 0, s: [], e: [], v: 6 };
 }
 
 export const waitFor = (el, ev) => new Promise((ok, no) => {

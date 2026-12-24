@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { signatureOfPixels, ncc } from '../src/features/visor/analysis/signature.js';
 import { matchPair } from '../src/features/visor/analysis/match.js';
 import { best, why } from '../src/features/visor/analysis/rank.js';
-import { findDuplicates } from '../src/features/visor/analysis/duplicates.js';
+import { findDuplicates, pairKey } from '../src/features/visor/analysis/duplicates.js';
 import { matches, comparator, emptyFilters } from '../src/features/visor/query.js';
 
 const frame = seed => {
@@ -35,6 +35,11 @@ test('separa duplicados exactos de los que solo se ven iguales, y se puede deten
   const a = video('a', [1, 2, 3, 4, 5]), copy = video('a', [1, 2, 3, 4, 5]), other = video('zz', [1, 2, 3, 4, 5]);
   assert.deepEqual((await findDuplicates([a, copy])).map(g => g.exact), [true]);
   assert.deepEqual((await findDuplicates([a, other])).map(g => g.exact), [false]);
+  /* copias exactas y su versión recomprimida: un solo grupo */
+  const all = await findDuplicates([a, other, copy]);
+  assert.equal(all.length, 1);
+  assert.equal(all[0].g.length, 3);
+  assert.equal((await findDuplicates([a, other], { dismissed: new Set([pairKey(a, other)]) })).length, 0);
   assert.equal(await findDuplicates([a, copy], { stopped: () => true }), null);
 });
 test('filtra y ordena', () => {
@@ -43,4 +48,8 @@ test('filtra y ordena', () => {
   assert.equal(matches(b, { ...emptyFilters(), minDur: '1' }), true);
   assert.equal(matches(a, { ...emptyFilters(), text: ' BET ' }), true);
   assert.deepEqual([a, b].sort(comparator('name', false)), [b, a]);
+});
+test('la misma luz con otro color no es la misma imagen', () => {
+  const tinted = seed => { const s = video('t', [seed, seed + 1, seed + 2, seed + 3, seed + 4]); s.s.forEach(x => { x.f = { ...x.f, c: x.f.c.map((v, i) => i % 3 ? v : v + 90) }; }); return s; };
+  assert.equal(matchPair(video('a', [1, 2, 3, 4, 5]), tinted(1)), null);
 });

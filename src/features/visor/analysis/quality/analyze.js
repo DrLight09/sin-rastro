@@ -1,5 +1,5 @@
 /* Todas las medidas de un archivo (imagen, video o audio). Devuelve { kind, rows, notes }. */
-/* global isMp4, fourcc: del motor de metadatos */
+/* global isMp4, fourcc */
 import { num, kbps, hz, row } from './text.js';
 import { pixelStats, jpegQuality, resName, aspect, visualRows } from './image.js';
 import { mp4Tracks } from './mp4.js';

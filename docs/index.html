@@ -1160,6 +1160,18 @@ header{flex-wrap:wrap;row-gap:6px}
 .cmpv-quality{margin-top:10px}
 .cmpv-ssim{font-weight:600}
 .cmpv-panel>.btn{width:100%}
+.vzd-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.vzd-seg{display:flex;padding:3px;border:1px solid var(--line-strong);border-radius:12px}
+.vzd-seg button{min-height:36px;padding:0 14px;font:inherit;font-size:.875rem;color:inherit;background:none;border:0;border-radius:9px;cursor:pointer}
+.vzd-seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.vzd-summary{margin:0 0 16px;font-weight:600}
+.vzd-card{min-width:0;display:flex;flex-direction:column;gap:2px}
+.vzd-card.out .vz-thumb{opacity:.4}
+.vzd-card p{margin:0}
+.vzd-state,.vzd-only{min-height:38px;margin-top:4px;font:inherit;font-size:.875rem;font-weight:600;color:inherit;background:none;border:1px solid var(--line-strong);border-radius:10px;cursor:pointer}
+.vzd-state[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.vzd-card.out .vzd-state{color:#c0392b;border-color:#c0392b}
+.vzd-only{border-color:transparent;text-decoration:underline}
 .vq-scroll{overflow-x:auto}
 .vq table{width:100%;border-collapse:collapse;font-size:.8125rem;font-variant-numeric:tabular-nums}
 .vq th,.vq td{padding:6px 4px;text-align:left;vertical-align:top;border-bottom:1px solid #ffffff1f}
@@ -8747,7 +8759,8 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     const d = a.file.lastModified - b.file.lastModified;
     return Math.abs(d) <= 6e4 ? 0 : d;
   };
-  var best = (group) => group.slice().sort((a, b) => b.w * b.h - a.w * a.h || byRate(a, b) || b.file.size - a.file.size || byAge(a, b) || a.file.name.localeCompare(b.file.name))[0];
+  var quality = (a, b) => b.w * b.h - a.w * a.h || byRate(a, b) || b.file.size - a.file.size || byAge(a, b) || a.file.name.localeCompare(b.file.name);
+  var best = (group) => group.slice().sort(quality)[0];
   function why(group, pick) {
     const others = group.filter((x) => x !== pick);
     if (others.some((x) => x.w * x.h !== pick.w * pick.h)) return "mayor resolución";
@@ -8757,34 +8770,16 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     return "son prácticamente idénticos";
   }
 
-  // src/features/visor/query.js
-  var emptyFilters = () => ({ type: "", text: "", minDur: "", maxDur: "", minSize: "", minHeight: "" });
-  function matches(it, f, { durUnit = 60, sizeUnit: sizeUnit2 = 1048576 } = {}) {
-    if (f.type && f.type !== (it.audio ? "a" : it.video ? "v" : "i")) return false;
-    if (f.minDur && !(it.duration >= f.minDur * durUnit)) return false;
-    if (f.maxDur && !(it.duration <= f.maxDur * durUnit)) return false;
-    if (f.minSize && !(it.file.size >= f.minSize * sizeUnit2)) return false;
-    if (f.minHeight && !(it.h >= +f.minHeight)) return false;
-    return (it.file.name + " " + it.file.type).toLowerCase().includes(f.text.trim().toLowerCase());
-  }
-  var SORTS = {
-    name: ["Nombre", (it) => it.file.name],
-    size: ["Tamaño", (it) => it.file.size],
-    duration: ["Duración", (it) => it.duration],
-    res: ["Resolución", (it) => it.w * it.h],
-    rate: ["Datos por segundo", dataRate],
-    date: ["Fecha", (it) => it.file.lastModified]
-  };
-  function comparator(sort, desc) {
-    const key = (SORTS[sort] || SORTS.name)[1];
-    return (a, b) => {
-      const x = key(a), y = key(b);
-      const c = typeof x === "string" ? x.localeCompare(y, void 0, { numeric: true }) : x - y;
-      return desc ? -c : c;
-    };
-  }
-
   // src/features/visor/analysis/signature.js
+  function colorOf(rgba) {
+    const c = new Array(12).fill(0);
+    for (let i = 0; i < 256; i++) {
+      const q = (i % 16 >= 8) + 2 * (i >= 128);
+      for (let k = 0; k < 3; k++) c[q * 3 + k] += rgba[i * 4 + k] / 64;
+    }
+    return c.map(Math.round);
+  }
+  var colorDistance = (a, b) => a.c && b.c ? a.c.reduce((t, v, i) => t + Math.abs(v - b.c[i]), 0) / 12 : 0;
   function signatureOfPixels(rgba) {
     const g = new Float32Array(256);
     let mean = 0;
@@ -8806,7 +8801,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       v[i] = Math.round(g[i] * k);
       n += v[i] * v[i];
     }
-    return { v, n: Math.sqrt(n) };
+    return { v, n: Math.sqrt(n), c: colorOf(rgba) };
   }
   var ctx;
   function signatureOf(source) {
@@ -8826,7 +8821,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   var isMediaFile = (f) => /^(image|video|audio)\//.test(f.type) || isAudioFile(f) || /\.(mkv|mov|m4v|avif|heic|heif|tiff?)$/i.test(f.name);
   function blank(file) {
     const audio = isAudioFile(file), video = !audio && isVideoFile(file);
-    return { video, audio, timed: audio || video, duration: 0, w: 0, h: 0, s: [], e: [], v: 5 };
+    return { video, audio, timed: audio || video, duration: 0, w: 0, h: 0, s: [], e: [], v: 6 };
   }
   var waitFor = (el, ev) => new Promise((ok, no) => {
     const t = setTimeout(() => no(new Error("tiempo agotado")), 1e4);
@@ -8935,7 +8930,11 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   }
 
   // src/features/visor/analysis/match.js
-  var TAU = 0.9;
+  var LEVELS = {
+    strict: { video: 0.95, image: 0.98, color: 10 },
+    normal: { video: 0.9, image: 0.95, color: 18 },
+    loose: { video: 0.84, image: 0.9, color: 30 }
+  };
   function align(a, b) {
     const out = [], byTime = new Map(b.s.map((x) => [x.t, x.f]));
     const put = (kind, list, shared, shift) => out.push({ kind, shift, shared: Math.max(0, shared), pairs: list.filter(([x, y]) => x && y) });
@@ -8946,10 +8945,11 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     }
     return out;
   }
-  function judge({ pairs, kind, shared, shift }, a) {
-    const need = a.video ? a.duration <= 20 ? 3 : 4 : 1, threshold = a.video ? TAU : 0.95;
+  function judge({ pairs, kind, shared, shift }, a, level2) {
+    const need = a.video ? a.duration <= 20 ? 3 : 4 : 1, threshold = a.video ? level2.video : level2.image;
     if (pairs.length < need) return null;
     const maxFail = Math.floor(pairs.length * 0.15);
+    if (pairs.reduce((t, [x, y]) => t + colorDistance(x, y), 0) / pairs.length > level2.color) return null;
     let fail = 0, sum = 0;
     for (const [x, y] of pairs) {
       const q = ncc(x, y);
@@ -8963,11 +8963,11 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     }
     return { sim: sum / pairs.length, n: pairs.length, kind, shared, shift };
   }
-  function matchPair(a, b) {
+  function matchPair(a, b, level2 = LEVELS.normal) {
     if (a.video !== b.video || Math.abs(a.w / a.h - b.w / b.h) > 0.08) return null;
     let best2 = null;
     for (const c of align(a, b)) {
-      const r = judge(c, a);
+      const r = judge(c, a, level2);
       if (r && (!best2 || r.n > best2.n || r.n === best2.n && r.sim > best2.sim)) best2 = r;
     }
     return best2;
@@ -8982,23 +8982,36 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     }
     return !stopped2();
   }
-  async function findDuplicates(items, { stopped: stopped2 = () => false, progress = () => {
+  var pairKey = (a, b) => [a, b].map((i) => `${i.file.name}|${i.file.size}`).sort().join("~");
+  async function findDuplicates(items, { level: level2, dismissed: dismissed2 = /* @__PURE__ */ new Set(), stopped: stopped2 = () => false, progress = () => {
   } } = {}) {
-    const groups = [], used = /* @__PURE__ */ new Set();
-    for (const exact of [true, false]) {
-      for (let i = 0; i < items.length; i++) {
-        if (stopped2()) return null;
-        const a = items[i];
-        if (used.has(a)) continue;
-        progress(exact, i + 1, items.length);
-        const g = [a];
-        for (const b of items.slice(i + 1)) if (!used.has(b) && (exact ? await sameBytes(a.file, b.file, stopped2) : matchPair(a, b))) g.push(b);
-        if (g.length > 1) {
-          g.forEach((x) => used.add(x));
-          groups.push({ exact, g });
-        }
-        await new Promise((r) => setTimeout(r));
+    const clusters = [];
+    for (const [i, item] of items.entries()) {
+      if (stopped2()) return null;
+      progress(true, i + 1, items.length);
+      let home = null;
+      for (const c of clusters) if (await sameBytes(c[0].file, item.file, stopped2)) {
+        home = c;
+        break;
       }
+      home ? home.push(item) : clusters.push([item]);
+    }
+    clusters.sort((a, b) => quality(a[0], b[0]));
+    const used = /* @__PURE__ */ new Set(), groups = [];
+    for (const [i, c] of clusters.entries()) {
+      if (stopped2()) return null;
+      if (used.has(c)) continue;
+      progress(false, i + 1, clusters.length);
+      const members = [c];
+      for (const other of clusters.slice(i + 1)) {
+        if (!used.has(other) && !dismissed2.has(pairKey(c[0], other[0])) && matchPair(c[0], other[0], level2)) {
+          members.push(other);
+          used.add(other);
+        }
+      }
+      const g = members.flat();
+      if (g.length > 1) groups.push({ exact: members.length === 1, g, twins: new Map(members.flatMap((m, k) => m.map((x) => [x, m.length > 1 ? k : -1]))) });
+      if (i % 20 === 0) await new Promise((r) => setTimeout(r));
     }
     return stopped2() ? null : groups;
   }
@@ -9061,10 +9074,45 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   var rebuild = () => {
     state.items = mediaEntries().map((e) => cache.get(e.id)).filter(Boolean);
   };
+  var stored = (k, fallback) => {
+    try {
+      return JSON.parse(read(k)) ?? fallback;
+    } catch {
+      return fallback;
+    }
+  };
+  var write = (k, v) => {
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+    } catch {
+    }
+  };
+  var level = stored("sr-dup-level", "normal");
+  var dismissed = new Set(stored("sr-dup-no", []));
+  var dupLevel = () => level;
+  function setDupLevel(value) {
+    level = value;
+    write("sr-dup-level", value);
+    state.groups = null;
+    emit();
+  }
+  var dismissedCount = () => dismissed.size;
+  function restoreDismissed() {
+    dismissed.clear();
+    write("sr-dup-no", []);
+    state.groups = null;
+    emit();
+  }
+  function dismissGroup(g) {
+    for (const a of g) for (const b of g) if (a !== b) dismissed.add(pairKey(a, b));
+    write("sr-dup-no", [...dismissed].slice(-2e3));
+    state.groups = state.groups.filter((x) => !x.g.some((i) => g.includes(i)));
+    emit();
+  }
   var duplicatesReady = () => !!state.groups && state.items.every((i) => state.checked.has(i));
   function liveGroups() {
     const here = new Set(state.items);
-    return (state.groups || []).map(({ exact, g }) => ({ exact, g: g.filter((i) => here.has(i)) })).filter((x) => x.g.length > 1);
+    return (state.groups || []).map((x) => ({ ...x, g: x.g.filter((i) => here.has(i)) })).filter((x) => x.g.length > 1);
   }
   async function sync() {
     if (syncing) {
@@ -9088,7 +9136,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       try {
         const keep = flag(KEEP);
         let r = keep ? await idb("readonly", (s) => s.get(keyOf(e))).catch(() => null) : null;
-        if (r?.v !== 5) {
+        if (r?.v !== 6) {
           r = await probe(e.file, stopped);
           const record = { ...r };
           if (keep) idb("readwrite", (s) => s.put(record, keyOf(e))).catch(() => {
@@ -9121,9 +9169,11 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     emit();
     try {
       const groups = await findDuplicates(snapshot, {
+        level: LEVELS[level],
+        dismissed,
         stopped,
         progress: (exact, i, total) => {
-          state.progress = `${exact ? "Comparando bytes" : "Comparando fotogramas"} ${i} de ${total}…`;
+          state.progress = `${exact ? "Buscando copias exactas" : "Comparando imágenes"} ${i} de ${total}…`;
           emit();
         }
       });
@@ -9152,6 +9202,150 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     }
     entries.forEach((e) => V.workspace.remove(e.id));
     return true;
+  }
+
+  // src/features/visor/duplicates/view.js
+  var LEVEL_NAMES = [["strict", "Estricto"], ["normal", "Normal"], ["loose", "Flexible"]];
+  var pathOf = (it) => it.file.webkitRelativePath || it.file.name;
+  function createDuplicates({ onOpen, onCompare, onChange }) {
+    const marks = /* @__PURE__ */ new Map();
+    const btn = (text, onclick, cls = "") => h("button", { type: "button", class: "btn " + cls, text, onclick });
+    const bar = h("div", { class: "vz-selbar", hidden: true });
+    function prepare({ g, twins }) {
+      for (const it of g) {
+        if (marks.has(it)) continue;
+        const twin = twins.get(it), family = g.filter((x) => twin >= 0 && twins.get(x) === twin);
+        marks.set(it, family.length > 1 && it !== best(family));
+      }
+      if (g.every((i) => marks.get(i))) marks.set(best(g), false);
+    }
+    function toggle(group, it) {
+      if (!marks.get(it) && group.g.filter((i) => !marks.get(i)).length === 1) return;
+      marks.set(it, !marks.get(it));
+      onChange();
+    }
+    function keepOnly(group, keep) {
+      group.g.forEach((i) => marks.set(i, i !== keep));
+      onChange();
+    }
+    async function copy(list) {
+      const text = list.map(pathOf).join("\n");
+      try {
+        await navigator.clipboard.writeText(text);
+        bar.firstChild.textContent = "Lista copiada";
+      } catch {
+        await window.Visor.ui.prompt("Copia esta lista:", { value: text, ok: "Cerrar" });
+      }
+    }
+    function card(group, it, pick) {
+      const out = marks.get(it);
+      return h(
+        "article",
+        { class: "vzd-card" + (out ? " out" : "") },
+        h(
+          "button",
+          { type: "button", class: "vz-thumb", "aria-label": "Abrir " + it.file.name, onclick: () => onOpen(group.g, group.g.indexOf(it)) },
+          it.thumb ? h("img", { src: it.thumb, alt: "" }) : h("span", { class: "vz-noimg", text: it.audio ? "♪" : "?" }),
+          it.timed && it.duration ? h("span", { class: "vz-dur", text: duration(it.duration) }) : null
+        ),
+        h("p", { class: "vz-name", text: pathOf(it), title: pathOf(it) }),
+        h("p", { class: "vz-meta", text: [it.w ? `${it.w}×${it.h}` : null, size(it.file.size), new Date(it.file.lastModified).toLocaleDateString("es-CO")].filter(Boolean).join(", ") }),
+        group.twins.get(it) >= 0 && !group.exact ? h("p", { class: "vz-meta", text: `Copia idéntica ${group.twins.get(it) + 1}` }) : null,
+        it === pick ? h("p", { class: "vz-suggest", text: "Sugerido: " + why(group.g, pick) }) : null,
+        h("button", { type: "button", class: "vzd-state", "aria-pressed": String(!out), text: out ? "Se quitará" : "Se conserva", onclick: () => toggle(group, it) }),
+        h("button", { type: "button", class: "vzd-only", text: "Dejar solo este", onclick: () => keepOnly(group, it) })
+      );
+    }
+    function controls() {
+      return h(
+        "div",
+        { class: "vzd-controls" },
+        h("div", { class: "vzd-seg", role: "group", "aria-label": "Exigencia" }, LEVEL_NAMES.map(([v, text]) => h("button", { type: "button", "aria-pressed": String(dupLevel() === v), text, onclick: async () => {
+          marks.clear();
+          setDupLevel(v);
+          await computeDuplicates();
+        } }))),
+        dismissedCount() ? btn("Recuperar descartados", async () => {
+          marks.clear();
+          restoreDismissed();
+          await computeDuplicates();
+        }) : null
+      );
+    }
+    return {
+      bar,
+      controls,
+      hide() {
+        bar.hidden = true;
+      },
+      reset() {
+        marks.clear();
+      },
+      render(pass, order) {
+        const groups = liveGroups().map((x) => ({ ...x, g: x.g.filter(pass) })).filter((x) => x.g.length > 1);
+        groups.forEach(prepare);
+        const waste = ({ g }) => g.reduce((t, i) => t + i.file.size, 0) - best(g).file.size;
+        groups.sort((a, b) => waste(b) - waste(a));
+        const out = groups.flatMap((x) => x.g.filter((i) => marks.get(i)));
+        const size2 = out.reduce((t, i) => t + i.file.size, 0);
+        bar.hidden = !out.length;
+        bar.replaceChildren(
+          h("strong", { text: `${out.length} para quitar, ${size(size2)}` }),
+          btn(`Quitar ${out.length}`, async () => {
+            if (await removeItems(out, out.length + " duplicados marcados")) marks.clear();
+            onChange();
+          }, "primary"),
+          btn("Copiar lista", () => copy(out))
+        );
+        if (!groups.length) return [controls(), h("div", { class: "vz-empty" }, h("p", { text: "No encontré duplicados con esta exigencia y estos filtros." }))];
+        return [
+          controls(),
+          h("p", { class: "vzd-summary", text: `${groups.length === 1 ? "1 grupo" : groups.length + " grupos"}. Quedándote con uno de cada uno liberas hasta ${size(groups.reduce((t, x) => t + waste(x), 0))}.` }),
+          ...groups.map((group) => {
+            const pick = best(group.g);
+            return h(
+              "section",
+              { class: "vz-group" },
+              h(
+                "div",
+                { class: "vz-grouphead" },
+                h("h3", { text: group.exact ? "Idénticos" : "Parecidos: revísalos" }),
+                btn("Comparar", () => onCompare([pick, ...group.g.filter((i) => i !== pick)].slice(0, 4)), "primary"),
+                group.exact ? null : btn("No son duplicados", () => dismissGroup(group.g))
+              ),
+              h("div", { class: "vz-cards" }, [...group.g].sort((a, b) => (b === pick) - (a === pick) || order(a, b)).map((i) => card(group, i, pick)))
+            );
+          })
+        ];
+      }
+    };
+  }
+
+  // src/features/visor/query.js
+  var emptyFilters = () => ({ type: "", text: "", minDur: "", maxDur: "", minSize: "", minHeight: "" });
+  function matches(it, f, { durUnit = 60, sizeUnit: sizeUnit2 = 1048576 } = {}) {
+    if (f.type && f.type !== (it.audio ? "a" : it.video ? "v" : "i")) return false;
+    if (f.minDur && !(it.duration >= f.minDur * durUnit)) return false;
+    if (f.maxDur && !(it.duration <= f.maxDur * durUnit)) return false;
+    if (f.minSize && !(it.file.size >= f.minSize * sizeUnit2)) return false;
+    if (f.minHeight && !(it.h >= +f.minHeight)) return false;
+    return (it.file.name + " " + it.file.type).toLowerCase().includes(f.text.trim().toLowerCase());
+  }
+  var SORTS = {
+    name: ["Nombre", (it) => it.file.name],
+    size: ["Tamaño", (it) => it.file.size],
+    duration: ["Duración", (it) => it.duration],
+    res: ["Resolución", (it) => it.w * it.h],
+    rate: ["Datos por segundo", dataRate],
+    date: ["Fecha", (it) => it.file.lastModified]
+  };
+  function comparator(sort, desc) {
+    const key = (SORTS[sort] || SORTS.name)[1];
+    return (a, b) => {
+      const x = key(a), y = key(b);
+      const c = typeof x === "string" ? x.localeCompare(y, void 0, { numeric: true }) : x - y;
+      return desc ? -c : c;
+    };
   }
 
   // src/features/visor/gallery/gallery.js
@@ -9242,6 +9436,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       selected.clear();
       render();
     }));
+    const dups = createDuplicates({ onOpen, onCompare, onChange: () => render() });
     const root = h(
       "section",
       { class: "vz-gallery" },
@@ -9265,7 +9460,8 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       filterPanel,
       statusBar,
       body,
-      selBar
+      selBar,
+      dups.bar
     );
     function toggle(it, range) {
       if (range && last) {
@@ -9275,7 +9471,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       last = it;
       render();
     }
-    function card(it, list, tag) {
+    function card(it, list) {
       const on = selected.has(it.id);
       let timer, held = false;
       const open2 = h("button", {
@@ -9308,54 +9504,10 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         open2,
         check,
         h("p", { class: "vz-name", text: fullName(it), title: fullName(it) }),
-        h("p", { class: "vz-meta", text: `${resName(it)}, ${size(it.file.size)}` }),
-        tag ? h("p", { class: "vz-suggest", text: "Sugerido para conservar: " + tag }) : null
+        h("p", { class: "vz-meta", text: `${resName(it)}, ${size(it.file.size)}` })
       );
     }
     const emptyState = (text, action) => h("div", { class: "vz-empty" }, h("p", { text }), action);
-    async function copySurplus(groups) {
-      const list = groups.flatMap(({ g }) => {
-        const b = best(g);
-        return g.filter((i) => i !== b);
-      }).map(fullName).join("\n");
-      try {
-        await navigator.clipboard.writeText(list);
-        ui.note = "Lista copiada: son los archivos que sobran. Bórralos desde tu gestor de archivos.";
-        render();
-      } catch {
-        await V2.ui.prompt("Copia esta lista de archivos sobrantes:", { value: list, ok: "Cerrar" });
-      }
-    }
-    function duplicateNodes(pass, order) {
-      const groups = liveGroups().map(({ exact, g }) => ({ exact, g: g.filter(pass).sort(order) })).filter((x) => x.g.length > 1).sort((a, b) => order(a.g[0], b.g[0]) || b.exact - a.exact);
-      if (!groups.length) return { nodes: [], list: [] };
-      const surplus = groups.filter((x) => x.exact).flatMap(({ g }) => {
-        const b = best(g);
-        return g.filter((i) => i !== b);
-      });
-      const head = h(
-        "div",
-        { class: "vz-actions" },
-        surplus.length ? textBtn(`Quitar sobrantes exactos (${surplus.length})`, () => removeItems(surplus, surplus.length + " duplicados exactos (se conserva el mejor de cada grupo)")) : null,
-        textBtn("Copiar lista de sobrantes", () => copySurplus(groups))
-      );
-      const sections = groups.map(({ exact, g }) => {
-        const pick = best(g);
-        return h(
-          "section",
-          { class: "vz-group" },
-          h(
-            "div",
-            { class: "vz-grouphead" },
-            h("h3", { text: exact ? "Idénticos, byte a byte" : "Se ven iguales, revísalos" }),
-            g.length <= 4 ? textBtn("Comparar", () => onCompare(g), "primary") : textBtn("Comparar los 4 primeros", () => onCompare(g.slice(0, 4)), "primary"),
-            textBtn("Conservar el sugerido", () => removeItems(g.filter((i) => i !== pick), g.length - 1 + " archivos de este grupo"))
-          ),
-          h("div", { class: "vz-cards" }, g.map((i) => card(i, g, i === pick ? why(g, pick) : "")))
-        );
-      });
-      return { nodes: [head, ...sections], list: groups.flatMap((x) => x.g) };
-    }
     function render() {
       const all = state.items, ids = new Set(all.map((i) => i.id));
       for (const id of [...selected]) if (!ids.has(id)) selected.delete(id);
@@ -9389,12 +9541,12 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       marked.setAttribute("aria-pressed", String(ui.onlyMarked));
       let nodes = [];
       shown = [];
+      dups.hide();
       if (!all.length) {
         if (!state.busy) nodes = [emptyState("Añade fotos o videos para verlos aquí.", textBtn("Añadir archivos", () => document.querySelector("#file").click(), "primary"))];
       } else if (ui.tab === "dups") {
         if (duplicatesReady()) {
-          ({ nodes, list: shown } = duplicateNodes(pass, order));
-          if (!nodes.length) nodes = [emptyState(liveGroups().length ? "Ningún grupo coincide con los filtros." : "No hay duplicados.")];
+          nodes = dups.render(pass, order);
         } else if (!state.busy) nodes = [emptyState("La búsqueda no ha terminado.", textBtn("Buscar duplicados", computeDuplicates, "primary"))];
       } else {
         shown = all.filter(pass).sort(order);
@@ -9430,6 +9582,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         selected.clear();
         ui.note = "";
         ui.tab = "";
+        dups.reset();
       },
       select(it) {
         selected.clear();
@@ -9943,10 +10096,10 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         h("h3", { text: it.file.webkitRelativePath || it.file.name }),
         h("dl", {}, rows.map(([k, v]) => h("div", {}, h("dt", { text: k }), h("dd", { text: v })))),
         h("button", { type: "button", class: "btn", text: "Comparar con otro", onclick: () => onCompare(it) }),
-        quality(it)
+        quality2(it)
       );
     }
-    function quality(it) {
+    function quality2(it) {
       if (it.box) return it.box;
       const out = h("div", {});
       const button2 = h("button", { type: "button", class: "btn", text: "Medir calidad", onclick: () => it.run() });
@@ -10561,7 +10714,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         clock.textContent = `${duration(Math.floor(player.time), "auto")} / ${duration(player.duration, "auto")}`;
         play.textContent = player.playing ? "Pausa" : "Reproducir";
       }
-      const quality = h("div", { class: "cmpv-quality" });
+      const quality2 = h("div", { class: "cmpv-quality" });
       const measureBtn = h("button", { type: "button", class: "btn primary", text: "Medir calidad y parecido", onclick: () => runQuality() });
       async function fidelity(a, b) {
         const [x, y] = [L[a], L[b]];
@@ -10609,7 +10762,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         const id = s.measure = (s.measure || 0) + 1, stale = () => !s.alive || id !== s.measure;
         const { a, b } = stage.view;
         measureBtn.disabled = true;
-        const line = (text) => quality.replaceChildren(h("p", { role: "status", text }));
+        const line = (text) => quality2.replaceChildren(h("p", { role: "status", text }));
         try {
           line("Midiendo…");
           const reports = [];
@@ -10628,7 +10781,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
           line("Calculando el parecido…");
           const fid = await fidelity(a, b).catch(() => "No pude comparar los fotogramas.");
           if (stale()) return;
-          quality.replaceChildren(...[fid ? h("p", { class: "cmpv-ssim", text: fid }) : null, qualityTable(reports, L.map((_, i) => letter(i)))].filter(Boolean));
+          quality2.replaceChildren(...[fid ? h("p", { class: "cmpv-ssim", text: fid }) : null, qualityTable(reports, L.map((_, i) => letter(i)))].filter(Boolean));
         } finally {
           if (!stale()) {
             measureBtn.disabled = false;
@@ -10637,7 +10790,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         }
       }
       const refill = () => fillPanel(panel, L, stage.view, {
-        extra: [measureBtn, quality],
+        extra: [measureBtn, quality2],
         keep: async (it) => {
           player.pause();
           if (await removeItems(L.filter((x) => x !== it), L.length - 1 + " archivos de esta comparación")) onClose();

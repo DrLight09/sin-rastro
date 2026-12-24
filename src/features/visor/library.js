@@ -1,6 +1,7 @@
 /* Biblioteca del visor: analiza las imágenes y videos de «Mis archivos» y recuerda el resultado. */
 import { probe, blank, isMediaFile } from './analysis/probe.js';
-import { findDuplicates } from './analysis/duplicates.js';
+import { findDuplicates, pairKey } from './analysis/duplicates.js';
+import { LEVELS } from './analysis/match.js';
 
 const V = window.Visor;
 const KEEP = 'sr-mm-keep';
@@ -40,10 +41,26 @@ const mediaEntries = () => V.workspace.entries.filter(e => isMediaFile(e.file));
 const keyOf = e => e.key || `${e.name}|${e.file.size}|${e.file.lastModified}`;
 const rebuild = () => { state.items = mediaEntries().map(e => cache.get(e.id)).filter(Boolean); };
 
+const stored = (k, fallback) => { try { return JSON.parse(read(k)) ?? fallback; } catch { return fallback; } };
+const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
+let level = stored('sr-dup-level', 'normal');
+const dismissed = new Set(stored('sr-dup-no', []));
+export const dupLevel = () => level;
+export function setDupLevel(value) { level = value; write('sr-dup-level', value); state.groups = null; emit(); }
+export const dismissedCount = () => dismissed.size;
+export function restoreDismissed() { dismissed.clear(); write('sr-dup-no', []); state.groups = null; emit(); }
+/* «no son duplicados»: se recuerda por nombre y tamaño */
+export function dismissGroup(g) {
+  for (const a of g) for (const b of g) if (a !== b) dismissed.add(pairKey(a, b));
+  write('sr-dup-no', [...dismissed].slice(-2000));
+  state.groups = state.groups.filter(x => !x.g.some(i => g.includes(i)));
+  emit();
+}
+
 export const duplicatesReady = () => !!state.groups && state.items.every(i => state.checked.has(i));
 export function liveGroups() {
   const here = new Set(state.items);
-  return (state.groups || []).map(({ exact, g }) => ({ exact, g: g.filter(i => here.has(i)) })).filter(x => x.g.length > 1);
+  return (state.groups || []).map(x => ({ ...x, g: x.g.filter(i => here.has(i)) })).filter(x => x.g.length > 1);
 }
 
 export async function sync() {
@@ -60,7 +77,7 @@ export async function sync() {
     try {
       const keep = flag(KEEP);
       let r = keep ? await idb('readonly', s => s.get(keyOf(e))).catch(() => null) : null;
-      if (r?.v !== 5) {
+      if (r?.v !== 6) {
         r = await probe(e.file, stopped);
         const record = { ...r };   // copia sin el archivo, que se añade después
         if (keep) idb('readwrite', s => s.put(record, keyOf(e))).catch(() => {});
@@ -81,8 +98,8 @@ export async function computeDuplicates() {
   state.busy = 'dups'; stop = false; emit();
   try {
     const groups = await findDuplicates(snapshot, {
-      stopped,
-      progress: (exact, i, total) => { state.progress = `${exact ? 'Comparando bytes' : 'Comparando fotogramas'} ${i} de ${total}…`; emit(); },
+      level: LEVELS[level], dismissed, stopped,
+      progress: (exact, i, total) => { state.progress = `${exact ? 'Buscando copias exactas' : 'Comparando imágenes'} ${i} de ${total}…`; emit(); },
     });
     if (groups) { state.groups = groups; state.checked = new Set(snapshot); }
   } finally { state.busy = ''; state.progress = ''; emit(); }

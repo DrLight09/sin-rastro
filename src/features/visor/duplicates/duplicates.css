@@ -1,0 +1,12 @@
+.vzd-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.vzd-seg{display:flex;padding:3px;border:1px solid var(--line-strong);border-radius:12px}
+.vzd-seg button{min-height:36px;padding:0 14px;font:inherit;font-size:.875rem;color:inherit;background:none;border:0;border-radius:9px;cursor:pointer}
+.vzd-seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.vzd-summary{margin:0 0 16px;font-weight:600}
+.vzd-card{min-width:0;display:flex;flex-direction:column;gap:2px}
+.vzd-card.out .vz-thumb{opacity:.4}
+.vzd-card p{margin:0}
+.vzd-state,.vzd-only{min-height:38px;margin-top:4px;font:inherit;font-size:.875rem;font-weight:600;color:inherit;background:none;border:1px solid var(--line-strong);border-radius:10px;cursor:pointer}
+.vzd-state[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.vzd-card.out .vzd-state{color:#c0392b;border-color:#c0392b}
+.vzd-only{border-color:transparent;text-decoration:underline}

@@ -1,0 +1,89 @@
+/* Revisión de duplicados: en cada grupo se ve qué se queda y qué se quita, y se quita todo de una vez.
+   Nunca deja un grupo sin ninguna copia. */
+import { h } from '../../../shared/dom.js';
+import * as fmt from '../../../shared/format.js';
+import { best, why } from '../analysis/rank.js';
+import { liveGroups, removeItems, dupLevel, setDupLevel, dismissGroup, dismissedCount, restoreDismissed, computeDuplicates } from '../library.js';
+
+const LEVEL_NAMES = [['strict', 'Estricto'], ['normal', 'Normal'], ['loose', 'Flexible']];
+const pathOf = it => it.file.webkitRelativePath || it.file.name;
+
+export function createDuplicates({ onOpen, onCompare, onChange }) {
+  const marks = new Map();   // item -> ¿quitar?
+  const btn = (text, onclick, cls = '') => h('button', { type: 'button', class: 'btn ' + cls, text, onclick });
+  const bar = h('div', { class: 'vz-selbar', hidden: true });
+
+  /* por defecto solo se marcan las copias idénticas; las «parecidas» las decide la persona */
+  function prepare({ g, twins }) {
+    for (const it of g) {
+      if (marks.has(it)) continue;
+      const twin = twins.get(it), family = g.filter(x => twin >= 0 && twins.get(x) === twin);
+      marks.set(it, family.length > 1 && it !== best(family));
+    }
+    if (g.every(i => marks.get(i))) marks.set(best(g), false);
+  }
+  function toggle(group, it) {
+    if (!marks.get(it) && group.g.filter(i => !marks.get(i)).length === 1) return;
+    marks.set(it, !marks.get(it));
+    onChange();
+  }
+  function keepOnly(group, keep) { group.g.forEach(i => marks.set(i, i !== keep)); onChange(); }
+
+  async function copy(list) {
+    const text = list.map(pathOf).join('\n');
+    try { await navigator.clipboard.writeText(text); bar.firstChild.textContent = 'Lista copiada'; }
+    catch { await window.Visor.ui.prompt('Copia esta lista:', { value: text, ok: 'Cerrar' }); }
+  }
+
+  function card(group, it, pick) {
+    const out = marks.get(it);
+    return h('article', { class: 'vzd-card' + (out ? ' out' : '') },
+      h('button', { type: 'button', class: 'vz-thumb', 'aria-label': 'Abrir ' + it.file.name, onclick: () => onOpen(group.g, group.g.indexOf(it)) },
+        it.thumb ? h('img', { src: it.thumb, alt: '' }) : h('span', { class: 'vz-noimg', text: it.audio ? '♪' : '?' }),
+        it.timed && it.duration ? h('span', { class: 'vz-dur', text: fmt.duration(it.duration) }) : null),
+      h('p', { class: 'vz-name', text: pathOf(it), title: pathOf(it) }),
+      h('p', { class: 'vz-meta', text: [it.w ? `${it.w}×${it.h}` : null, fmt.size(it.file.size), new Date(it.file.lastModified).toLocaleDateString('es-CO')].filter(Boolean).join(', ') }),
+      group.twins.get(it) >= 0 && !group.exact ? h('p', { class: 'vz-meta', text: `Copia idéntica ${group.twins.get(it) + 1}` }) : null,
+      it === pick ? h('p', { class: 'vz-suggest', text: 'Sugerido: ' + why(group.g, pick) }) : null,
+      h('button', { type: 'button', class: 'vzd-state', 'aria-pressed': String(!out), text: out ? 'Se quitará' : 'Se conserva', onclick: () => toggle(group, it) }),
+      h('button', { type: 'button', class: 'vzd-only', text: 'Dejar solo este', onclick: () => keepOnly(group, it) }));
+  }
+
+  function controls() {
+    return h('div', { class: 'vzd-controls' },
+      h('div', { class: 'vzd-seg', role: 'group', 'aria-label': 'Exigencia' }, LEVEL_NAMES.map(([v, text]) =>
+        h('button', { type: 'button', 'aria-pressed': String(dupLevel() === v), text, onclick: async () => { marks.clear(); setDupLevel(v); await computeDuplicates(); } }))),
+      dismissedCount() ? btn('Recuperar descartados', async () => { marks.clear(); restoreDismissed(); await computeDuplicates(); }) : null);
+  }
+
+  return {
+    bar, controls,
+    hide() { bar.hidden = true; },
+    reset() { marks.clear(); },
+    render(pass, order) {
+      const groups = liveGroups().map(x => ({ ...x, g: x.g.filter(pass) })).filter(x => x.g.length > 1);
+      groups.forEach(prepare);
+      const waste = ({ g }) => g.reduce((t, i) => t + i.file.size, 0) - best(g).file.size;
+      groups.sort((a, b) => waste(b) - waste(a));   // primero donde más espacio se gana
+      const out = groups.flatMap(x => x.g.filter(i => marks.get(i)));
+      const size = out.reduce((t, i) => t + i.file.size, 0);
+      bar.hidden = !out.length;
+      bar.replaceChildren(
+        h('strong', { text: `${out.length} para quitar, ${fmt.size(size)}` }),
+        btn(`Quitar ${out.length}`, async () => { if (await removeItems(out, out.length + ' duplicados marcados')) marks.clear(); onChange(); }, 'primary'),
+        btn('Copiar lista', () => copy(out)));
+      if (!groups.length) return [controls(), h('div', { class: 'vz-empty' }, h('p', { text: 'No encontré duplicados con esta exigencia y estos filtros.' }))];
+      return [controls(),
+        h('p', { class: 'vzd-summary', text: `${groups.length === 1 ? '1 grupo' : groups.length + ' grupos'}. Quedándote con uno de cada uno liberas hasta ${fmt.size(groups.reduce((t, x) => t + waste(x), 0))}.` }),
+        ...groups.map(group => {
+          const pick = best(group.g);
+          return h('section', { class: 'vz-group' },
+            h('div', { class: 'vz-grouphead' },
+              h('h3', { text: group.exact ? 'Idénticos' : 'Parecidos: revísalos' }),
+              btn('Comparar', () => onCompare([pick, ...group.g.filter(i => i !== pick)].slice(0, 4)), 'primary'),
+              group.exact ? null : btn('No son duplicados', () => dismissGroup(group.g))),
+            h('div', { class: 'vz-cards' }, [...group.g].sort((a, b) => (b === pick) - (a === pick) || order(a, b)).map(i => card(group, i, pick))));
+        })];
+    },
+  };
+}

@@ -1,5 +1,7 @@
-/* Agrupa duplicados: primero los exactos (mismos bytes) y después los que se ven igual. */
+/* Agrupa duplicados. 1) junta las copias exactas; 2) compara por imagen un representante de cada
+   una, así una versión recomprimida también cae junto a sus copias idénticas. */
 import { matchPair } from './match.js';
+import { quality } from './rank.js';
 
 async function sameBytes(a, b, stopped) {
   if (a.size !== b.size) return false;
@@ -10,20 +12,32 @@ async function sameBytes(a, b, stopped) {
   return !stopped();
 }
 
-/* Devuelve [{ exact, g: [items] }] o null si se detuvo. */
-export async function findDuplicates(items, { stopped = () => false, progress = () => {} } = {}) {
-  const groups = [], used = new Set();
-  for (const exact of [true, false]) {
-    for (let i = 0; i < items.length; i++) {
-      if (stopped()) return null;
-      const a = items[i];
-      if (used.has(a)) continue;
-      progress(exact, i + 1, items.length);
-      const g = [a];
-      for (const b of items.slice(i + 1)) if (!used.has(b) && (exact ? await sameBytes(a.file, b.file, stopped) : matchPair(a, b))) g.push(b);
-      if (g.length > 1) { g.forEach(x => used.add(x)); groups.push({ exact, g }); }
-      await new Promise(r => setTimeout(r));
+export const pairKey = (a, b) => [a, b].map(i => `${i.file.name}|${i.file.size}`).sort().join('~');
+
+/* Devuelve [{ exact, g, twins }] o null si se detuvo. twins[i] es el número de copia exacta de g[i]. */
+export async function findDuplicates(items, { level, dismissed = new Set(), stopped = () => false, progress = () => {} } = {}) {
+  const clusters = [];
+  for (const [i, item] of items.entries()) {
+    if (stopped()) return null;
+    progress(true, i + 1, items.length);
+    let home = null;
+    for (const c of clusters) if (await sameBytes(c[0].file, item.file, stopped)) { home = c; break; }
+    home ? home.push(item) : clusters.push([item]);
+  }
+  /* el de más calidad encabeza cada grupo: comparar contra él evita cadenas de «parecidos» */
+  clusters.sort((a, b) => quality(a[0], b[0]));
+  const used = new Set(), groups = [];
+  for (const [i, c] of clusters.entries()) {
+    if (stopped()) return null;
+    if (used.has(c)) continue;
+    progress(false, i + 1, clusters.length);
+    const members = [c];
+    for (const other of clusters.slice(i + 1)) {
+      if (!used.has(other) && !dismissed.has(pairKey(c[0], other[0])) && matchPair(c[0], other[0], level)) { members.push(other); used.add(other); }
     }
+    const g = members.flat();
+    if (g.length > 1) groups.push({ exact: members.length === 1, g, twins: new Map(members.flatMap((m, k) => m.map(x => [x, m.length > 1 ? k : -1]))) });
+    if (i % 20 === 0) await new Promise(r => setTimeout(r));
   }
   return stopped() ? null : groups;
 }
