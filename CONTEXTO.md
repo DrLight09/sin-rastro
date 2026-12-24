@@ -75,7 +75,7 @@ Qué cambiaría del plan original:
 - Capacitor/Kotlin/Media3: aplazar. Android Studio pide 8 GB de RAM como mínimo y el PC tiene 4 GB.
   Primero PWA; nativo solo si hace falta codificar en segundo plano y la web no alcanza.
 - `CompressionEngine`: buena idea. Añadir `capabilities()` para no mostrar controles que el motor no aplique.
-- CRF: WebCodecs no lo ofrece como x264; la interfaz debe trabajar con bitrate o tamaño objetivo.
+- Calidad constante: Mediabunny ofrece `quantizer` (parecido al CRF) solo donde el equipo lo admita.
 - Codificar por hardware suele dar peor calidad por bit que x264 lento: hay que comparar con muestras.
 
 Tamaños aproximados para el ejemplo (solo cálculo bitrate × duración): 8 Mbps ≈ 954 MB,
@@ -100,7 +100,11 @@ Probar antes con 30 s (añadir `-t 30`) y subir calidad bajando el CRF.
 `docs/prueba-compresion.html` (fuente en `tools/prueba/`, se regenera con `node tools/prueba.mjs`; Mediabunny 1.66.5).
 Comprime 30 s a 4, 6 y 8 Mbps y da tiempo, tamaño estimado y SSIM; tiene botón «Copiar informe».
 Necesita https (el sitio publicado). Probada solo en Chromium de escritorio, sin aceleración por hardware.
-**Siguiente paso: que el usuario pegue el informe del teléfono.**
+Primer informe (Poco X6 Pro 5G, Chrome 156; video 1081×1920, 30 fps, 40 min, 1.913,5 MB, H.264 ≈ 6,4 Mbps):
+codifica H.264 por hardware; pidiendo 1,9 y 2,9 Mbps salió 4,7 en ambos; 30 s tardaron 16–20 s
+(completo ≈ 1.422 MB en 21–27 min); SSIM 0,9952. H.265 dio «no puede codificar» (antes de corregir el ancho impar).
+La página ahora prueba 5 modos de control y permite 720p.
+**Siguiente paso: que el usuario pegue el nuevo informe.**
 
 ## 10. Cómo trabajar
 Explicar decisiones y comandos, ser crítico, etapas pequeñas verificadas, no añadir dependencias sin motivo,

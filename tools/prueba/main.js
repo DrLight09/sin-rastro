@@ -33,12 +33,12 @@ async function fidelity(originalUrl, outputUrl, start, secs) {
   return sum / 5;
 }
 
-async function compress(file, { codec, mbps, width, height, start, secs, hardware, progress }) {
+async function compress(file, { codec, quality, acceleration, width, height, start, secs, progress }) {
   const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
   const output = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });
   const conversion = await Conversion.init({
     input, output, trim: { start, end: start + secs },
-    video: { codec, width, height, fit: 'fill', quality: new Quality({ bitrate: mbps * MB }), forceTranscode: true, ...(hardware ? { hardwareAcceleration: 'prefer-hardware' } : {}) },
+    video: { codec, width, height, fit: 'fill', quality: new Quality(quality), forceTranscode: true, hardwareAcceleration: acceleration },
   });
   if (!conversion.isValid) throw new Error('El navegador no puede convertirlo: ' + conversion.discardedTracks.map(d => d.reason).join(', '));
   current = conversion;
@@ -66,7 +66,9 @@ async function run() {
     const width = await track.getDisplayWidth(), height = await track.getDisplayHeight();
     const stats = await track.computePacketStats(300);
     /* H.264 y H.265 exigen medidas pares (un video puede mostrarse a 1081 px de ancho) */
-    const outW = width - width % 2, outH = height - height % 2;
+    const even = v => Math.round(v / 2) * 2;
+    const scale = $('#size').value === '720' ? Math.min(1, 720 / Math.min(width, height)) : 1;
+    const outW = even(Math.floor(width * scale / 2) * 2), outH = even(Math.floor(height * scale / 2) * 2);
     /* las tasas salen de la del original: pedir tanto o más que él no ahorra nada */
     const source = file.size * 8 / duration / MB;
     const secs = Math.min(30, duration), start = Math.max(0, Math.min(duration - secs, duration / 2));
@@ -74,23 +76,36 @@ async function run() {
       `Original: ${width}×${height}, ${n(stats.averagePacketRate, 2)} fps, ${n(duration)} s, ${n(file.size / MB)} MB, códec ${await track.getCodec()}`,
       `Tramo: ${n(secs)} s desde el segundo ${n(start)}`);
     const originalUrl = URL.createObjectURL(file); urls.push(originalUrl);
-    const codec = $('#codec').value, rates = [.3, .45, .65].map(f => Math.round(source * f * 10) / 10);
+    const codec = $('#codec').value;
+    const target = Math.round(source * .45 * 10) * MB / 10;   // bits por segundo, entero
+    /* cuatro formas de pedirle menos peso al equipo: en la primera prueba ignoró el bitrate */
+    const tests = [
+      ['A. Hardware, bitrate variable', 'prefer-hardware', { bitrate: target, bitrateMode: 'variable' }],
+      ['B. Hardware, bitrate constante', 'prefer-hardware', { bitrate: target, bitrateMode: 'constant' }],
+      ['C. Software, bitrate variable', 'prefer-software', { bitrate: target, bitrateMode: 'variable' }],
+      ['D. Calidad constante 30', 'no-preference', { quantizer: 30 }],
+      ['E. Calidad constante 36', 'no-preference', { quantizer: 36 }],
+    ];
     if (!await canEncodeVideo(codec, { width: outW, height: outH, quality: new Quality({ bitrate: 6 * MB }) })) throw new Error(`Este equipo no puede codificar ${codec === 'avc' ? 'H.264' : 'H.265'} a ${outW}×${outH}.`);
     const probe = await VideoEncoder.isConfigSupported({ codec: codec === 'avc' ? 'avc1.640034' : 'hvc1.1.6.L153.B0', width: outW, height: outH, bitrate: 6 * MB, hardwareAcceleration: 'prefer-hardware' }).catch(() => null);
     const hardware = !!probe?.supported;
     report.push(`Salida: ${outW}×${outH}; original ≈ ${n(source)} Mbps`);
     report.push(`Códec de salida: ${codec}; codificador por hardware: ${hardware ? 'disponible' : 'no anunciado'}`);
-    for (const [i, mbps] of rates.entries()) {
+    report.push(`Bitrate pedido en A, B y C: ${n(target / MB)} Mbps`);
+    for (const [i, [name, acceleration, quality]] of tests.entries()) {
       if (cancelled) break;
-      const label = `Prueba ${i + 1} de ${rates.length} (${mbps} Mbps)`;
-      const r = await compress(file, { codec, mbps, width: outW, height: outH, start, secs, hardware, progress: p => say(`${label}: ${Math.round(p * 100)} %`, p) });
-      say(`${label}: midiendo el parecido…`);
-      const url = URL.createObjectURL(r.blob); urls.push(url);
-      const ssim = await fidelity(originalUrl, url, start, secs).catch(() => null);
-      const fullMb = r.blob.size / MB * duration / secs, fullMin = r.seconds * duration / secs / 60;
-      const line = `Pedido ${mbps} Mbps, salió ${n(r.blob.size * 8 / secs / MB)} Mbps: tardó ${n(r.seconds)} s; video completo ≈ ${n(fullMb, 0)} MB en ≈ ${n(fullMin)} min; SSIM ${ssim == null ? 'no medido' : n(ssim, 4)}`;
-      report.push(line);
-      card(mbps, line, url, originalUrl, start);
+      const label = `Prueba ${i + 1} de ${tests.length}`;
+      try {
+        const r = await compress(file, { codec, quality, acceleration, width: outW, height: outH, start, secs, progress: p => say(`${label}: ${Math.round(p * 100)} %`, p) });
+        say(`${label}: midiendo el parecido…`);
+        const url = URL.createObjectURL(r.blob); urls.push(url);
+        const ssim = await fidelity(originalUrl, url, start, secs).catch(() => null);
+        const line = `${name}: salió ${n(r.blob.size * 8 / secs / MB)} Mbps, tardó ${n(r.seconds)} s; completo ≈ ${n(r.blob.size / MB * duration / secs, 0)} MB en ≈ ${n(r.seconds * duration / secs / 60)} min; SSIM ${ssim == null ? 'no medido' : n(ssim, 4)}`;
+        report.push(line);
+        card(i, line, url, originalUrl, start);
+      } catch (e) {
+        if (!cancelled) report.push(`${name}: no se pudo (${e.message})`);
+      }
     }
     say(cancelled ? 'Detenido.' : 'Listo. Mira los resultados y copia el informe.');
   } catch (e) {
@@ -105,9 +120,9 @@ async function run() {
 }
 
 /* resultado: reproducir, guardar y comparar un fotograma con cortina */
-function card(mbps, text, url, originalUrl, start) {
+function card(i, text, url, originalUrl, start) {
   const box = el('section', '', 'card'), video = Object.assign(el('video'), { src: url, controls: true, playsInline: true });
-  const save = Object.assign(el('a', 'Guardar este recorte', 'btn'), { href: url, download: `prueba-${mbps}mbps.mp4` });
+  const save = Object.assign(el('a', 'Guardar este recorte', 'btn'), { href: url, download: `prueba-${'ABCDE'[i]}.mp4` });
   const compare = el('button', 'Comparar un fotograma', 'btn');
   compare.onclick = async () => {
     compare.disabled = true;

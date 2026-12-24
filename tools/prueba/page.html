@@ -19,9 +19,10 @@ input[type=range]{width:100%}
 pre{white-space:pre-wrap;font-size:.8rem}
 </style></head><body>
 <h1>¿Puede este teléfono comprimir tu video?</h1>
-<p>Comprime 30 segundos del centro del video a tres calidades (30, 45 y 65 % del peso del original). El archivo no sale del equipo y el original no se toca. Deja la pantalla encendida y esta pestaña abierta.</p>
+<p>Comprime 30 segundos del centro del video de cinco maneras distintas para ver cuál respeta mejor el peso. El archivo no sale del equipo y el original no se toca. Deja la pantalla encendida y esta pestaña abierta.</p>
 <label>Video<input type="file" id="file" accept="video/*"></label>
 <label>Códec de salida<select id="codec"><option value="avc">H.264 (compatible con todo)</option><option value="hevc">H.265 (más pequeño, si el equipo lo permite)</option></select></label>
+<label>Tamaño de imagen<select id="size"><option value="full">El original</option><option value="720">720p (bastante más pequeño)</option></select></label>
 <button id="go">Empezar la prueba</button><button id="stop" hidden>Detener</button><button id="copy" hidden>Copiar informe</button>
 <p id="status" role="status"></p><progress id="bar" max="1" hidden></progress>
 <div id="results"></div>
