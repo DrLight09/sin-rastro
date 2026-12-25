@@ -110,7 +110,10 @@
     } catch (e) {
       console.error('[Visor] acción', a.id, e); drop(a.id);
       const al = $('#alert'); body.classList.remove('mode-host'); open = null;
-      al.replaceChildren(h('p', { class: 'alert err', text: 'No pude abrir «' + a.label + '»: ' + (e.message || e) }));
+      const msg = h('p', { class: 'alert err', role: 'alert', text: 'No pude abrir «' + a.label + '»: ' + (e.message || e) + ' ' });
+      const again = h('button', { type: 'button', class: 'btn', text: 'Reintentar' });
+      again.addEventListener('click', () => { al.replaceChildren(); run(a, entries, opts); });
+      msg.append(again); al.replaceChildren(msg);
     } finally { busy--; }
     render(); refreshActive();
   }
@@ -191,7 +194,13 @@
     syncWorking();
   }
   function renderCaps() {
-    $('#caps').replaceChildren(...V.actions.list().map(a => h('li', null, h('button', { type: 'button', 'data-tool': a.id, title: a.desc || a.label }, icon(a.id), h('b', { text: a.label })))));
+    const GROUPS = [['Documentos', ['tools', 'markdown']], ['Imagen', ['imgedit', 'svg']], ['Video y audio', ['video-compress', 'video-mp4', 'quality']], ['Para cualquier archivo', []]];
+    const groupOf = id => { const i = GROUPS.findIndex(g => g[1].includes(id)); return i < 0 ? GROUPS.length - 1 : i; };
+    const card = a => h('li', null, h('button', { type: 'button', 'data-tool': a.id, title: a.desc || a.label }, icon(a.id), h('b', { text: a.label })));
+    $('#caps').replaceChildren(...GROUPS.flatMap(([name], i) => {
+      const list = V.actions.list().filter(a => groupOf(a.id) === i);
+      return list.length ? [h('li', { class: 'caps-h', text: name }), ...list.map(card)] : [];
+    }));
   }
   V.on('change', () => { syncOpen(); render(); refreshActive(); }); V.on('actions', () => { renderCaps(); render(); syncWorking(); });
   $('#sh-toggle').addEventListener('click', () => setCollapsed(!$('#shell').classList.contains('collapsed')));

@@ -1,6 +1,6 @@
 {
-  "name": "Sin rastro",
-  "short_name": "Sin rastro",
+  "name": "Adentro",
+  "short_name": "Adentro",
   "description": "Privacidad para tus archivos, sin conexión: limpia metadatos, edita SVG e imágenes, herramientas PDF, video y proyectos. Todo ocurre en tu dispositivo.",
   "lang": "es",
   "start_url": "./",
@@ -9,8 +9,8 @@
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
-  "background_color": "#f4f6f4",
-  "theme_color": "#f4f6f4",
+  "background_color": "#110f14",
+  "theme_color": "#110f14",
   "file_handlers": [{
     "action": "./",
     "accept": {

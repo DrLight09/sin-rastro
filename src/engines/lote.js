@@ -130,6 +130,7 @@ go.addEventListener('click', async () => {
   if (stop) { bmsg.append(h('p', { class: 'alert warn' }, 'Limpieza detenida. Lo ya limpiado se conserva: descárgalo o continúa con los pendientes.')); return; }
   const ok = items.filter(i => i.state === 'ok').length, bad = items.filter(i => i.state === 'err').length, skip = items.filter(i => i.state === 'skip').length;
   if (ok && !(await send())) return;
+  if (!ok && skip && !bad) { bmsg.append(h('p', { class: 'alert ok' }, 'Ningún archivo tenía metadatos que quitar: ya estaban limpios y no hacía falta descargar nada.')); return; }
   bmsg.append(h('p', { class: 'alert ' + (ok ? 'ok' : 'err') }, ok ? `Listo: ${ok} ${ok === 1 ? 'archivo limpio' : 'archivos limpios'} descargados${skip ? `, ${skip} sin nada que quitar` : ''}${bad ? `, ${bad} con error` : ''}. Los originales no se tocaron.` : 'No se pudo limpiar ningún archivo.'));
 });
 draw();

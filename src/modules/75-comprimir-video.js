@@ -112,14 +112,19 @@
       }
 
       let info;
-      try {
+      for (;;) try {   // si el análisis falla, espera a que se pulse «Reintentar»
         await ready(); say('Analizando el video…', -1);
         const pr = await E.probe();
         info = C.parseProbe(JSON.parse(pr.out));
         E.dispose();
         if (!live()) return;
         if (!info) return say('Este archivo no contiene una pista de video.', null, 'alert err');
-      } catch (e) { console.error('[comprimir-video]', e); E.dispose(); if (live()) fail(e); return; }
+        break;
+      } catch (e) {
+        console.error('[comprimir-video]', e); E.dispose(); if (!live()) return;
+        fail(e); await new Promise(go => btns.replaceChildren(button('Reintentar', go)));
+        btns.replaceChildren(); if (!live()) return;
+      }
 
       const { v, a } = info, fields = {};
       const select = (key, label, opts) => {

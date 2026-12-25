@@ -2450,7 +2450,7 @@ function renderTraces(m, edit) {
   const live = edit && S.live ? S.live : null;
   const list = (live ? live.findings : m.findings) || [];
   if (!list.length) return;
-  const LBL = { flag: 'Delata', hint: 'Posible pista', info: 'Dato', ok: 'Sin rastro' };
+  const LBL = { flag: 'Delata', hint: 'Posible pista', info: 'Dato', ok: 'Adentro' };
   const rank = { flag: 0, hint: 1, info: 2, ok: 3 };
   const sorted = list.map((f, i) => [f, i]).sort((a, b) => rank[a[0].level] - rank[b[0].level] || a[1] - b[1]).map(x => x[0]);
   const bad = l => (l || []).filter(f => f.level === 'flag' || f.level === 'hint');

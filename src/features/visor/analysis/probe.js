@@ -55,7 +55,8 @@ async function sampleVideo(el, it, stopped, progress) {
   }
   for (let k = 0; k < 6; k++) {
     let t = D - .5 - k, f = null, tries = 0;
-    while (t > 1 && !(f = await at(t)) && tries++ < 8) t -= 1;
+    try { while (t > 1 && !(f = await at(t)) && tries++ < 8) t -= 1; }
+    catch (e) { if (e.message === 'stop') throw e; break; }   // si el final no responde, el video se compara con lo ya leído
     it.e.push({ k, t, f });
   }
 }
@@ -71,6 +72,15 @@ export async function probe(file, stopped, progress = () => {}) {
       el.src = url;
       await ready;
       it.duration = Number.isFinite(el.duration) ? el.duration : 0;
+      return it;
+    }
+    /* las fotos se decodifican fuera del hilo de la pantalla; si el formato no se deja (SVG), sigue el camino de siempre */
+    const bitmap = !video && window.createImageBitmap ? await createImageBitmap(file).catch(() => null) : null;
+    if (bitmap) {
+      it.w = bitmap.width; it.h = bitmap.height;
+      it.s.push({ t: 0, f: signatureOf(bitmap) });
+      it.thumb = thumbnail(bitmap, it.w, it.h);
+      bitmap.close();
       return it;
     }
     const el = video ? Object.assign(document.createElement('video'), { muted: true, preload: 'auto' }) : new Image();

@@ -150,3 +150,13 @@ Sin comprobar: en el teléfono con la carpeta real.
 - Los duplicados se buscan al terminar el análisis, con aviso y barra; tocar la pestaña ya no reinicia la búsqueda.
 - Tarjetas de duplicados con botones alineados.
 - Comprobado en Chromium a 390 px con videos cortos; falta en el teléfono.
+
+## Identidad
+
+- Nombre: Adentro (antes «Sin rastro»). Tema oscuro por defecto (#110F14, coral #FF6B4A), claro (#F4F1EA) y sistema: `src/core/02-tema.js` y `src/styles/95-adentro.css`. Iconos: `tools/make_icons.py`. Las claves de almacenamiento `sr-*` no se renombran.
+
+## APK (Capacitor)
+
+- `apk/` envuelve `docs/` (ya compilado) y `.github/workflows/apk.yml` genera un APK de depuración en GitHub Actions.
+- `src/core/02-apk.js` solo actúa dentro del APK: guarda en `Documentos/Sin rastro` lo que en la web se descarga.
+- Pendiente: probar en el teléfono; acceso persistente a carpetas (el botón «Carpeta» no está adaptado); borrar de la galería; firma fija para actualizar sin desinstalar.

@@ -33,9 +33,11 @@ window.Visor = (() => {
     /* Añade archivos. Devuelve sus entradas (las ya existentes se reconocen por nombre+tamaño+fecha).
        Con { quiet: true } no cambia la selección (lo usan los motores cuando reciben archivos por su cuenta). */
     add(files, opts = {}) {
+      /* papelera y archivos a medio escribir de Android («.trashed-…», «.pending-…») y, al abrir carpetas, todo lo oculto */
+      const oculto = path => /(^|\/)\.(trashed|pending)-/i.test(path) || (path.includes('/') && /(^|\/)\./.test(path));
       const out = []; let added = false;
       for (const f of [...files]) {
-        if (!f) continue;
+        if (!f || oculto(f.webkitRelativePath || f.name)) continue;
         const key = (f.webkitRelativePath || f.name) + '|' + f.size + '|' + f.lastModified;   // la ruta: dos copias en carpetas distintas son dos archivos
         let e = entries.find(x => x.key === key);
         if (!e) { e = { id: ++seq, file: f, kind: kinds.of(f), name: f.name, size: f.size, key, from: opts.from || null }; entries.push(e); added = true; }

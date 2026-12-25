@@ -2,7 +2,7 @@
 import { h, icon } from '../../../shared/dom.js';
 import * as fmt from '../../../shared/format.js';
 import { measureFps } from '../analysis/probe.js';
-import { removeItems } from '../library.js';
+import { removeItems, retry } from '../library.js';
 import { measure, qualityTable } from '../quality-view.js';
 
 const wide = () => matchMedia('(min-width: 800px)').matches;
@@ -59,7 +59,7 @@ export function createViewer({ onBack, onCompare }) {
       const say = text => out.replaceChildren(h('p', { role: 'status', text }));
       say('Midiendo…');
       try { const r = await measure(it, say); out.replaceChildren(qualityTable([r])); button.hidden = true; }
-      catch (e) { say(e.message || 'No pude medirlo.'); button.disabled = false; }
+      catch (e) { say(e.message || 'No pude medirlo.'); button.disabled = false; button.textContent = 'Reintentar'; }
     };
     it.box = h('div', { class: 'vz-quality' }, button, out);
     return it.box;
@@ -69,11 +69,21 @@ export function createViewer({ onBack, onCompare }) {
     at = (i + list.length) % list.length;
     const it = list[at];
     url = URL.createObjectURL(it.file);
-    const media = it.unreadable ? h('p', { class: 'vz-nopreview', text: 'Este navegador no puede mostrar este archivo. Aun así puedes ver sus datos y medir su contenedor.' })
-      : it.timed ? h(it.audio ? 'audio' : 'video', { src: url, controls: true, playsInline: true, preload: 'metadata' })
+    /* «unreadable» solo dice que el análisis falló: se intenta mostrar igual, y el aviso sale si de verdad no se puede */
+    const media = it.timed || it.video ? h(it.audio ? 'audio' : 'video', { src: url, controls: true, playsInline: true, preload: 'metadata' })
       : h('img', { src: url, alt: it.file.name, onclick: () => stage.classList.toggle('actual') });
+    media.addEventListener('error', () => { if (media.isConnected) media.replaceWith(h('p', { class: 'vz-nopreview', text: 'Este navegador no puede mostrar este archivo. Aun así puedes ver sus datos y medir su contenedor.' })); }, { once: true });
     stage.classList.remove('actual');
     stage.append(media);
+    stage.querySelector('.vz-again')?.remove();
+    if (it.unreadable) {
+      const again = h('button', { type: 'button', class: 'btn', text: 'Reintentar el análisis', onclick: async () => {
+        again.disabled = true; again.textContent = 'Analizando…';
+        await retry();
+        again.textContent = 'Terminado: cierra y vuelve a abrir el archivo';
+      } });
+      stage.append(h('div', { class: 'vz-again vz-nopreview' }, h('p', { text: 'No pude analizar este archivo la primera vez.' }), again));
+    }
     title.textContent = `${at + 1} de ${list.length}: ${it.file.name}`;
     prev.hidden = next.hidden = list.length < 2;
     fill(it);

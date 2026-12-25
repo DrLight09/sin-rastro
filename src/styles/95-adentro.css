@@ -1,0 +1,11 @@
+/* Identidad Adentro. Va al final: sus colores mandan sobre los anteriores. */
+:root{--bg:#f4f1ea;--surface:#fff;--ink:#17153b;--muted:#55527a;--line:#dfdacd;--line-strong:#7a7698;--accent:#ad351b;--accent-hover:#8b2812;--on-accent:#fff;--tint:#fbe3dc}
+@media(prefers-color-scheme:dark){:root{--bg:#110f14;--surface:#1c1922;--ink:#f4f1ea;--muted:#b9b4c4;--line:#2e2a38;--line-strong:#77718a;--accent:#ff6b4a;--accent-hover:#ff8a70;--on-accent:#110f14;--tint:#32201f}}
+.btn.primary{background:#ff6b4a;border-color:#ff6b4a;color:#17153b}
+.btn.primary:hover{background:#ff8a70;border-color:#ff8a70}
+header h1,h2,h3{font-family:Sora,var(--font-ui)}
+.cfg-row select{margin-left:auto;min-height:44px}
+.drop{background:#ff6b4a!important}
+.drop,.drop h2,.drop p,.drop a,.drop button,.drop span:not(.drop-ico){color:#17153b!important}
+.drop kbd{background:#17153b!important;color:#f4f1ea!important;border-color:#17153b!important}
+.cfg-row select{background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:12px;padding:0 10px}

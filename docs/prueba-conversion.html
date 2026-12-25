@@ -1,0 +1,46 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prueba de conversión rápida</title>
+<style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui,sans-serif;max-width:520px;margin:auto;padding:20px}input,button{font:inherit;min-height:44px}pre{white-space:pre-wrap;font:15px/1.6 ui-monospace,monospace}</style>
+<h1>Prueba de conversión rápida</h1>
+<p>Elige un video. Mide qué tan rápido puede codificar MP4 (H.264) este equipo. No guarda ni sube nada.</p>
+<input type="file" id="f" accept="video/*"> <button id="again" hidden>Reintentar</button>
+<pre id="o" aria-live="polite"></pre>
+<script>
+const o = document.getElementById('o'), input = document.getElementById('f'), again = document.getElementById('again');
+const say = t => o.textContent += t + '\n';
+const wait = (el, ev) => new Promise((ok, no) => { const t = setTimeout(() => no(Error('el video no responde')), 15000); el.addEventListener(ev, () => { clearTimeout(t); ok(); }, { once: true }); el.addEventListener('error', () => { clearTimeout(t); no(Error('el navegador no puede leer este video')); }, { once: true }); });
+async function run() {
+  const file = input.files[0]; if (!file) return;
+  o.textContent = ''; again.hidden = true; input.disabled = true;
+  const v = document.createElement('video'), url = URL.createObjectURL(file), frames = [];
+  try {
+    if (!window.VideoEncoder) throw Error('este navegador no tiene codificador propio (WebCodecs)');
+    v.muted = true; v.preload = 'auto'; let ready = wait(v, 'loadeddata'); v.src = url; await ready;
+    const k = Math.min(1, 1920 / Math.max(v.videoWidth, v.videoHeight)), width = Math.round(v.videoWidth * k / 2) * 2, height = Math.round(v.videoHeight * k / 2) * 2;
+    say(`Video: ${width}×${height}, ${Math.round(v.duration)} s\nTomando cuadros…`);
+    for (let i = 0; i < 24; i++) { ready = wait(v, 'seeked'); v.currentTime = v.duration * (i + .5) / 24; await ready; frames.push(await createImageBitmap(v, { resizeWidth: width, resizeHeight: height })); }
+    let config;
+    for (const hardwareAcceleration of ['prefer-hardware', 'no-preference']) {
+      const c = { codec: 'avc1.640032', width, height, bitrate: 8e6, framerate: 30, hardwareAcceleration };
+      if ((await VideoEncoder.isConfigSupported(c)).supported) { config = c; break; }
+    }
+    if (!config) throw Error('este equipo no codifica H.264 desde el navegador');
+    say('Codificador: ' + (config.hardwareAcceleration === 'prefer-hardware' ? 'con chip disponible' : 'sin confirmar chip') + '\nCodificando 300 cuadros…');
+    let bytes = 0, failure;
+    const enc = new VideoEncoder({ output: c => bytes += c.byteLength, error: e => failure = e });
+    enc.configure(config);
+    const start = performance.now();
+    for (let i = 0; i < 300 && !failure; i++) {
+      const frame = new VideoFrame(frames[i % 24], { timestamp: Math.round(i * 1e6 / 30) });
+      enc.encode(frame, { keyFrame: i % 60 === 0 }); frame.close();
+      while (enc.encodeQueueSize > 8 && !failure) await new Promise(r => setTimeout(r, 5));
+    }
+    if (failure) throw failure;
+    await enc.flush(); enc.close();
+    const fps = 300 / ((performance.now() - start) / 1000);
+    say(`\nVelocidad: ${Math.round(fps)} cuadros por segundo\nUn video de 1 minuto (30 fps): unos ${Math.ceil(1800 / fps)} s solo en codificar`);
+  } catch (e) { say('No se pudo: ' + (e.message || e)); again.hidden = false; }
+  finally { frames.forEach(b => b.close()); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); input.disabled = false; }
+}
+input.onchange = run; again.onclick = run;
+</script></html>

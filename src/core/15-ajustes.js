@@ -49,9 +49,11 @@
     };
     const back = t('button', { type: 'button', class: 'btn cfg-back', 'aria-label': 'Volver', onclick: () => close() });
     back.innerHTML = SVG('M15 5l-7 7 7 7');
-    const reset = t('button', { type: 'button', class: 'btn', text: 'Restablecer', onclick: () => { prefs.reset(); dlg.querySelectorAll('input').forEach(cb => { const k = cb.id.slice(4); cb.checked = !!P[k]; }); } });
+    const reset = t('button', { type: 'button', class: 'btn', text: 'Restablecer', onclick: () => { prefs.reset(); dlg.querySelectorAll('input[type=checkbox]').forEach(cb => { const k = cb.id.slice(4); cb.checked = !!P[k]; }); } });
     dlg.append(t('div', { class: 'cfg-top' }, back, t('h2', { text: 'Ajustes' })), t('div', { class: 'cfg-body' },
       t('p', { class: 'md-info', style: 'margin:0 0 10px', text: 'Solo se recuerdan estas preferencias de pantalla en este navegador. Tus archivos solo se guardan si tú creas un proyecto (botón «Proyectos»), y solo en este navegador.' }),
+      t('div', { class: 'cfg-row' }, t('label', { htmlFor: 'cfg-tema' }, t('b', { text: 'Tema' })),
+        t('select', { id: 'cfg-tema', onchange: e => window.Tema.set(e.target.value) }, ...['oscuro', 'claro', 'sistema'].map(v => t('option', { value: v, text: v[0].toUpperCase() + v.slice(1), selected: window.Tema.get() === v })))),
       opt('showInstall', 'Mostrar el botón «Instalar app»', 'Aparece solo si el navegador permite instalarla.'),
       opt('autoOpen', 'Abrir la primera acción al subir un archivo', 'Si está apagado, al subir un archivo eliges tú qué hacer con él.'),
       opt('hideTray', 'Ocultar la lista de archivos mientras edito', 'Deja más espacio para el contenido. También puedes usar el botón «Ocultar archivos» de arriba.'),

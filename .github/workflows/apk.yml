@@ -1,0 +1,29 @@
+name: APK
+on:
+  workflow_dispatch:
+  push:
+    paths: ['docs/**', 'apk/**', '.github/workflows/apk.yml']
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - name: Crear el proyecto Android
+        working-directory: apk
+        run: |
+          npm install
+          npx cap add android
+          cp -r res/. android/app/src/main/res/
+          sed -i 's#</manifest>#<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29"/><uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/></manifest>#' android/app/src/main/AndroidManifest.xml
+      - name: Compilar
+        working-directory: apk/android
+        run: ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: adentro-apk
+          path: apk/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

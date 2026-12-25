@@ -184,6 +184,7 @@
   }
   const prog = (() => { let el; return { show(t) { if (!el) { el = document.createElement('div'); el.className = 'toast ok'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:1001'; document.body.append(el); } el.textContent = t; return new Promise(r => setTimeout(r, 30)); }, hide() { if (el) el.remove(); el = null; } }; })();
   async function createFolderProjects(list) {
+    list = list.filter(x => !/(^|\/)\./.test(x.path));   // papelera de Android y demás ocultos
     try {
       if (await V.ui.confirm('Cargaste una carpeta con ' + list.length + ' archivos. ¿La cargo solo en «Mis archivos» (rápido, sin límite de tamaño) o la guardo además como proyecto (queda guardada en el navegador, con límites de tamaño)?', { ok: 'Solo cargar', cancel: 'Crear proyecto' })) {
         const fl = list.filter(x => { const seg = x.path.split('/'); return !seg.some((q, i) => q.startsWith('.') || (i === seg.length - 1 && JUNK.test(q))); }).map(x => x.file);
@@ -305,7 +306,7 @@
         t('button', { type: 'button', class: 'btn sm', text: 'Importar…', title: 'Abrir un archivo .sinrastro', onclick: () => imp.click() }), imp)), listBox),
       es.length ? t('section', { class: 'pj-sec pj-save' }, t('h3', { text: 'Guardar lo de ahora', class: 'pj-h' }), nameIn, fileList, t('div', { class: 'btns' }, bSave, bNew, bExp))
         : t('p', { class: 'md-info', text: 'La bandeja está vacía: sube archivos para poder guardarlos.' }),
-      msg, es.length ? autoRows : null, usage,
+      msg, es.length ? autoRows : '', usage,
       t('div', { class: 'btns pj-foot' }, t('button', { type: 'button', class: 'btn primary', text: 'Cerrar', onclick: () => dlg.close() })));
     dlg.addEventListener('close', () => dlg.remove());
     document.body.append(dlg); dlg.showModal(); fill();

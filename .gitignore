@@ -4,3 +4,7 @@ __pycache__/
 subir.sh
 LEEME.md
 node_modules/
+
+apk/node_modules/
+apk/android/
+apk/package-lock.json

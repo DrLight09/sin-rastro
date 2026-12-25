@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'; worker-src 'self' blob:; child-src blob:">
-<meta name="theme-color" content="#f4f6f4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e1311" media="(prefers-color-scheme: dark)">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src 'self' blob: data:; manifest-src 'self'; form-action 'none'; base-uri 'none'; worker-src 'self' blob:; child-src blob:">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#110f14" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Archivos privados, sin conexión: metadatos, herramientas PDF y calidad. Todo ocurre en tu dispositivo.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Sin rastro">
+<meta name="apple-mobile-web-app-title" content="Adentro">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>Sin rastro — archivos privados, sin conexión</title>
+<title>Adentro — archivos privados, sin conexión</title>
 <style>
 :root{
   --bg:#f5f1e8; --surface:#fffdf8; --ink:#1c2420; --muted:#58625a;
@@ -1151,6 +1151,66 @@ body:not(.has-files) #drop .drop-ico{width:48px;height:48px;margin-bottom:8px;ba
 .recent button b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .recent button span{flex:none;color:var(--muted);font-size:.8125rem}
 #caps{list-style:none;padding:0}
+
+/* Con archivos o una herramienta abierta: cabecera de una sola fila, sin cortes ni desbordes */
+body:is(.has-files,.mode-host) .wrap>header{flex-wrap:nowrap}
+body:is(.has-files,.mode-host) .wrap>header h1{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+body:is(.has-files,.mode-host) .wrap>header .hd-t{display:none}
+@media(max-width:900px){
+  body:is(.has-files,.mode-host) .wrap>header .hd-acts{display:none}
+  body:is(.has-files,.mode-host) .wrap>header .appmore{display:inline-flex!important;margin-left:auto;font-size:1.25rem}
+}
+/* Inicio más corto en el teléfono: cuatro herramientas por fila */
+@media(max-width:700px){
+  #caps{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  #caps button{padding:10px 2px;gap:6px}
+  #caps button b{font-size:.75rem;overflow-wrap:anywhere}
+}
+#caps li.caps-h{grid-column:1/-1;display:block;margin-top:8px;font-weight:700;font-size:.875rem;color:var(--muted)}
+/* Estilo de aplicación: se carga al final y unifica colores, formas y navegación */
+:root{--bg:#f2f4f7;--surface:#fff;--ink:#141a1f;--muted:#5b6670;--line:#e3e7ec;--line-strong:#c5cdd6;--accent:#0f6b50;--accent-hover:#0a4f3b;--tint:#e3f2ec;--r:18px;--sombra:0 1px 2px #0f172a0f,0 4px 14px #0f172a0d}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1114;--surface:#171d22;--ink:#e9eef2;--muted:#9aa6b0;--line:#273039;--line-strong:#46535f;--accent:#6fd6ab;--accent-hover:#96e6c4;--tint:#15302a;--sombra:none}}
+body{-webkit-tap-highlight-color:transparent}
+header h1{font:750 clamp(1.6rem,5vw,2.25rem)/1.15 var(--font-ui);letter-spacing:-.025em}
+h2,h3{letter-spacing:-.015em}
+.btn{border-radius:999px;min-height:44px;font-weight:600;transition:transform .1s,background-color .15s}
+.btn:active,#caps button:active,.appnav button:active{transform:scale(.96)}
+.drop{border-radius:24px;background:var(--surface);box-shadow:var(--sombra)}
+.tpanel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--sombra)}
+input:not([type=checkbox],[type=radio],[type=range]),select,textarea{border-radius:12px}
+dialog:not([class*=cmpv],[class*=vz]){border-radius:24px}
+.alert{border-radius:14px}
+#caps button{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sombra)}
+#caps button svg{box-sizing:content-box;width:24px;height:24px;padding:11px;border-radius:14px;background:var(--tint);color:var(--accent)}
+#caps li.caps-h{font-size:1rem;color:var(--ink);margin-top:14px}
+.appnav{background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.appnav button{border-radius:16px;font-weight:600}
+.appnav button[aria-current]{color:var(--accent)}
+.appnav button[aria-current] svg{box-sizing:content-box;padding:3px 14px;border-radius:99px;background:var(--tint)}
+.appmenu{border-radius:20px;border:1px solid var(--line);box-shadow:0 12px 40px #0004;padding:8px}
+.appmenu button{border-radius:12px;min-height:46px}
+@media(max-width:700px){.wrap{padding-top:16px}header h1{margin-bottom:8px}#caps button{box-shadow:none}}
+@media(prefers-reduced-motion:reduce){.btn,#caps button,.appnav button{transition:none;transform:none}}
+/* Ajustes de la auditoría a 390 px */
+@media(max-width:700px){
+  #caps{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #caps button{flex-direction:row;justify-content:flex-start;text-align:left;gap:10px;padding:10px;width:100%;height:100%}
+  #caps button b{font-size:.8125rem;line-height:1.25;overflow-wrap:normal}
+  #caps button svg{width:20px;height:20px;padding:9px;flex:none}
+}
+#caps [data-tool=video-compress] svg{transform:rotate(90deg)}
+#alsoact{flex-wrap:wrap!important;overflow:visible!important}
+/* Identidad Adentro. Va al final: sus colores mandan sobre los anteriores. */
+:root{--bg:#f4f1ea;--surface:#fff;--ink:#17153b;--muted:#55527a;--line:#dfdacd;--line-strong:#7a7698;--accent:#ad351b;--accent-hover:#8b2812;--on-accent:#fff;--tint:#fbe3dc}
+@media(prefers-color-scheme:dark){:root{--bg:#110f14;--surface:#1c1922;--ink:#f4f1ea;--muted:#b9b4c4;--line:#2e2a38;--line-strong:#77718a;--accent:#ff6b4a;--accent-hover:#ff8a70;--on-accent:#110f14;--tint:#32201f}}
+.btn.primary{background:#ff6b4a;border-color:#ff6b4a;color:#17153b}
+.btn.primary:hover{background:#ff8a70;border-color:#ff8a70}
+header h1,h2,h3{font-family:Sora,var(--font-ui)}
+.cfg-row select{margin-left:auto;min-height:44px}
+.drop{background:#ff6b4a!important}
+.drop,.drop h2,.drop p,.drop a,.drop button,.drop span:not(.drop-ico){color:#17153b!important}
+.drop kbd{background:#17153b!important;color:#f4f1ea!important;border-color:#17153b!important}
+.cfg-row select{background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:12px;padding:0 10px}
 .cmpv{display:flex;flex-direction:column;height:100%;min-height:0;background:#0c0f0e;color:#f2f4f3;color-scheme:dark}
 .cmpv-bar{flex:none;display:flex;align-items:center;gap:8px;position:static;margin:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:none}
 .cmpv-space{flex:1}
@@ -1230,6 +1290,10 @@ body:not(.has-files) #drop .drop-ico{width:48px;height:48px;margin-bottom:8px;ba
   .cmpv-nav strong{flex:1;font-size:1.05rem}
   .cmpv .cmpv-nav .cmpv-btn{min-width:72px;min-height:44px;font-size:1.25rem}
 }
+/* tres o cuatro archivos: cuadrícula de dos columnas, no tiras delgadas */
+.cmpv-stage[data-mode=side]:has(>.cmpv-layer:nth-child(3)):not(.portrait){grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:480px){.cmpv-bar{gap:4px;padding-left:6px;padding-right:6px}.cmpv-bar .cmpv-seg{min-width:0;flex:1}.cmpv-bar .cmpv-seg button{padding-left:5px;padding-right:5px;flex:1;font-size:.75rem}}
+@media(max-width:480px){.cmpv-bar .cmpv-seg button{white-space:nowrap;font-size:.72rem;padding-left:3px;padding-right:3px}}
 .vzd-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
 .vzd-seg{display:flex;padding:3px;border:1px solid var(--line-strong);border-radius:12px}
 .vzd-seg button{min-height:36px;padding:0 14px;font:inherit;font-size:.875rem;color:inherit;background:none;border:0;border-radius:9px;cursor:pointer}
@@ -1344,30 +1408,8 @@ body:not(.has-files) #drop .drop-ico{width:48px;height:48px;margin-bottom:8px;ba
 <body>
 <div class="wrap">
   <header>
-    <div class="brand"><span class="logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Sin rastro"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#25785c"/><stop offset="1" stop-color="#144234"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#lg)"/><path d="M148 104H308L364 160V300H148Z" fill="#fffdf8"/>
-    <path d="M308 104V160H364Z" fill="#cfe3d8"/>
-    <rect x="172" y="196" width="120" height="14" rx="7" fill="#1d5a47" opacity=".32"/>
-    <rect x="172" y="232" width="168" height="14" rx="7" fill="#1d5a47" opacity=".32"/>
-    <rect x="172" y="268" width="92" height="14" rx="7" fill="#1d5a47" opacity=".32"/>
-    <rect x="147.5" y="307.5" width="22" height="22" rx="3" fill="#fffdf8" opacity="1.00"/>
-    <rect x="174.5" y="307.5" width="22" height="22" rx="3" fill="#fffdf8" opacity="1.00"/>
-    <rect x="201.5" y="307.5" width="22" height="22" rx="3" fill="#fffdf8" opacity="1.00"/>
-    <rect x="228.5" y="307.5" width="22" height="22" rx="3" fill="#fffdf8" opacity="1.00"/>
-    <rect x="255.5" y="307.5" width="22" height="22" rx="3" fill="#fffdf8" opacity="1.00"/>
-    <rect x="282.5" y="307.5" width="22" height="22" rx="3" fill="#fffdf8" opacity="1.00"/>
-    <rect x="309.5" y="307.5" width="22" height="22" rx="3" fill="#fffdf8" opacity="1.00"/>
-    <rect x="176.0" y="336.0" width="19" height="19" rx="3" fill="#fffdf8" opacity="0.80"/>
-    <rect x="203.0" y="336.0" width="19" height="19" rx="3" fill="#fffdf8" opacity="0.80"/>
-    <rect x="230.0" y="336.0" width="19" height="19" rx="3" fill="#fffdf8" opacity="0.80"/>
-    <rect x="311.0" y="336.0" width="19" height="19" rx="3" fill="#fffdf8" opacity="0.80"/>
-    <rect x="338.0" y="336.0" width="19" height="19" rx="3" fill="#fffdf8" opacity="0.80"/>
-    <rect x="150.5" y="364.5" width="16" height="16" rx="3" fill="#fffdf8" opacity="0.60"/>
-    <rect x="177.5" y="364.5" width="16" height="16" rx="3" fill="#fffdf8" opacity="0.60"/>
-    <rect x="204.5" y="364.5" width="16" height="16" rx="3" fill="#fffdf8" opacity="0.60"/>
-    <rect x="231.5" y="364.5" width="16" height="16" rx="3" fill="#fffdf8" opacity="0.60"/>
-    <rect x="258.5" y="364.5" width="16" height="16" rx="3" fill="#fffdf8" opacity="0.60"/>
-    <rect x="206.0" y="393.0" width="13" height="13" rx="3" fill="#fffdf8" opacity="0.40"/></svg></span><span class="brand-tag">Archivos privados, sin conexión</span><button type="button" class="btn" id="pwa-install" hidden>Instalar app</button></div>
-    <h1>Sin rastro</h1>
+    <div class="brand"><span class="logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72"><rect x="18" y="18" width="72" height="72" rx="16" fill="#24215A"/><g transform="translate(54 54) scale(0.81) translate(-49 -54)" fill="none" stroke="#F4F1EA" stroke-width="13" stroke-linecap="round"><rect x="26" y="30" width="46" height="48" rx="21"/><path d="M72 30V78"/><circle cx="49" cy="54" r="7.5" fill="#FF6B4A" stroke="none"/></g></svg></span><span class="brand-tag">Archivos privados, sin conexión</span><button type="button" class="btn" id="pwa-install" hidden>Instalar app</button></div>
+    <h1>Adentro</h1>
     <p class="lede">Suelta tus archivos una sola vez. La página detecta qué son y te ofrece solo lo que sirve para ellos: ver y borrar metadatos, editar SVG, recortar imágenes en formas, quitar fondos, convertir a SVG, herramientas PDF, calidad y comparación, limpieza en lote.</p>
     <p class="privacy">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
@@ -6493,7 +6535,7 @@ function renderTraces(m, edit) {
   const live = edit && S.live ? S.live : null;
   const list = (live ? live.findings : m.findings) || [];
   if (!list.length) return;
-  const LBL = { flag: 'Delata', hint: 'Posible pista', info: 'Dato', ok: 'Sin rastro' };
+  const LBL = { flag: 'Delata', hint: 'Posible pista', info: 'Dato', ok: 'Adentro' };
   const rank = { flag: 0, hint: 1, info: 2, ok: 3 };
   const sorted = list.map((f, i) => [f, i]).sort((a, b) => rank[a[0].level] - rank[b[0].level] || a[1] - b[1]).map(x => x[0]);
   const bad = l => (l || []).filter(f => f.level === 'flag' || f.level === 'hint');
@@ -7659,6 +7701,7 @@ go.addEventListener('click', async () => {
   if (stop) { bmsg.append(h('p', { class: 'alert warn' }, 'Limpieza detenida. Lo ya limpiado se conserva: descárgalo o continúa con los pendientes.')); return; }
   const ok = items.filter(i => i.state === 'ok').length, bad = items.filter(i => i.state === 'err').length, skip = items.filter(i => i.state === 'skip').length;
   if (ok && !(await send())) return;
+  if (!ok && skip && !bad) { bmsg.append(h('p', { class: 'alert ok' }, 'Ningún archivo tenía metadatos que quitar: ya estaban limpios y no hacía falta descargar nada.')); return; }
   bmsg.append(h('p', { class: 'alert ' + (ok ? 'ok' : 'err') }, ok ? `Listo: ${ok} ${ok === 1 ? 'archivo limpio' : 'archivos limpios'} descargados${skip ? `, ${skip} sin nada que quitar` : ''}${bad ? `, ${bad} con error` : ''}. Los originales no se tocaron.` : 'No se pudo limpiar ningún archivo.'));
 });
 draw();
@@ -7699,9 +7742,11 @@ window.Visor = (() => {
     /* Añade archivos. Devuelve sus entradas (las ya existentes se reconocen por nombre+tamaño+fecha).
        Con { quiet: true } no cambia la selección (lo usan los motores cuando reciben archivos por su cuenta). */
     add(files, opts = {}) {
+      /* papelera y archivos a medio escribir de Android («.trashed-…», «.pending-…») y, al abrir carpetas, todo lo oculto */
+      const oculto = path => /(^|\/)\.(trashed|pending)-/i.test(path) || (path.includes('/') && /(^|\/)\./.test(path));
       const out = []; let added = false;
       for (const f of [...files]) {
-        if (!f) continue;
+        if (!f || oculto(f.webkitRelativePath || f.name)) continue;
         const key = (f.webkitRelativePath || f.name) + '|' + f.size + '|' + f.lastModified;   // la ruta: dos copias en carpetas distintas son dos archivos
         let e = entries.find(x => x.key === key);
         if (!e) { e = { id: ++seq, file: f, kind: kinds.of(f), name: f.name, size: f.size, key, from: opts.from || null }; entries.push(e); added = true; }
@@ -8001,6 +8046,71 @@ window.Visor = (() => {
   };
 })();
 </script>
+<script>/* Solo dentro del APK: el WebView no sabe descargar, así que se guarda en Documentos/Adentro. */
+(() => {
+  const cap = window.Capacitor;
+  if (!cap?.isNativePlatform?.()) return;
+  // la app ya va instalada: sin service worker, para no servir una versión vieja tras actualizar
+  if (navigator.serviceWorker) navigator.serviceWorker.register = () => Promise.resolve();
+  window.showSaveFilePicker = undefined;   // un solo camino de guardado dentro del APK
+  const fs = cap.Plugins.Filesystem, directory = 'DOCUMENTS', CHUNK = 1 << 20;
+  const base64 = blob => new Promise((ok, no) => {
+    const r = new FileReader();
+    r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => no(r.error);
+    r.readAsDataURL(blob);
+  });
+  let box, timer, queue = Promise.resolve();
+  function note(text, retry) {
+    box?.remove(); clearTimeout(timer);
+    box = Object.assign(document.createElement('div'), { textContent: text + ' ', role: 'status' });
+    box.style.cssText = 'position:fixed;left:12px;right:12px;bottom:90px;z-index:9999;padding:12px 16px;border-radius:14px;background:#141a1f;color:#fff';
+    if (retry) box.append(Object.assign(document.createElement('button'), { type: 'button', textContent: 'Reintentar', className: 'btn', onclick: retry }));
+    else timer = setTimeout(() => box.remove(), 6000);
+    (document.querySelector('dialog[open]:modal') || document.body).append(box);
+  }
+  async function save(blob, name) {
+    try {
+      const dot = name.lastIndexOf('.'), stem = dot > 0 ? name.slice(0, dot) : name, ext = dot > 0 ? name.slice(dot) : '';
+      let path = 'Adentro/' + name;
+      for (let n = 2; await fs.stat({ path, directory }).then(() => true, () => false); n++) path = `Adentro/${stem} (${n})${ext}`;
+      note('Guardando…');
+      for (let at = 0; !at || at < blob.size; at += CHUNK)
+        await fs[at ? 'appendFile' : 'writeFile']({ path, directory, recursive: true, data: await base64(blob.slice(at, at + CHUNK)) });
+      note('Guardado en Documentos/' + path);
+    } catch (e) { note('No pude guardar: ' + (e.message || e), () => save(blob, name)); }
+  }
+  function take(a) {
+    if (!a?.hasAttribute('download') || !/^(blob|data):/.test(a.href)) return false;
+    const blob = fetch(a.href).then(r => r.blob()), name = (a.download || 'archivo').replace(/[\\/:*?"<>|]/g, '_');
+    queue = queue.then(async () => save(await blob, name)).catch(e => note('No pude guardar: ' + (e.message || e)));
+    return true;
+  }
+  const click = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () { if (!take(this)) click.call(this); };
+  document.addEventListener('click', e => { if (take(e.target.closest?.('a'))) e.preventDefault(); }, true);
+})();
+</script>
+<script>/* Tema: oscuro (predeterminado), claro o el del sistema. Los estilos oscuros van en
+   @media(prefers-color-scheme:dark); aquí se fuerza esa condición según lo elegido. */
+(() => {
+  const KEY = 'sr-tema', META = { oscuro: '#110f14', claro: '#f4f1ea' };
+  const rules = [];
+  for (const sheet of document.styleSheets) {
+    try { for (const r of sheet.cssRules) if (r.media && /prefers-color-scheme:\s*dark/.test(r.media.mediaText)) rules.push([r, r.media.mediaText]); } catch (e) { /* hoja externa */ }
+  }
+  let tema = 'oscuro';
+  try { tema = localStorage.getItem(KEY) || tema; } catch (e) { /* sin almacenamiento */ }
+  function apply() {
+    for (const [r, original] of rules) r.media.mediaText = tema === 'oscuro' ? 'all' : tema === 'claro' ? 'not all' : original;
+    document.documentElement.style.colorScheme = { oscuro: 'dark', claro: 'light' }[tema] || 'light dark';
+    const dark = matchMedia('(prefers-color-scheme:dark)');
+    document.querySelectorAll('meta[name=theme-color]').forEach(m => { m.content = META[tema] || (dark.matches ? META.oscuro : META.claro); m.removeAttribute('media'); });
+  }
+  apply();
+  matchMedia('(prefers-color-scheme:dark)').addEventListener('change', apply);
+  window.Tema = { get: () => tema, set(v) { tema = v; try { localStorage.setItem(KEY, v); } catch (e) { /* solo esta visita */ } apply(); } };
+})();
+</script>
 <script>/* =====================================================================
    SHELL — una sola zona de carga, bandeja de archivos y acciones que
    aplican a lo seleccionado. No conoce ninguna función en concreto:
@@ -8113,7 +8223,10 @@ window.Visor = (() => {
     } catch (e) {
       console.error('[Visor] acción', a.id, e); drop(a.id);
       const al = $('#alert'); body.classList.remove('mode-host'); open = null;
-      al.replaceChildren(h('p', { class: 'alert err', text: 'No pude abrir «' + a.label + '»: ' + (e.message || e) }));
+      const msg = h('p', { class: 'alert err', role: 'alert', text: 'No pude abrir «' + a.label + '»: ' + (e.message || e) + ' ' });
+      const again = h('button', { type: 'button', class: 'btn', text: 'Reintentar' });
+      again.addEventListener('click', () => { al.replaceChildren(); run(a, entries, opts); });
+      msg.append(again); al.replaceChildren(msg);
     } finally { busy--; }
     render(); refreshActive();
   }
@@ -8194,7 +8307,13 @@ window.Visor = (() => {
     syncWorking();
   }
   function renderCaps() {
-    $('#caps').replaceChildren(...V.actions.list().map(a => h('li', null, h('button', { type: 'button', 'data-tool': a.id, title: a.desc || a.label }, icon(a.id), h('b', { text: a.label })))));
+    const GROUPS = [['Documentos', ['tools', 'markdown']], ['Imagen', ['imgedit', 'svg']], ['Video y audio', ['video-compress', 'video-mp4', 'quality']], ['Para cualquier archivo', []]];
+    const groupOf = id => { const i = GROUPS.findIndex(g => g[1].includes(id)); return i < 0 ? GROUPS.length - 1 : i; };
+    const card = a => h('li', null, h('button', { type: 'button', 'data-tool': a.id, title: a.desc || a.label }, icon(a.id), h('b', { text: a.label })));
+    $('#caps').replaceChildren(...GROUPS.flatMap(([name], i) => {
+      const list = V.actions.list().filter(a => groupOf(a.id) === i);
+      return list.length ? [h('li', { class: 'caps-h', text: name }), ...list.map(card)] : [];
+    }));
   }
   V.on('change', () => { syncOpen(); render(); refreshActive(); }); V.on('actions', () => { renderCaps(); render(); syncWorking(); });
   $('#sh-toggle').addEventListener('click', () => setCollapsed(!$('#shell').classList.contains('collapsed')));
@@ -8277,9 +8396,11 @@ window.Visor = (() => {
     };
     const back = t('button', { type: 'button', class: 'btn cfg-back', 'aria-label': 'Volver', onclick: () => close() });
     back.innerHTML = SVG('M15 5l-7 7 7 7');
-    const reset = t('button', { type: 'button', class: 'btn', text: 'Restablecer', onclick: () => { prefs.reset(); dlg.querySelectorAll('input').forEach(cb => { const k = cb.id.slice(4); cb.checked = !!P[k]; }); } });
+    const reset = t('button', { type: 'button', class: 'btn', text: 'Restablecer', onclick: () => { prefs.reset(); dlg.querySelectorAll('input[type=checkbox]').forEach(cb => { const k = cb.id.slice(4); cb.checked = !!P[k]; }); } });
     dlg.append(t('div', { class: 'cfg-top' }, back, t('h2', { text: 'Ajustes' })), t('div', { class: 'cfg-body' },
       t('p', { class: 'md-info', style: 'margin:0 0 10px', text: 'Solo se recuerdan estas preferencias de pantalla en este navegador. Tus archivos solo se guardan si tú creas un proyecto (botón «Proyectos»), y solo en este navegador.' }),
+      t('div', { class: 'cfg-row' }, t('label', { htmlFor: 'cfg-tema' }, t('b', { text: 'Tema' })),
+        t('select', { id: 'cfg-tema', onchange: e => window.Tema.set(e.target.value) }, ...['oscuro', 'claro', 'sistema'].map(v => t('option', { value: v, text: v[0].toUpperCase() + v.slice(1), selected: window.Tema.get() === v })))),
       opt('showInstall', 'Mostrar el botón «Instalar app»', 'Aparece solo si el navegador permite instalarla.'),
       opt('autoOpen', 'Abrir la primera acción al subir un archivo', 'Si está apagado, al subir un archivo eliges tú qué hacer con él.'),
       opt('hideTray', 'Ocultar la lista de archivos mientras edito', 'Deja más espacio para el contenido. También puedes usar el botón «Ocultar archivos» de arriba.'),
@@ -8600,6 +8721,7 @@ window.Visor = (() => {
   }
   const prog = (() => { let el; return { show(t) { if (!el) { el = document.createElement('div'); el.className = 'toast ok'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:1001'; document.body.append(el); } el.textContent = t; return new Promise(r => setTimeout(r, 30)); }, hide() { if (el) el.remove(); el = null; } }; })();
   async function createFolderProjects(list) {
+    list = list.filter(x => !/(^|\/)\./.test(x.path));   // papelera de Android y demás ocultos
     try {
       if (await V.ui.confirm('Cargaste una carpeta con ' + list.length + ' archivos. ¿La cargo solo en «Mis archivos» (rápido, sin límite de tamaño) o la guardo además como proyecto (queda guardada en el navegador, con límites de tamaño)?', { ok: 'Solo cargar', cancel: 'Crear proyecto' })) {
         const fl = list.filter(x => { const seg = x.path.split('/'); return !seg.some((q, i) => q.startsWith('.') || (i === seg.length - 1 && JUNK.test(q))); }).map(x => x.file);
@@ -8721,7 +8843,7 @@ window.Visor = (() => {
         t('button', { type: 'button', class: 'btn sm', text: 'Importar…', title: 'Abrir un archivo .sinrastro', onclick: () => imp.click() }), imp)), listBox),
       es.length ? t('section', { class: 'pj-sec pj-save' }, t('h3', { text: 'Guardar lo de ahora', class: 'pj-h' }), nameIn, fileList, t('div', { class: 'btns' }, bSave, bNew, bExp))
         : t('p', { class: 'md-info', text: 'La bandeja está vacía: sube archivos para poder guardarlos.' }),
-      msg, es.length ? autoRows : null, usage,
+      msg, es.length ? autoRows : '', usage,
       t('div', { class: 'btns pj-foot' }, t('button', { type: 'button', class: 'btn primary', text: 'Cerrar', onclick: () => dlg.close() })));
     dlg.addEventListener('close', () => dlg.remove());
     document.body.append(dlg); dlg.showModal(); fill();
@@ -9095,7 +9217,12 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     }
     for (let k = 0; k < 6; k++) {
       let t = D - 0.5 - k, f = null, tries = 0;
-      while (t > 1 && !(f = await at(t)) && tries++ < 8) t -= 1;
+      try {
+        while (t > 1 && !(f = await at(t)) && tries++ < 8) t -= 1;
+      } catch (e) {
+        if (e.message === "stop") throw e;
+        break;
+      }
       it.e.push({ k, t, f });
     }
   }
@@ -9111,6 +9238,15 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         el2.src = url;
         await ready2;
         it.duration = Number.isFinite(el2.duration) ? el2.duration : 0;
+        return it;
+      }
+      const bitmap = !video && window.createImageBitmap ? await createImageBitmap(file).catch(() => null) : null;
+      if (bitmap) {
+        it.w = bitmap.width;
+        it.h = bitmap.height;
+        it.s.push({ t: 0, f: signatureOf(bitmap) });
+        it.thumb = thumbnail(bitmap, it.w, it.h);
+        bitmap.close();
         return it;
       }
       const el = video ? Object.assign(document.createElement("video"), { muted: true, preload: "auto" }) : new Image();
@@ -9320,9 +9456,9 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       }
       return true;
     };
-    const pick = () => {
+    const pick = (margin = 2e-3) => {
       const top = Math.max(...tried.map((x) => x.q));
-      return tried.filter((x) => x.q >= top - 2e-3).sort((a, b) => Math.abs(a.shift) - Math.abs(b.shift))[0];
+      return tried.filter((x) => x.q >= top - margin).sort((a, b) => Math.abs(a.shift) - Math.abs(b.shift))[0];
     };
     if (!await scan(from, to, 0.5, 0, 0.6)) return { error: "cancelado" };
     const candidates = [pick().shift];
@@ -9332,7 +9468,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     for (const [i, c] of candidates.entries()) {
       if (!await scan(c - 0.5, c + 0.5, 0.05, 0.6 + i * 0.4 / candidates.length, 0.4 / candidates.length)) return { error: "cancelado" };
     }
-    const best2 = pick();
+    const best2 = pick(2e-4);
     return { offset: best2.shift, quality: best2.q };
   }
 
@@ -9569,10 +9705,21 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   };
   var clearSaved = () => idb("readwrite", (s) => s.clear());
   var cache = /* @__PURE__ */ new Map();
-  var state = { items: [], busy: "", progress: "", ratio: 0, missing: 0, failed: 0, level: "", groups: null, checked: /* @__PURE__ */ new Set() };
+  var state = { items: [], busy: "", progress: "", ratio: 0, missing: 0, failed: 0, level: "", error: "", groups: null, checked: /* @__PURE__ */ new Set() };
   var listeners = /* @__PURE__ */ new Set();
   var subscribe = (fn) => listeners.add(fn);
-  var emit = () => listeners.forEach((fn) => fn());
+  var pendingEmit = 0;
+  var lastEmit = 0;
+  var paintNow = () => {
+    clearTimeout(pendingEmit);
+    pendingEmit = 0;
+    lastEmit = Date.now();
+    listeners.forEach((fn) => fn());
+  };
+  var emit = () => {
+    if (!state.busy || Date.now() - lastEmit >= 250) paintNow();
+    else pendingEmit ||= setTimeout(paintNow, 250);
+  };
   var stop = false;
   var syncing = false;
   var again = false;
@@ -9671,34 +9818,38 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     let done = 0;
     for (const [label, list] of [["fotos y audios", pending.filter((e) => !isVideoFile(e.file))], ["videos", pending.filter((e) => isVideoFile(e.file))]]) {
       const since = Date.now();
-      for (const [n, e] of list.entries()) {
-        if (stop) break;
-        const say = (part) => {
-          const left = timeLeft(Date.now() - since, n + part, list.length);
-          state.ratio = (done + part * weight(e)) / total;
-          state.progress = `${Math.floor(state.ratio * 100)} % · Analizando ${label}: ${n + 1} de ${list.length}${left ? ", " + left : ""}`;
-          emit();
-        };
-        say(0);
-        try {
-          const r = await probe(e.file, stopped, say).catch(async (err) => {
-            if (err.message === "stop") throw err;
-            await visible();
-            return probe(e.file, stopped, say);
-          });
-          const record = { ...r };
-          if (keep) idb("readwrite", (s) => s.put(record, keyOf(e))).catch(() => {
-          });
-          add(e, r);
-        } catch (err) {
-          if (err.message !== "stop") {
-            state.unreadable++;
-            add(e, Object.assign(blank(e.file), { unreadable: true }));
+      let next = 0;
+      const work = async () => {
+        while (next < list.length && !stop) {
+          const n = next++, e = list[n];
+          const say = (part) => {
+            const left = timeLeft(Date.now() - since, n + part, list.length);
+            state.ratio = (done + part * weight(e)) / total;
+            state.progress = `${Math.floor(state.ratio * 100)} % · Analizando ${label}: ${n + 1} de ${list.length}${left ? ", " + left : ""}`;
+            emit();
+          };
+          say(0);
+          try {
+            const r = await probe(e.file, stopped, say).catch(async (err) => {
+              if (err.message === "stop") throw err;
+              await visible();
+              return probe(e.file, stopped, say);
+            });
+            const record = { ...r };
+            if (flag(KEEP)) idb("readwrite", (s) => s.put(record, keyOf(e))).catch(() => {
+            });
+            add(e, r);
+          } catch (err) {
+            if (err.message !== "stop") {
+              add(e, Object.assign(blank(e.file), { unreadable: true }));
+            }
           }
+          done += weight(e);
+          rebuild();
         }
-        done += weight(e);
-        rebuild();
-      }
+      };
+      const lanes = label === "videos" ? 1 : Math.min(3, (navigator.hardwareConcurrency || 4) - 1) || 1;
+      await Promise.all(Array.from({ length: lanes }, work));
     }
     keepAwake(false);
     state.missing = mediaEntries().filter((e) => !cache.has(e.id)).length;
@@ -9737,6 +9888,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   async function runDuplicates() {
     const used = level, snapshot = state.items.slice(), since = Date.now();
     running = used;
+    state.error = "";
     state.busy = "dups";
     stop = false;
     state.ratio = 0;
@@ -9766,6 +9918,9 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
           return g.filter((b) => b !== a).slice(0, 3).filter((b) => needsMoment(a, b)).map((b) => [a, b]);
         }), () => !!state.busy);
       }
+    } catch (e) {
+      console.error("[Visor] duplicados", e);
+      state.error = "La búsqueda de duplicados falló: " + (e.message || e);
     } finally {
       keepAwake(false);
       state.busy = "";
@@ -9792,6 +9947,16 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     }
     entries.forEach((e) => V.workspace.remove(e.id));
     return true;
+  }
+  function remember() {
+    setFlag("sr-mm-keep", true);
+    for (const e of mediaEntries()) {
+      const r = cache.get(e.id);
+      if (!r || r.unreadable) continue;
+      const { file, id, ...record } = r;
+      idb("readwrite", (s) => s.put(record, keyOf(e))).catch(() => {
+      });
+    }
   }
 
   // src/features/visor/duplicates/view.js
@@ -9974,6 +10139,28 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   var V2 = window.Visor;
   var resName = (it) => it.audio ? "Audio" : !it.w ? "Sin vista previa" : Math.min(it.w, it.h) >= 2160 ? "4K" : `${Math.min(it.w, it.h)}p`;
   var fullName = (it) => shortName(it.file);
+  var finger = { x: 0, y: 0, moved: false, stopping: false, touch: false, scrolled: 0 };
+  var drop = () => {
+    finger.moved = true;
+    finger.cancel?.();
+  };
+  document.addEventListener("scroll", () => {
+    finger.scrolled = performance.now();
+    if (finger.touch) drop();
+  }, { capture: true, passive: true });
+  document.addEventListener("pointerdown", (e) => Object.assign(finger, { x: e.clientX, y: e.clientY, moved: false, held: false, touch: e.pointerType === "touch", stopping: performance.now() - finger.scrolled < 200 }), true);
+  document.addEventListener("pointermove", (e) => {
+    finger.move?.(e);
+    if (finger.touch && Math.hypot(e.clientX - finger.x, e.clientY - finger.y) > 10) finger.moved = true;
+  }, { capture: true, passive: true });
+  document.addEventListener("pointercancel", drop, true);
+  document.addEventListener("click", (e) => {
+    const bad = e.detail && finger.touch && (finger.moved || finger.stopping || finger.held);
+    if (bad && e.target.closest?.(".vz-check, .vz-thumb, .vzd-state, .vzd-only")) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
   function createGallery({ onClose, onOpen, onCompare, onSettings }) {
     const ui = { tab: "", sort: "name", desc: false, onlyMarked: false, filters: emptyFilters(), note: "" };
     const selected = /* @__PURE__ */ new Set();
@@ -10072,9 +10259,9 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     const keepBar = h(
       "div",
       { class: "vz-status" },
-      h("span", { text: "¿Recordar el análisis para no repetirlo la próxima vez? Guarda miniaturas, no tus archivos." }),
+      h("span", { text: "¿Recordar el análisis para no repetirlo la próxima vez? Si el teléfono cierra la app, al volver a elegir la carpeta no empieza de cero. Guarda miniaturas, no tus archivos." }),
       textBtn("Recordar", () => {
-        setFlag("sr-mm-keep", true);
+        remember();
         render();
       }, "vz-small")
     );
@@ -10135,10 +10322,20 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         },
         onpointerdown: (e) => {
           held = false;
-          if (e.pointerType === "touch") timer = setTimeout(() => {
-            held = true;
-            toggle(it);
-          }, 450);
+          clearTimeout(timer);
+          if (e.pointerType !== "touch") return;
+          const x = e.clientX, y = e.clientY;
+          finger.cancel = () => clearTimeout(timer);
+          finger.move = (m) => {
+            if (Math.hypot(m.clientX - x, m.clientY - y) > 8) clearTimeout(timer);
+          };
+          timer = setTimeout(() => {
+            if (!finger.moved && !finger.stopping) {
+              held = true;
+              finger.held = true;
+              toggle(it);
+            }
+          }, 550);
         },
         oncontextmenu: (e) => e.preventDefault()
       }, it.thumb ? h("img", { src: it.thumb, alt: "", loading: "lazy" }) : h("span", { class: "vz-noimg", text: it.audio ? "♪" : (it.file.name.split(".").pop() || "?").toUpperCase() }), it.timed && it.duration ? h("span", { class: "vz-dur", text: duration(it.duration) }) : null);
@@ -10210,6 +10407,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       body.scrollTop = scroll;
       const unread = all.filter((i) => i.unreadable).length;
       const problems = state.busy ? "" : [
+        state.error,
         state.missing && `Faltan ${state.missing} por analizar: los duplicados están incompletos.`,
         unread && `${unread} no se pudieron leer.`,
         state.failed && `${state.failed} comparaciones fallaron.`
@@ -10773,6 +10971,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         } catch (e) {
           say(e.message || "No pude medirlo.");
           button2.disabled = false;
+          button2.textContent = "Reintentar";
         }
       };
       it.box = h("div", { class: "vz-quality" }, button2, out);
@@ -10783,9 +10982,22 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       at = (i + list.length) % list.length;
       const it = list[at];
       url = URL.createObjectURL(it.file);
-      const media = it.unreadable ? h("p", { class: "vz-nopreview", text: "Este navegador no puede mostrar este archivo. Aun así puedes ver sus datos y medir su contenedor." }) : it.timed ? h(it.audio ? "audio" : "video", { src: url, controls: true, playsInline: true, preload: "metadata" }) : h("img", { src: url, alt: it.file.name, onclick: () => stage.classList.toggle("actual") });
+      const media = it.timed || it.video ? h(it.audio ? "audio" : "video", { src: url, controls: true, playsInline: true, preload: "metadata" }) : h("img", { src: url, alt: it.file.name, onclick: () => stage.classList.toggle("actual") });
+      media.addEventListener("error", () => {
+        if (media.isConnected) media.replaceWith(h("p", { class: "vz-nopreview", text: "Este navegador no puede mostrar este archivo. Aun así puedes ver sus datos y medir su contenedor." }));
+      }, { once: true });
       stage.classList.remove("actual");
       stage.append(media);
+      stage.querySelector(".vz-again")?.remove();
+      if (it.unreadable) {
+        const again2 = h("button", { type: "button", class: "btn", text: "Reintentar el análisis", onclick: async () => {
+          again2.disabled = true;
+          again2.textContent = "Analizando…";
+          await retry();
+          again2.textContent = "Terminado: cierra y vuelve a abrir el archivo";
+        } });
+        stage.append(h("div", { class: "vz-again vz-nopreview" }, h("p", { text: "No pude analizar este archivo la primera vez." }), again2));
+      }
       title.textContent = `${at + 1} de ${list.length}: ${it.file.name}`;
       prev.hidden = next.hidden = list.length < 2;
       fill(it);
@@ -11219,8 +11431,9 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         return el;
       };
       const status = h("p", { class: "cmpv-status", role: "status" });
-      const say = (text) => {
+      const say = (text, retry2) => {
         status.textContent = text;
+        if (retry2) status.append(" ", h("button", { type: "button", class: "cmpv-btn", text: "Reintentar", onclick: retry2 }));
       };
       const tabs = MODES.map(([mode, text]) => btn(text, () => setMode(mode)));
       const panel = h("aside", { class: "cmpv-panel", "aria-label": "Datos de la comparación" });
@@ -11285,13 +11498,13 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
             if (s.alive) say(`Buscando el mismo momento de ${name}… ${Math.round(p * 100)} %`);
           } });
           if (!s.alive || !force && touched.has(k)) return;
-          if (!r || r.quality < GOOD) return say(`No encontré el mismo momento en ${name}. Ajusta el desfase a mano.`);
+          if (!r || r.quality < GOOD) return say(`No encontré el mismo momento en ${name}. Puedes reintentar o usar «Desfase».`, () => autoAlign(k, true));
           offsetInputs[k].value = r.offset;
           player.setOffset(k, r.offset);
           player.seek(player.start);
           say(`${name} alineado (${r.offset.toLocaleString("es-CO")} s). Se compara solo el tramo común.${r.quality >= SURE ? "" : " Revísalo a ojo."}`);
         } catch (e) {
-          if (s.alive) say("No pude alinear: " + e.message);
+          if (s.alive) say("No pude alinear: " + e.message, () => autoAlign(k, true));
         }
       }
       async function alignAll() {
@@ -11371,13 +11584,15 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
           await alignAll();
           if (stale()) return;
           line("Calculando el parecido…");
-          const fid = await fidelity(a, b).catch(() => "No pude comparar los fotogramas.");
+          const fid = await fidelity(a, b).catch(() => "No pude comparar los fotogramas. Toca «Volver a medir» para reintentar.");
           if (stale()) return;
           quality2.replaceChildren(...[fid ? h("p", { class: "cmpv-ssim", text: fid }) : null, fid && s.worst != null ? h("button", { type: "button", class: "btn", text: "Ver el momento más distinto", onclick: () => {
             player.pause();
             player.seek(s.worst);
             setMode("diff");
           } }) : null, qualityTable(reports, L.map((_, i) => letter(i)))].filter(Boolean));
+        } catch (e) {
+          if (!stale()) line("No pude terminar la medida: " + (e.message || e));
         } finally {
           if (!stale()) {
             measureBtn.disabled = false;
@@ -11886,6 +12101,22 @@ Visor.actions.register({
 </script>
 <script>/* Acción de ejemplo, hecha solo con la API del núcleo: huella SHA-256 y detección de duplicados.
    Sirve de modelo para funciones nuevas: usa render(host, files) y no toca nada más. */
+/* leer y calcular en un hilo aparte: con archivos grandes la pantalla no se congela */
+function sha256(file) {
+  const direct = async () => crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+  let w, url;
+  try {
+    url = URL.createObjectURL(new Blob(["onmessage=async e=>{try{postMessage(await crypto.subtle.digest('SHA-256',await e.data.arrayBuffer()))}catch(x){postMessage(null)}}"], { type: 'text/javascript' }));
+    w = new Worker(url);
+  } catch (e) { if (url) URL.revokeObjectURL(url); return direct(); }
+  return new Promise((ok, no) => {
+    const end = () => { w.terminate(); URL.revokeObjectURL(url); };
+    const fallback = () => { end(); direct().then(ok, no); };
+    w.onmessage = e => { if (!e.data) return fallback(); end(); ok(e.data); };
+    w.onerror = fallback;
+    w.postMessage(file);
+  });
+}
 Visor.actions.register({
   id: 'hash', order: 50, auto: false,
   label: 'Huella SHA-256', desc: 'Identificador único del contenido; detecta archivos idénticos.',
@@ -11900,16 +12131,21 @@ Visor.actions.register({
     const tb = t('tbody'); table.append(tb); panel.append(t('h2', 'Huellas'), table); host.append(panel);
     const rows = files.map(f => { const tr = t('tr'), c1 = t('td', f.name), c2 = t('td', 'Calculando…'); tr.append(c1, c2); tb.append(tr); return { f, tr, c2 }; });
     const seen = new Map();
-    for (const r of rows) {
+    async function compute(r) {
+      r.c2.textContent = 'Calculando…';
       try {
         if (r.f.size > 1.5 * 2 ** 30) throw new Error('es demasiado grande para calcularlo aquí (más de 1,5 GB).');
-        const d = new Uint8Array(await crypto.subtle.digest('SHA-256', await r.f.arrayBuffer()));
+        const d = new Uint8Array(await sha256(r.f));
         const hex = [...d].map(b => b.toString(16).padStart(2, '0')).join('');
         r.c2.replaceChildren(t('code', hex));
         if (seen.has(hex)) { r.tr.classList.add('dup'); seen.get(hex).tr.classList.add('dup'); r.c2.append(document.createElement('br'), t('small', 'Idéntico a «' + seen.get(hex).f.name + '»')); }
         else seen.set(hex, r);
-      } catch (e) { r.c2.textContent = 'No pude leerlo: ' + (e.message || e); }
+      } catch (e) {
+        const again = t('button', 'Reintentar', 'btn'); again.type = 'button'; again.onclick = () => compute(r);
+        r.c2.replaceChildren('No pude leerlo: ' + (e.message || e) + ' ', again);
+      }
     }
+    for (const r of rows) await compute(r);
   },
 });
 </script>
@@ -16368,14 +16604,19 @@ window.__svgCut = { cut, panel, matrix, polyPlanes };
       }
 
       let info;
-      try {
+      for (;;) try {   // si el análisis falla, espera a que se pulse «Reintentar»
         await ready(); say('Analizando el video…', -1);
         const pr = await E.probe();
         info = C.parseProbe(JSON.parse(pr.out));
         E.dispose();
         if (!live()) return;
         if (!info) return say('Este archivo no contiene una pista de video.', null, 'alert err');
-      } catch (e) { console.error('[comprimir-video]', e); E.dispose(); if (live()) fail(e); return; }
+        break;
+      } catch (e) {
+        console.error('[comprimir-video]', e); E.dispose(); if (!live()) return;
+        fail(e); await new Promise(go => btns.replaceChildren(button('Reintentar', go)));
+        btns.replaceChildren(); if (!live()) return;
+      }
 
       const { v, a } = info, fields = {};
       const select = (key, label, opts) => {

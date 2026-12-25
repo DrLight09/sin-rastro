@@ -1,4 +1,4 @@
-/* Service worker de «Sin rastro». Solo guarda la propia app (HTML, manifest, iconos y el motor de conversión de video) para que abra sin conexión.
+/* Service worker de «Adentro». Solo guarda la propia app (HTML, manifest, iconos y el motor de conversión de video) para que abra sin conexión.
    NUNCA ve, guarda ni envía archivos de la persona: esos no pasan por la red.
    __BUILD__ se reemplaza al compilar; al cambiar, se descarta la copia anterior. */
 const CACHE = 'sin-rastro-__BUILD__';

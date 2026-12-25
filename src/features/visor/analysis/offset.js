@@ -42,9 +42,9 @@ export async function findOffset({ sampleA, sampleB, at, durationA, durationB, r
     return true;
   };
   /* entre resultados casi iguales gana el desfase más pequeño (p. ej. imagen fija) */
-  const pick = () => {
+  const pick = (margin = .002) => {
     const top = Math.max(...tried.map(x => x.q));
-    return tried.filter(x => x.q >= top - .002).sort((a, b) => Math.abs(a.shift) - Math.abs(b.shift))[0];
+    return tried.filter(x => x.q >= top - margin).sort((a, b) => Math.abs(a.shift) - Math.abs(b.shift))[0];
   };
   if (!await scan(from, to, .5, 0, .6)) return { error: 'cancelado' };
   /* se afinan los tres mejores candidatos separados: la pasada gruesa puede quedar entre dos fotogramas */
@@ -55,6 +55,6 @@ export async function findOffset({ sampleA, sampleB, at, durationA, durationB, r
   for (const [i, c] of candidates.entries()) {
     if (!await scan(c - .5, c + .5, .05, .6 + i * .4 / candidates.length, .4 / candidates.length)) return { error: 'cancelado' };
   }
-  const best = pick();
+  const best = pick(.0002);   // al final solo cuentan como empate los casi idénticos (imagen fija)
   return { offset: best.shift, quality: best.q };
 }

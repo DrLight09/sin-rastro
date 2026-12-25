@@ -5,11 +5,23 @@ import { isMediaFile } from '../analysis/probe.js';
 import { flag, setFlag } from '../library.js';
 import { createDuplicates } from '../duplicates/view.js';
 import { emptyFilters, matches, comparator, SORTS } from '../query.js';
-import { state, duplicatesReady, liveGroups, computeDuplicates, stopWork, removeItems, retry } from '../library.js';
+import { state, duplicatesReady, liveGroups, computeDuplicates, stopWork, removeItems, retry, remember } from '../library.js';
 
 const V = window.Visor;
 const resName = it => it.audio ? 'Audio' : !it.w ? 'Sin vista previa' : Math.min(it.w, it.h) >= 2160 ? '4K' : `${Math.min(it.w, it.h)}p`;
 const fullName = it => fmt.shortName(it.file);
+
+/* Desplazarse no debe marcar nada: un toque que se movió, o que solo frenaba el desplazamiento, no cuenta */
+const finger = { x: 0, y: 0, moved: false, stopping: false, touch: false, scrolled: 0 };
+const drop = () => { finger.moved = true; finger.cancel?.(); };
+document.addEventListener('scroll', () => { finger.scrolled = performance.now(); if (finger.touch) drop(); }, { capture: true, passive: true });
+document.addEventListener('pointerdown', e => Object.assign(finger, { x: e.clientX, y: e.clientY, moved: false, held: false, touch: e.pointerType === 'touch', stopping: performance.now() - finger.scrolled < 200 }), true);
+document.addEventListener('pointermove', e => { finger.move?.(e); if (finger.touch && Math.hypot(e.clientX - finger.x, e.clientY - finger.y) > 10) finger.moved = true; }, { capture: true, passive: true });
+document.addEventListener('pointercancel', drop, true);
+document.addEventListener('click', e => {
+  const bad = e.detail && finger.touch && (finger.moved || finger.stopping || finger.held);
+  if (bad && e.target.closest?.('.vz-check, .vz-thumb, .vzd-state, .vzd-only')) { e.preventDefault(); e.stopPropagation(); }
+}, true);
 
 export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
   const ui = { tab: '', sort: 'name', desc: false, onlyMarked: false, filters: emptyFilters(), note: '' };
@@ -79,8 +91,8 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
     render();
   } });
   const openFolder = () => folder.click();
-  const keepBar = h('div', { class: 'vz-status' }, h('span', { text: '¿Recordar el análisis para no repetirlo la próxima vez? Guarda miniaturas, no tus archivos.' }),
-    textBtn('Recordar', () => { setFlag('sr-mm-keep', true); render(); }, 'vz-small'));
+  const keepBar = h('div', { class: 'vz-status' }, h('span', { text: '¿Recordar el análisis para no repetirlo la próxima vez? Si el teléfono cierra la app, al volver a elegir la carpeta no empieza de cero. Guarda miniaturas, no tus archivos.' }),
+    textBtn('Recordar', () => { remember(); render(); }, 'vz-small'));
   const root = h('section', { class: 'vz-gallery' },
     h('header', { class: 'vz-bar' },
       button('btn vz-icon', 'Cerrar el visor', onClose, icon('back')),
@@ -110,7 +122,14 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
         if (held) { held = false; return; }
         if (selected.size || e.ctrlKey || e.metaKey || e.shiftKey) toggle(it, e.shiftKey); else onOpen(list, list.indexOf(it));
       },
-      onpointerdown: e => { held = false; if (e.pointerType === 'touch') timer = setTimeout(() => { held = true; toggle(it); }, 450); },
+      onpointerdown: e => {
+        held = false; clearTimeout(timer);
+        if (e.pointerType !== 'touch') return;
+        const x = e.clientX, y = e.clientY;
+        finger.cancel = () => clearTimeout(timer);
+        finger.move = m => { if (Math.hypot(m.clientX - x, m.clientY - y) > 8) clearTimeout(timer); };
+        timer = setTimeout(() => { if (!finger.moved && !finger.stopping) { held = true; finger.held = true; toggle(it); } }, 550);
+      },
       oncontextmenu: e => e.preventDefault(),
     }, it.thumb ? h('img', { src: it.thumb, alt: '', loading: 'lazy' }) : h('span', { class: 'vz-noimg', text: it.audio ? '♪' : (it.file.name.split('.').pop() || '?').toUpperCase() }), it.timed && it.duration ? h('span', { class: 'vz-dur', text: fmt.duration(it.duration) }) : null);
     for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) open.addEventListener(ev, () => clearTimeout(timer));
@@ -175,6 +194,7 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
 
     const unread = all.filter(i => i.unreadable).length;
     const problems = state.busy ? '' : [
+      state.error,
       state.missing && `Faltan ${state.missing} por analizar: los duplicados están incompletos.`,
       unread && `${unread} no se pudieron leer.`,
       state.failed && `${state.failed} comparaciones fallaron.`,

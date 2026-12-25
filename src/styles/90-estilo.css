@@ -1,0 +1,33 @@
+/* Estilo de aplicación: se carga al final y unifica colores, formas y navegación */
+:root{--bg:#f2f4f7;--surface:#fff;--ink:#141a1f;--muted:#5b6670;--line:#e3e7ec;--line-strong:#c5cdd6;--accent:#0f6b50;--accent-hover:#0a4f3b;--tint:#e3f2ec;--r:18px;--sombra:0 1px 2px #0f172a0f,0 4px 14px #0f172a0d}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1114;--surface:#171d22;--ink:#e9eef2;--muted:#9aa6b0;--line:#273039;--line-strong:#46535f;--accent:#6fd6ab;--accent-hover:#96e6c4;--tint:#15302a;--sombra:none}}
+body{-webkit-tap-highlight-color:transparent}
+header h1{font:750 clamp(1.6rem,5vw,2.25rem)/1.15 var(--font-ui);letter-spacing:-.025em}
+h2,h3{letter-spacing:-.015em}
+.btn{border-radius:999px;min-height:44px;font-weight:600;transition:transform .1s,background-color .15s}
+.btn:active,#caps button:active,.appnav button:active{transform:scale(.96)}
+.drop{border-radius:24px;background:var(--surface);box-shadow:var(--sombra)}
+.tpanel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--sombra)}
+input:not([type=checkbox],[type=radio],[type=range]),select,textarea{border-radius:12px}
+dialog:not([class*=cmpv],[class*=vz]){border-radius:24px}
+.alert{border-radius:14px}
+#caps button{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sombra)}
+#caps button svg{box-sizing:content-box;width:24px;height:24px;padding:11px;border-radius:14px;background:var(--tint);color:var(--accent)}
+#caps li.caps-h{font-size:1rem;color:var(--ink);margin-top:14px}
+.appnav{background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.appnav button{border-radius:16px;font-weight:600}
+.appnav button[aria-current]{color:var(--accent)}
+.appnav button[aria-current] svg{box-sizing:content-box;padding:3px 14px;border-radius:99px;background:var(--tint)}
+.appmenu{border-radius:20px;border:1px solid var(--line);box-shadow:0 12px 40px #0004;padding:8px}
+.appmenu button{border-radius:12px;min-height:46px}
+@media(max-width:700px){.wrap{padding-top:16px}header h1{margin-bottom:8px}#caps button{box-shadow:none}}
+@media(prefers-reduced-motion:reduce){.btn,#caps button,.appnav button{transition:none;transform:none}}
+/* Ajustes de la auditoría a 390 px */
+@media(max-width:700px){
+  #caps{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #caps button{flex-direction:row;justify-content:flex-start;text-align:left;gap:10px;padding:10px;width:100%;height:100%}
+  #caps button b{font-size:.8125rem;line-height:1.25;overflow-wrap:normal}
+  #caps button svg{width:20px;height:20px;padding:9px;flex:none}
+}
+#caps [data-tool=video-compress] svg{transform:rotate(90deg)}
+#alsoact{flex-wrap:wrap!important;overflow:visible!important}

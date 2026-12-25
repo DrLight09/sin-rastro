@@ -47,3 +47,19 @@ body:not(.has-files) #drop .drop-ico{width:48px;height:48px;margin-bottom:8px;ba
 .recent button b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .recent button span{flex:none;color:var(--muted);font-size:.8125rem}
 #caps{list-style:none;padding:0}
+
+/* Con archivos o una herramienta abierta: cabecera de una sola fila, sin cortes ni desbordes */
+body:is(.has-files,.mode-host) .wrap>header{flex-wrap:nowrap}
+body:is(.has-files,.mode-host) .wrap>header h1{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+body:is(.has-files,.mode-host) .wrap>header .hd-t{display:none}
+@media(max-width:900px){
+  body:is(.has-files,.mode-host) .wrap>header .hd-acts{display:none}
+  body:is(.has-files,.mode-host) .wrap>header .appmore{display:inline-flex!important;margin-left:auto;font-size:1.25rem}
+}
+/* Inicio más corto en el teléfono: cuatro herramientas por fila */
+@media(max-width:700px){
+  #caps{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  #caps button{padding:10px 2px;gap:6px}
+  #caps button b{font-size:.75rem;overflow-wrap:anywhere}
+}
+#caps li.caps-h{grid-column:1/-1;display:block;margin-top:8px;font-weight:700;font-size:.875rem;color:var(--muted)}

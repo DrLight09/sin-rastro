@@ -35,7 +35,10 @@ export function createCompare({ onClose }) {
       return el;
     };
     const status = h('p', { class: 'cmpv-status', role: 'status' });
-    const say = text => { status.textContent = text; };
+    const say = (text, retry) => {
+      status.textContent = text;
+      if (retry) status.append(' ', h('button', { type: 'button', class: 'cmpv-btn', text: 'Reintentar', onclick: retry }));
+    };
 
     /* cabecera */
     const tabs = MODES.map(([mode, text]) => btn(text, () => setMode(mode)));
@@ -81,10 +84,10 @@ export function createCompare({ onClose }) {
         say(`Buscando el mismo momento de ${name}…`);
         const r = await sameMoment(L[0], L[k], { force, progress: p => { if (s.alive) say(`Buscando el mismo momento de ${name}… ${Math.round(p * 100)} %`); } });
         if (!s.alive || (!force && touched.has(k))) return;
-        if (!r || r.quality < GOOD) return say(`No encontré el mismo momento en ${name}. Ajusta el desfase a mano.`);
+        if (!r || r.quality < GOOD) return say(`No encontré el mismo momento en ${name}. Puedes reintentar o usar «Desfase».`, () => autoAlign(k, true));
         offsetInputs[k].value = r.offset; player.setOffset(k, r.offset); player.seek(player.start);
         say(`${name} alineado (${r.offset.toLocaleString('es-CO')} s). Se compara solo el tramo común.${r.quality >= SURE ? '' : ' Revísalo a ojo.'}`);
-      } catch (e) { if (s.alive) say('No pude alinear: ' + e.message); }
+      } catch (e) { if (s.alive) say('No pude alinear: ' + e.message, () => autoAlign(k, true)); }
     }
     async function alignAll() {
       for (let k = 1; k < L.length && s.alive; k++) if (needsMoment(L[0], L[k])) await autoAlign(k);
@@ -151,10 +154,11 @@ export function createCompare({ onClose }) {
         await alignAll();
         if (stale()) return;
         line('Calculando el parecido…');
-        const fid = await fidelity(a, b).catch(() => 'No pude comparar los fotogramas.');
+        const fid = await fidelity(a, b).catch(() => 'No pude comparar los fotogramas. Toca «Volver a medir» para reintentar.');
         if (stale()) return;
         quality.replaceChildren(...[fid ? h('p', { class: 'cmpv-ssim', text: fid }) : null, fid && s.worst != null ? h('button', { type: 'button', class: 'btn', text: 'Ver el momento más distinto', onclick: () => { player.pause(); player.seek(s.worst); setMode('diff'); } }) : null, qualityTable(reports, L.map((_, i) => letter(i)))].filter(Boolean));
-      } finally { if (!stale()) { measureBtn.disabled = false; measureBtn.textContent = 'Volver a medir'; } }
+      } catch (e) { if (!stale()) line('No pude terminar la medida: ' + (e.message || e)); }
+      finally { if (!stale()) { measureBtn.disabled = false; measureBtn.textContent = 'Volver a medir'; } }
     }
 
     const refill = () => fillPanel(panel, L, stage.view, {

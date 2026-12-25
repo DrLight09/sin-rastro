@@ -34,10 +34,16 @@ export const savedStats = async () => {
 export const clearSaved = () => idb('readwrite', s => s.clear());
 
 const cache = new Map();
-export const state = { items: [], busy: '', progress: '', ratio: 0, missing: 0, failed: 0, level: '', groups: null, checked: new Set() };
+export const state = { items: [], busy: '', progress: '', ratio: 0, missing: 0, failed: 0, level: '', error: '', groups: null, checked: new Set() };
 const listeners = new Set();
 export const subscribe = fn => listeners.add(fn);
-const emit = () => listeners.forEach(fn => fn());
+/* durante un análisis la pantalla se repinta como mucho 4 veces por segundo, no una por archivo */
+let pendingEmit = 0, lastEmit = 0;
+const paintNow = () => { clearTimeout(pendingEmit); pendingEmit = 0; lastEmit = Date.now(); listeners.forEach(fn => fn()); };
+const emit = () => {
+  if (!state.busy || Date.now() - lastEmit >= 250) paintNow();
+  else pendingEmit ||= setTimeout(paintNow, 250);
+};
 
 let stop = false, syncing = false, again = false;
 let lock = null;
@@ -102,8 +108,10 @@ export async function sync() {
   let done = 0;
   for (const [label, list] of [['fotos y audios', pending.filter(e => !isVideoFile(e.file))], ['videos', pending.filter(e => isVideoFile(e.file))]]) {
     const since = Date.now();
-    for (const [n, e] of list.entries()) {
-      if (stop) break;
+    /* varias fotos a la vez; los videos de uno en uno, para no agotar los decodificadores */
+    let next = 0;
+    const work = async () => { while (next < list.length && !stop) {
+      const n = next++, e = list[n];
       const say = part => {
         const left = timeLeft(Date.now() - since, n + part, list.length);
         state.ratio = (done + part * weight(e)) / total;
@@ -117,14 +125,16 @@ export async function sync() {
           return probe(e.file, stopped, say);
         });
         const record = { ...r };   // copia sin el archivo, que se añade después
-        if (keep) idb('readwrite', s => s.put(record, keyOf(e))).catch(() => {});
+        if (flag(KEEP)) idb('readwrite', s => s.put(record, keyOf(e))).catch(() => {});
         add(e, r);
       } catch (err) {
-        if (err.message !== 'stop') { state.unreadable++; add(e, Object.assign(blank(e.file), { unreadable: true })); }
+        if (err.message !== 'stop') { add(e, Object.assign(blank(e.file), { unreadable: true })); }
       }
       done += weight(e);
       rebuild();
-    }
+    } };
+    const lanes = label === 'videos' ? 1 : Math.min(3, (navigator.hardwareConcurrency || 4) - 1) || 1;
+    await Promise.all(Array.from({ length: lanes }, work));
   }
   keepAwake(false);
   state.missing = mediaEntries().filter(e => !cache.has(e.id)).length;
@@ -154,7 +164,7 @@ export function computeDuplicates() {
 }
 async function runDuplicates() {
   const used = level, snapshot = state.items.slice(), since = Date.now();
-  running = used; state.busy = 'dups'; stop = false; state.ratio = 0; keepAwake(true); emit();
+  running = used; state.error = ''; state.busy = 'dups'; stop = false; state.ratio = 0; keepAwake(true); emit();
   try {
     const groups = await findDuplicates(snapshot, {
       level: LEVELS[used], dismissed, stopped, verify: deepMatch,
@@ -169,6 +179,7 @@ async function runDuplicates() {
     if (groups) { state.groups = groups; state.level = used; state.failed = groups.failed; state.checked = new Set(snapshot);
       prepareMoments(groups.flatMap(({ g }) => { const a = best(g); return g.filter(b => b !== a).slice(0, 3).filter(b => needsMoment(a, b)).map(b => [a, b]); }), () => !!state.busy);
     }
+  } catch (e) { console.error('[Visor] duplicados', e); state.error = 'La búsqueda de duplicados falló: ' + (e.message || e);
   } finally { keepAwake(false); state.busy = ''; state.progress = ''; emit(); }
   if (rerun) { rerun = false; await runDuplicates(); }
 }
@@ -185,4 +196,15 @@ export async function removeItems(list, what) {
   }
   entries.forEach(e => V.workspace.remove(e.id));
   return true;
+}
+
+/* «Recordar» pulsado a mitad de un análisis: guarda también lo que ya estaba hecho */
+export function remember() {
+  setFlag('sr-mm-keep', true);
+  for (const e of mediaEntries()) {
+    const r = cache.get(e.id);
+    if (!r || r.unreadable) continue;
+    const { file, id, ...record } = r;
+    idb('readwrite', s => s.put(record, keyOf(e))).catch(() => {});
+  }
 }
