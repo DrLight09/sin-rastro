@@ -1211,20 +1211,27 @@ header h1,h2,h3{font-family:Sora,var(--font-ui)}
 .drop,.drop h2,.drop p,.drop a,.drop button,.drop span:not(.drop-ico){color:#17153b!important}
 .drop kbd{background:#17153b!important;color:#f4f1ea!important;border-color:#17153b!important}
 .cfg-row select{background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:12px;padding:0 10px}
-.cmpv{display:flex;flex-direction:column;height:100%;min-height:0;background:#0c0f0e;color:#f2f4f3;color-scheme:dark}
+/* Las pantallas entran y salen deslizándose, como en una app */
+dialog{opacity:0;translate:0 18px;transition:opacity .22s ease,translate .22s ease,overlay .22s allow-discrete,display .22s allow-discrete}
+dialog[open]{opacity:1;translate:0}
+@starting-style{dialog[open]{opacity:0;translate:0 18px}}
+body.mode-host #shell{animation:entra .22s ease}
+@keyframes entra{from{opacity:0;translate:24px 0}}
+@media(prefers-reduced-motion:reduce){dialog{transition:none;translate:none}body.mode-host #shell{animation:none}}
+.cmpv{display:flex;flex-direction:column;height:100%;min-height:0;background:#110f14;color:#f2f4f3;color-scheme:dark}
 .cmpv-bar{flex:none;display:flex;align-items:center;gap:8px;position:static;margin:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:none}
 .cmpv-space{flex:1}
 .cmpv-seg{display:flex;gap:2px;padding:3px;background:#ffffff14;border-radius:12px}
 .cmpv .cmpv-btn{min-height:38px;padding:0 12px;font:inherit;font-size:.875rem;font-weight:600;color:#f2f4f3;background:#ffffff14;border:0;border-radius:9px;cursor:pointer}
 .cmpv .cmpv-seg .cmpv-btn{background:none}
 .cmpv .cmpv-btn:hover{background:#ffffff2e}
-.cmpv .cmpv-btn[aria-pressed=true]{background:#f2f4f3;color:#0c0f0e}
+.cmpv .cmpv-btn[aria-pressed=true]{background:#f2f4f3;color:#110f14}
 .cmpv .cmpv-play{min-width:7.5rem;background:var(--accent);color:var(--on-accent)}
 .cmpv .cmpv-play:hover{background:var(--accent-hover)}
 .cmpv-main{flex:1;min-height:0;display:flex}
 .cmpv-center{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .cmpv-pair{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px 8px}
-.cmpv-select,.cmpv-num{min-height:38px;max-width:100%;min-width:0;padding:0 8px;font:inherit;font-size:.875rem;color:#f2f4f3;background:#1b211f;border:1px solid #ffffff33;border-radius:9px}
+.cmpv-select,.cmpv-num{min-height:38px;max-width:100%;min-width:0;padding:0 8px;font:inherit;font-size:.875rem;color:#f2f4f3;background:#1c1922;border:1px solid #ffffff33;border-radius:9px}
 .cmpv-num{width:6rem}
 .cmpv-stage{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .cmpv-layer{position:relative;min-width:0;min-height:0;overflow:hidden;background:#000}
@@ -1249,7 +1256,7 @@ header h1,h2,h3{font-family:Sora,var(--font-ui)}
 .cmpv-clock{font-size:.8125rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cmpv-zoom{display:flex;align-items:center;gap:6px;font-size:.8125rem}
 .cmpv-zoom input{width:6rem;accent-color:var(--accent)}
-.cmpv-panel{width:320px;flex:none;overflow-y:auto;padding:14px 16px;background:#161b19;border-left:1px solid #ffffff1f;font-size:.875rem}
+.cmpv-panel{width:320px;flex:none;overflow-y:auto;padding:14px 16px;background:#1c1922;border-left:1px solid #ffffff1f;font-size:.875rem}
 .cmpv-panel h3{margin:0 0 8px;font-size:1rem}
 .cmpv-diffs{margin:0 0 8px;padding-left:18px}
 .cmpv-like{opacity:.75}
@@ -1345,7 +1352,7 @@ header h1,h2,h3{font-family:Sora,var(--font-ui)}
 .vz-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
 .vz-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,45%),1fr));gap:16px 12px}
 .vz-card{position:relative;min-width:0}
-.vz-thumb{position:relative;display:block;width:100%;aspect-ratio:4/3;padding:0;overflow:hidden;background:#101312;border:0;border-radius:12px;cursor:pointer;-webkit-touch-callout:none;user-select:none}
+.vz-thumb{position:relative;display:block;width:100%;aspect-ratio:4/3;padding:0;overflow:hidden;background:#110f14;border:0;border-radius:12px;cursor:pointer;-webkit-touch-callout:none;user-select:none}
 .vz-thumb img{width:100%;height:100%;object-fit:contain;display:block}
 .vz-card.on .vz-thumb{outline:3px solid var(--accent);outline-offset:2px}
 .vz-dur{position:absolute;right:6px;bottom:6px;padding:1px 6px;border-radius:6px;background:#000b;color:#fff;font-size:.75rem}
@@ -1364,7 +1371,7 @@ header h1,h2,h3{font-family:Sora,var(--font-ui)}
 .vz-selbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 10px);background:var(--surface);border-top:1px solid var(--line-strong)}
 .vz-selbar strong{margin-right:8px}
 /* un archivo */
-.vz-viewer{background:#0c0f0e;color:#f2f4f3;color-scheme:dark}
+.vz-viewer{background:#110f14;color:#f2f4f3;color-scheme:dark}
 .vz-vbar{flex:none;display:flex;align-items:center;gap:8px;position:static;margin:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:none}
 .vz-vtitle{flex:1;min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vz-dark{flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;color:#fff;background:#ffffff14;border:0;border-radius:50%;cursor:pointer}
@@ -1378,13 +1385,13 @@ header h1,h2,h3{font-family:Sora,var(--font-ui)}
 .vz-stage.actual img{max-width:none;max-height:none;cursor:zoom-out}
 .vz-prev,.vz-next{position:absolute;top:50%;translate:0 -50%;background:#000a}
 .vz-prev{left:8px}.vz-next{right:8px}
-.vz-info{width:320px;flex:none;overflow-y:auto;padding:16px;background:#161b19;border-left:1px solid #ffffff1f}
+.vz-info{width:320px;flex:none;overflow-y:auto;padding:16px;background:#1c1922;border-left:1px solid #ffffff1f}
 .vz-info h3{margin:0 0 12px;font-size:1rem;overflow-wrap:anywhere}
 .vz-info dl{margin:0 0 16px}
 .vz-info dl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #ffffff1f;font-size:.875rem}
 .vz-info dt{opacity:.7}.vz-info dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .vz-info .btn{width:100%;color:#fff;border-color:#ffffff55}
-.vz .vz-info .btn:hover{color:#0c0f0e;background:#fff}
+.vz .vz-info .btn:hover{color:#110f14;background:#fff}
 @media(max-width:799px){.vz-vmain{flex-direction:column}.vz-info{width:auto;max-height:45%;border-left:0;border-top:1px solid #ffffff1f;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}}
 @media(max-width:699px){.vz-tools{width:100%}.vz-search{flex:1;width:auto}.vz-title{margin-right:auto}.vz-tools>select{max-width:8rem}}
 @media(max-width:520px){.vz-tools{flex-wrap:wrap}.vz-search{flex-basis:100%}.vz-tools>select{flex:1;max-width:none}}
@@ -8109,6 +8116,27 @@ window.Visor = (() => {
   apply();
   matchMedia('(prefers-color-scheme:dark)').addEventListener('change', apply);
   window.Tema = { get: () => tema, set(v) { tema = v; try { localStorage.setItem(KEY, v); } catch (e) { /* solo esta visita */ } apply(); } };
+})();
+</script>
+<script>/* En Android ni el APK ni el navegador dejan elegir una carpeta: se explica cómo tomar todos sus archivos
+   y se abre el selector en modo de varios, en vez de entregar uno solo. */
+(() => {
+  if (!/Android/i.test(navigator.userAgent)) return;
+  const open = HTMLInputElement.prototype.click;
+  function ask(input) {
+    const dlg = document.createElement('dialog'), el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text, className: cls || '' });
+    dlg.className = 'pwdlg ui-dlg';
+    const go = el('button', 'Elegir archivos', 'btn primary'), no = el('button', 'Cancelar', 'btn');
+    go.type = no.type = 'button';
+    go.onclick = () => { input.removeAttribute('webkitdirectory'); input.multiple = true; dlg.close(); open.call(input); };
+    no.onclick = () => dlg.close();
+    dlg.addEventListener('close', () => dlg.remove());
+    dlg.append(el('h2', 'Añadir una carpeta'), el('p', 'Aquí Android no deja elegir la carpeta entera. Entra en ella, mantén pulsado un archivo, abre el menú ⋮, toca «Seleccionar todo» y confirma.'), go, document.createTextNode(' '), no);
+    document.body.append(dlg); dlg.showModal();
+  }
+  const take = input => input instanceof HTMLInputElement && input.type === 'file' && input.hasAttribute('webkitdirectory');
+  HTMLInputElement.prototype.click = function () { if (take(this)) ask(this); else open.call(this); };
+  document.addEventListener('click', e => { if (take(e.target)) { e.preventDefault(); ask(e.target); } }, true);
 })();
 </script>
 <script>/* =====================================================================

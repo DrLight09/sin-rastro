@@ -9,3 +9,10 @@ header h1,h2,h3{font-family:Sora,var(--font-ui)}
 .drop,.drop h2,.drop p,.drop a,.drop button,.drop span:not(.drop-ico){color:#17153b!important}
 .drop kbd{background:#17153b!important;color:#f4f1ea!important;border-color:#17153b!important}
 .cfg-row select{background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:12px;padding:0 10px}
+/* Las pantallas entran y salen deslizándose, como en una app */
+dialog{opacity:0;translate:0 18px;transition:opacity .22s ease,translate .22s ease,overlay .22s allow-discrete,display .22s allow-discrete}
+dialog[open]{opacity:1;translate:0}
+@starting-style{dialog[open]{opacity:0;translate:0 18px}}
+body.mode-host #shell{animation:entra .22s ease}
+@keyframes entra{from{opacity:0;translate:24px 0}}
+@media(prefers-reduced-motion:reduce){dialog{transition:none;translate:none}body.mode-host #shell{animation:none}}
