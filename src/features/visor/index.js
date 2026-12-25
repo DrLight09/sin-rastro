@@ -3,6 +3,7 @@ import { h } from '../../shared/dom.js';
 import { createGallery } from './gallery/gallery.js';
 import { createViewer } from './viewer/viewer.js';
 import { openSettings } from './settings.js';
+import { startNotices } from './notify.js';
 import { createCompare } from './compare/compare.js';
 import { state, subscribe, sync, flag, duplicatesReady, computeDuplicates } from './library.js';
 
@@ -108,6 +109,7 @@ V.on('change', () => { if (dialog.open || state.busy || flag('sr-mm-bg')) sync()
 V.on('rename', () => { if (dialog.open) gallery.render(); });
 
 /* navegación principal */
+startNotices();
 const visorNav = V.nav.add({ id: 'visor', domId: 'vz-open', order: 20, label: 'Visor', bar: true, icon: 'M8 5l11 7-11 7z', run: open });
 subscribe(() => {   // se ve desde cualquier pantalla que sigue trabajando
   const label = state.busy ? 'Analizando…' : 'Visor';

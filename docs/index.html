@@ -1213,11 +1213,17 @@ header h1,h2,h3{font-family:Sora,var(--font-ui)}
 .cfg-row select{background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:12px;padding:0 10px}
 /* Las pantallas entran y salen deslizándose, como en una app */
 dialog{opacity:0;translate:0 18px;transition:opacity .22s ease,translate .22s ease,overlay .22s allow-discrete,display .22s allow-discrete}
-dialog[open]{opacity:1;translate:0}
+dialog[open]{opacity:1;translate:none}
 @starting-style{dialog[open]{opacity:0;translate:0 18px}}
 body.mode-host #shell{animation:entra .22s ease}
 @keyframes entra{from{opacity:0;translate:24px 0}}
 @media(prefers-reduced-motion:reduce){dialog{transition:none;translate:none}body.mode-host #shell{animation:none}}
+@media(max-width:700px){
+  dialog .appnav,body.has-files:not(.mode-host)>.appnav{display:flex;position:fixed;z-index:40;inset:auto 0 0;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
+  body.has-files:not(.mode-host){padding-bottom:76px}
+  dialog.has-nav{box-sizing:border-box;padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))!important}
+  dialog.pj-dlg{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0}
+}
 .cmpv{display:flex;flex-direction:column;height:100%;min-height:0;background:#110f14;color:#f2f4f3;color-scheme:dark}
 .cmpv-bar{flex:none;display:flex;align-items:center;gap:8px;position:static;margin:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:none}
 .cmpv-space{flex:1}
@@ -9994,13 +10000,19 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     const marks = /* @__PURE__ */ new Map();
     const btn = (text, onclick, cls = "") => h("button", { type: "button", class: "btn " + cls, text, onclick });
     const bar = h("div", { class: "vz-selbar", hidden: true });
-    function prepare({ g, twins }) {
-      for (const it of g) {
-        if (marks.has(it)) continue;
-        const twin = twins.get(it), family = g.filter((x) => twin >= 0 && twins.get(x) === twin);
-        marks.set(it, family.length > 1 && it !== best(family));
+    function prepare({ g }) {
+      for (const it of g) if (!marks.has(it)) marks.set(it, false);
+    }
+    const copies = ({ g, twins }) => g.filter((it) => {
+      const twin = twins.get(it), family = g.filter((x) => twin >= 0 && twins.get(x) === twin);
+      return family.length > 1 && it !== best(family);
+    });
+    function markCopies(groups) {
+      for (const x of groups) {
+        copies(x).forEach((i) => marks.set(i, true));
+        if (x.g.every((i) => marks.get(i))) marks.set(best(x.g), false);
       }
-      if (g.every((i) => marks.get(i))) marks.set(best(g), false);
+      onChange();
     }
     function toggle(group, it) {
       if (!marks.get(it) && group.g.filter((i) => !marks.get(i)).length === 1) return;
@@ -10115,6 +10127,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         return [
           controls(),
           h("p", { class: "vzd-summary", text: `${groups.length === 1 ? "1 grupo" : groups.length + " grupos"}. Quedándote con uno de cada uno liberas hasta ${size(groups.reduce((t, x) => t + waste(x), 0))}.` }),
+          groups.some((x) => copies(x).some((i) => !marks.get(i))) ? btn(`Marcar copias idénticas (${groups.flatMap(copies).length})`, () => markCopies(groups), "vzd-start") : null,
           btn("Revisar uno por uno", () => onCompare(ordered(groups[0]).slice(0, 4), review(groups, 0)), "primary vzd-start"),
           ...groups.map((group, at) => {
             const pick = best(group.g);
@@ -11130,6 +11143,49 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     stats();
   }
 
+  // src/features/visor/notify.js
+  function startNotices() {
+    const cap = window.Capacitor, native = cap?.isNativePlatform?.();
+    const service = native && cap.Plugins.ForegroundService, local = native && cap.Plugins.LocalNotifications;
+    if (native ? !service : !window.Notification) return;
+    let running2 = false, last = 0, queue = Promise.resolve();
+    const later = (fn) => {
+      queue = queue.then(fn).catch((e) => console.warn("[notificación]", e));
+    };
+    const web = async (body, done) => {
+      if (Notification.permission !== "granted" || !document.hidden) return;
+      const reg = await navigator.serviceWorker?.getRegistration();
+      await reg?.showNotification("Adentro", { body, tag: "analisis", renotify: !!done, silent: !done, icon: "icons/icon-192.png" });
+    };
+    subscribe(() => {
+      const busy = !!state.busy, body = state.progress || "Analizando tus archivos…";
+      const options = { id: 1, title: "Adentro está analizando", body, smallIcon: "ic_stat_adentro", silent: true };
+      if (busy && !running2) {
+        running2 = true;
+        last = Date.now();
+        later(async () => {
+          if (!native) {
+            if (Notification.permission === "default") await Notification.requestPermission();
+            return;
+          }
+          await service.requestPermissions();
+          await service.startForegroundService(options);
+        });
+      } else if (busy && Date.now() - last > 1500) {
+        last = Date.now();
+        later(() => native ? service.updateForegroundService(options) : web(body));
+      } else if (!busy && running2) {
+        running2 = false;
+        const end = state.error || "Análisis terminado. Toca para ver el resultado.";
+        later(async () => {
+          if (!native) return web(end, true);
+          await service.stopForegroundService();
+          if (document.hidden) await local?.schedule({ notifications: [{ id: 2, title: "Adentro", body: end, smallIcon: "ic_stat_adentro" }] });
+        });
+      }
+    });
+  }
+
   // src/features/visor/compare/stage.js
   var letter = (k) => String.fromCharCode(65 + k);
   function createStage(items, urls) {
@@ -11918,6 +11974,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   V3.on("rename", () => {
     if (dialog.open) gallery.render();
   });
+  startNotices();
   var visorNav = V3.nav.add({ id: "visor", domId: "vz-open", order: 20, label: "Visor", bar: true, icon: "M8 5l11 7-11 7z", run: open2 });
   subscribe(() => {
     const label = state.busy ? "Analizando…" : "Visor";
@@ -12077,6 +12134,40 @@ window.Visor.nav.add({ id: 'direct', order: 50, label: 'Edición directa', icon:
   more.setAttribute('aria-label', 'Más opciones');
   $('.wrap > header').append(more);
   document.body.append(bar, menu);
+})();
+</script>
+<script>/* La barra inferior acompaña a las secciones (Visor, Proyectos, Ajustes), como en una app:
+   mientras una está abierta, la barra pasa adentro y tocar otra sección cierra esta y abre aquella. */
+(() => {
+  const bar = document.querySelector('.appnav');
+  if (!bar) return;
+  const SECTIONS = { 'vz': 'Visor', 'cfg-screen': 'Ajustes', 'pj-dlg': 'Proyectos' };
+  const nameOf = d => Object.entries(SECTIONS).find(([c]) => d?.classList.contains(c))?.[1];
+  function sync() {
+    const host = [...document.querySelectorAll('dialog[open]')].find(nameOf);
+    const target = host || document.body;
+    if (bar.parentElement !== target) {
+      bar.parentElement.classList.remove('has-nav');
+      target.append(bar);
+      if (host) host.classList.add('has-nav');
+    }
+    const here = nameOf(host) || 'Inicio';
+    for (const b of bar.children) {
+      const on = b.textContent === here;
+      if (on !== b.hasAttribute('aria-current')) on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+    }
+  }
+  bar.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || bar.parentElement === document.body) return;
+    e.stopPropagation(); e.preventDefault();
+    if (b.hasAttribute('aria-current')) return;
+    const label = b.textContent;
+    [...document.querySelectorAll('dialog[open]')].reverse().forEach(d => d.close());
+    setTimeout(() => { sync(); if (label !== 'Inicio') [...bar.children].find(x => x.textContent === label)?.click(); }, 80);
+  }, true);
+  new MutationObserver(sync).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] });
+  sync();
 })();
 </script>
 <script>/* Acción: ver, editar y borrar metadatos de UN archivo (motor: engines/metadatos.js) */

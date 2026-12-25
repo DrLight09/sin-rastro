@@ -13,14 +13,16 @@ export function createDuplicates({ onOpen, onCompare, onChange }) {
   const btn = (text, onclick, cls = '') => h('button', { type: 'button', class: 'btn ' + cls, text, onclick });
   const bar = h('div', { class: 'vz-selbar', hidden: true });
 
-  /* por defecto solo se marcan las copias idénticas; las «parecidas» las decide la persona */
-  function prepare({ g, twins }) {
-    for (const it of g) {
-      if (marks.has(it)) continue;
-      const twin = twins.get(it), family = g.filter(x => twin >= 0 && twins.get(x) === twin);
-      marks.set(it, family.length > 1 && it !== best(family));
-    }
-    if (g.every(i => marks.get(i))) marks.set(best(g), false);
+  /* nada sale marcado: quitar es siempre una decisión de la persona */
+  function prepare({ g }) { for (const it of g) if (!marks.has(it)) marks.set(it, false); }
+  /* las copias idénticas byte por byte, dejando la mejor de cada familia */
+  const copies = ({ g, twins }) => g.filter(it => {
+    const twin = twins.get(it), family = g.filter(x => twin >= 0 && twins.get(x) === twin);
+    return family.length > 1 && it !== best(family);
+  });
+  function markCopies(groups) {
+    for (const x of groups) { copies(x).forEach(i => marks.set(i, true)); if (x.g.every(i => marks.get(i))) marks.set(best(x.g), false); }
+    onChange();
   }
   function toggle(group, it) {
     if (!marks.get(it) && group.g.filter(i => !marks.get(i)).length === 1) return;
@@ -91,6 +93,7 @@ export function createDuplicates({ onOpen, onCompare, onChange }) {
       if (!groups.length) return [controls(), h('div', { class: 'vz-empty' }, h('p', { text: 'No encontré duplicados con esta exigencia y estos filtros.' }))];
       return [controls(),
         h('p', { class: 'vzd-summary', text: `${groups.length === 1 ? '1 grupo' : groups.length + ' grupos'}. Quedándote con uno de cada uno liberas hasta ${fmt.size(groups.reduce((t, x) => t + waste(x), 0))}.` }),
+        groups.some(x => copies(x).some(i => !marks.get(i))) ? btn(`Marcar copias idénticas (${groups.flatMap(copies).length})`, () => markCopies(groups), 'vzd-start') : null,
         btn('Revisar uno por uno', () => onCompare(ordered(groups[0]).slice(0, 4), review(groups, 0)), 'primary vzd-start'),
         ...groups.map((group, at) => {
           const pick = best(group.g);

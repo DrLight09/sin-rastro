@@ -3,6 +3,25 @@
 Fecha: 23 de diciembre de 2026. Idioma de trabajo: español.
 **Para el siguiente chat:** pide el ZIP más reciente del proyecto; este documento no contiene el código.
 
+## LEER PRIMERO (estado al 2026-12-25)
+
+**Producto:** Adentro (antes «Sin rastro»). Herramientas de archivos que funcionan en el dispositivo; web/PWA y APK. No se publicará en tiendas. El usuario escribe en español y quiere que se sienta una app de verdad (acepta rediseñar todo), fluida, rápida y con errores visibles y reintentables.
+
+**Identidad:** tema oscuro por defecto (#110F14, coral #FF6B4A), claro (#F4F1EA) y sistema. Símbolo «a» con punto coral. Eslogan: «Tus archivos, resueltos. Todo ocurre en tu dispositivo». Falta incluir la fuente Sora y revisar la marca «Adentro» (hay conflictos conocidos).
+
+**Hecho hoy:** comparar solo el tramo común y alineación automática; reintentos; selección que no salta al desplazarse; papelera de Android ignorada; «Carpeta» en Android = elegir varios archivos; barra inferior en Visor, Proyectos y Ajustes (`src/core/26-app.js`); proyecto Capacitor (`apk/`, `.github/workflows/apk.yml`).
+
+**Notificaciones:** `src/features/visor/notify.js` (APK: servicio en primer plano; web: Notification). Sin probar en teléfono. Duplicados ya no marca nada por defecto.
+
+**Pendiente, en orden:**
+1. Que el usuario pruebe en el teléfono: transiciones, barra, carpetas, video que falló, Alternar, guardado en `Documentos/Adentro`.
+2. Selector de carpeta nativo en el APK (plugin propio; cuidado con la memoria en carpetas de video).
+3. Seguir el rediseño: pantallas internas de cada herramienta, visor y comparador; iconos propios por herramienta; escritorio.
+4. Firma fija del APK; mudanza a Firebase Hosting y repo privado (exportar proyectos antes).
+5. Conversor: decidir con `docs/prueba-conversion.html` medida en el teléfono.
+
+**Comandos:** `npm test`, `python3 build.py`, `bash subir.sh`. No renombrar las claves `sr-*` (se perderían datos).
+
 ## 1. Qué es
 App web de un solo HTML (`docs/index.html`), instalable (PWA), para trabajar archivos sin subirlos a ningún servidor:
 metadatos, PDF, Markdown, SVG, imagen, video, lote, huella SHA-256, proyectos y visor.
