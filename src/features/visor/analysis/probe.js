@@ -1,6 +1,7 @@
 /* Lee un archivo: dimensiones, duración, miniatura y firmas de sus fotogramas. */
 import { signatureOf } from './signature.js';
 
+export const VERSION = 7;   // súbela si cambia lo que se guarda de cada archivo
 export const isVideoFile = f => /^video\//.test(f.type) || /\.(mp4|m4v|webm|mov|mkv|ogv|avi|3gp|wmv|flv)$/i.test(f.name);
 export const isAudioFile = f => /^audio\//.test(f.type) || /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|weba|amr)$/i.test(f.name);
 export const isMediaFile = f => /^(image|video|audio)\//.test(f.type) || isAudioFile(f) || /\.(mkv|mov|m4v|avi|3gp|wmv|flv|avif|heic|heif|tiff?)$/i.test(f.name);
@@ -8,7 +9,7 @@ export const isMediaFile = f => /^(image|video|audio)\//.test(f.type) || isAudio
 /* ficha vacía; también sirve para lo que este navegador no puede mostrar (se conserva para medir su contenedor) */
 export function blank(file) {
   const audio = isAudioFile(file), video = !audio && isVideoFile(file);
-  return { video, audio, timed: audio || video, duration: 0, w: 0, h: 0, s: [], e: [], v: 6 };
+  return { video, audio, timed: audio || video, duration: 0, w: 0, h: 0, s: [], e: [], v: VERSION };
 }
 
 export const waitFor = (el, ev) => new Promise((ok, no) => {

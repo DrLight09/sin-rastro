@@ -4,7 +4,7 @@ import { deepMatch } from './analysis/deep.js';
 import { timeLeft } from './analysis/eta.js';
 import { best } from './analysis/rank.js';
 import { needsMoment, prepareMoments } from './analysis/moment.js';
-import { probe, blank, isMediaFile, isVideoFile } from './analysis/probe.js';
+import { probe, blank, isMediaFile, isVideoFile, VERSION } from './analysis/probe.js';
 import { findDuplicates, pairKey } from './analysis/duplicates.js';
 import { LEVELS } from './analysis/match.js';
 import { isPlaying } from './media.js';
@@ -30,7 +30,7 @@ async function idb(mode, fn) {
 }
 export const savedStats = async () => {
   const all = await idb('readonly', s => s.getAll());
-  return { count: all.filter(r => r.v === 7).length, bytes: all.reduce((t, r) => t + (r.thumb?.length || 0) + 200, 0) };
+  return { count: all.filter(r => r.v === VERSION).length, bytes: all.reduce((t, r) => t + (r.thumb?.length || 0) + 200, 0) };
 };
 export const clearSaved = () => idb('readwrite', s => s.clear());
 V.analysis = { stats: savedStats, clear: clearSaved };
@@ -152,7 +152,7 @@ export async function sync() {
   const pending = [];
   for (const e of todo) {
     const r = keep ? await idb('readonly', s => s.get(keyOf(e))).catch(() => null) : null;
-    r?.v === 7 ? add(e, r) : pending.push(e);
+    r?.v === VERSION ? add(e, r) : pending.push(e);
   }
   rebuild();
   /* un video cuesta mucho más que una foto: la barra pesa cada uno */

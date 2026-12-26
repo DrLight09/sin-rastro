@@ -9423,12 +9423,13 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   }
 
   // src/features/visor/analysis/probe.js
+  var VERSION = 7;
   var isVideoFile = (f) => /^video\//.test(f.type) || /\.(mp4|m4v|webm|mov|mkv|ogv|avi|3gp|wmv|flv)$/i.test(f.name);
   var isAudioFile = (f) => /^audio\//.test(f.type) || /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|weba|amr)$/i.test(f.name);
   var isMediaFile = (f) => /^(image|video|audio)\//.test(f.type) || isAudioFile(f) || /\.(mkv|mov|m4v|avi|3gp|wmv|flv|avif|heic|heif|tiff?)$/i.test(f.name);
   function blank(file) {
     const audio = isAudioFile(file), video = !audio && isVideoFile(file);
-    return { video, audio, timed: audio || video, duration: 0, w: 0, h: 0, s: [], e: [], v: 6 };
+    return { video, audio, timed: audio || video, duration: 0, w: 0, h: 0, s: [], e: [], v: VERSION };
   }
   var waitFor = (el, ev) => new Promise((ok, no) => {
     const t = setTimeout(() => no(new Error("tiempo agotado")), 1e4);
@@ -10052,7 +10053,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   }
   var savedStats = async () => {
     const all = await idb("readonly", (s) => s.getAll());
-    return { count: all.filter((r) => r.v === 7).length, bytes: all.reduce((t, r) => t + (r.thumb?.length || 0) + 200, 0) };
+    return { count: all.filter((r) => r.v === VERSION).length, bytes: all.reduce((t, r) => t + (r.thumb?.length || 0) + 200, 0) };
   };
   var clearSaved = () => idb("readwrite", (s) => s.clear());
   V.analysis = { stats: savedStats, clear: clearSaved };
@@ -10208,7 +10209,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     const pending = [];
     for (const e of todo) {
       const r = keep ? await idb("readonly", (s) => s.get(keyOf(e))).catch(() => null) : null;
-      r?.v === 7 ? add(e, r) : pending.push(e);
+      r?.v === VERSION ? add(e, r) : pending.push(e);
     }
     rebuild();
     const weight = (e) => isVideoFile(e.file) ? 12 : 1;

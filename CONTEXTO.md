@@ -3,24 +3,58 @@
 Fecha: 23 de diciembre de 2026. Idioma de trabajo: español.
 **Para el siguiente chat:** pide el ZIP más reciente del proyecto; este documento no contiene el código.
 
+## LEER ANTES QUE TODO: traspaso del 25 de diciembre de 2026 (último)
+
+**Cómo compilar:** reemplazar el proyecto con el ZIP, `npm install`, `bash subir.sh` (regenera `docs/`, que es lo que empaqueta el APK; el ZIP trae `docs/` sin regenerar).
+
+**Hecho en esta sesión**
+- Borrar del teléfono desde Duplicados (`duplicates/phone.js`, `AdentroPlugin.remove`). El usuario lo probó en el APK y funciona.
+- Flexible ya no cancela el análisis Estricto; se indica «en segundo plano».
+- Recuperación: los grupos de duplicados se guardan; el análisis por archivo se guardaba como versión 6 y se leía como 7, por eso se repetía todo. Corregido (`VERSION` en `probe.js`) y comprobado en Chromium (2 imágenes analizadas antes, 0 al recuperar). Falta comprobar en el APK.
+- Archivos de 100 MB o más elegidos con «Subir carpeta»: se recuerda su ubicación en vez de copiarlos. Sin probar en Android.
+- Ajustes rediseñados con sección Almacenamiento. «Instalar app» y aviso de cierre ocultos en el APK.
+
+**Pendiente, en orden**
+1. Probar en el APK la recuperación: fotos, videos y un video de más de 100 MB. Si solo el grande se vuelve a analizar, revisar si cambia `lastModified` al reabrirlo (la clave es nombre|tamaño|fecha).
+2. Importación mejorada: progreso al leer carpetas grandes, evitar repetidos, borrar también lo elegido como archivos sueltos.
+3. Recuperar archivos grandes sueltos o compartidos (hoy solo los de carpeta).
+4. Revisar las demás pantallas pensando en el móvil (visor, comparador, herramientas, Proyectos).
+5. Ajustes: probar la pantalla nueva; valorar limpiar la caché del conversor de video.
+6. Al recuperar sin nada nuevo, evitar que aparezca «Analizando» mientras solo se lee lo guardado.
+
+**Forma de probar para el usuario:** explicar los pasos del teléfono sin jerga.
+
+---
+
 ## LEER PRIMERO (estado al 2026-12-25)
 
-**Producto:** Adentro . Herramientas de archivos que funcionan en el dispositivo; web/PWA y APK. No se publicará en tiendas. El usuario escribe en español y quiere que se sienta una app de verdad (acepta rediseñar todo), fluida, rápida y con errores visibles y reintentables.
+**Producto:** Adentro. Herramientas de archivos que funcionan en el dispositivo; web/PWA y APK. No se publicará en tiendas. El usuario escribe en español, prioriza el **APK en Android** (sin dañar la PWA ni la web), quiere que se sienta una app de verdad y acepta rediseñar o rehacer lo que haga falta. Para duplicados suele guiarse por **Flexible**.
 
-**Identidad:** tema oscuro por defecto (#110F14, coral #FF6B4A), claro (#F4F1EA) y sistema. Símbolo «a» con punto coral. Eslogan: «Tus archivos, resueltos. Todo ocurre en tu dispositivo». Falta incluir la fuente Sora y revisar la marca «Adentro» (hay conflictos conocidos).
+**Identidad:** tema oscuro por defecto (#110F14, coral #FF6B4A), claro (#F4F1EA) y sistema. Símbolo «a» con punto coral.
 
-**Hecho hoy:** comparar solo el tramo común y alineación automática; reintentos; selección que no salta al desplazarse; papelera de Android ignorada; «Carpeta» en Android = elegir varios archivos; barra inferior en Visor, Proyectos y Ajustes (`src/core/26-app.js`); proyecto Capacitor (`apk/`, `.github/workflows/apk.yml`).
+### Hecho y confirmado por el usuario en el teléfono
+- **Recuperar conserva los análisis.** Sondeos y grupos de duplicados van a IndexedDB `ad-mm` (`dups|<exigencia>`) si la copia automática o «Recordar» están activos. La identidad es nombre|tamaño|fecha, sin ruta (`features/visor/library.js`). En el APK se ofrece recuperar aunque se reabra enseguida.
+- **Cambiar de exigencia no cancela el análisis en curso**; solo se interrumpe si la elegida no tiene resultados. El progreso dice «en segundo plano».
+- **Borrar del teléfono desde Duplicados** (`duplicates/phone.js`, `AdentroPlugin.remove`). Regla que no se debe relajar: en el grupo debe quedar otro documento distinto del mismo proveedor. Tandas de 20.
+- **Archivos de 100 MB o más** de una carpeta no se copian: la copia automática guarda su URI y se reabren con `AdentroPlugin.restore`.
+- **Ajustes rediseñado** en grupos, con almacenamiento (`core/15-ajustes.js`, `styles/60-ajustes.css`).
+- «Instalar app» y el aviso al cerrar ya no salen en el APK.
 
-**Notificaciones:** `src/features/visor/notify.js` (APK: servicio en primer plano; web: Notification). Sin probar en teléfono. Duplicados ya no marca nada por defecto.
+### Límites conocidos
+- Borrar y recuperar archivos grandes solo funciona con «Subir carpeta» cargada en «Mis archivos» (no como proyecto, ni archivos sueltos o compartidos).
+- Tras recuperar, solo los grandes reabiertos conservan la referencia para borrar; los demás hay que volver a elegirlos.
+- Un archivo renombrado dentro de la app y recuperado por URI vuelve con su nombre original.
 
-**Pendiente, en orden:**
-1. Que el usuario pruebe en el teléfono: transiciones, barra, carpetas, video que falló, Alternar, guardado en `Documentos/Adentro`.
-2. Selector de carpeta nativo en el APK (plugin propio; cuidado con la memoria en carpetas de video).
-3. Seguir el rediseño: pantallas internas de cada herramienta, visor y comparador; iconos propios por herramienta; escritorio.
-4. Firma fija del APK; mudanza a Firebase Hosting y repo privado (exportar proyectos antes).
-5. Conversor: decidir con `docs/prueba-conversion.html` medida en el teléfono.
+### Pendiente, en orden
+1. **Importación en Android:** progreso y cancelar al leer carpetas grandes (`walk` en `AdentroPlugin.java` avisa solo al final, tope 20000), no reimportar lo ya cargado, permisos que se conservan también para archivos sueltos (abrirlos con selector nativo) para que se puedan borrar y recuperar.
+2. **Revisar las demás pantallas** con criterio móvil: inicio, herramientas (metadatos, PDF, imagen, video, SVG, Markdown, lote), visor, comparador, Proyectos (`core/18-proyectos.js`, mezcla interfaz y datos: conviene separarlo) y «Opciones del visor», que debería integrarse en Ajustes.
+3. Textos de `body.html` sobre instalar la app, que aún pueden verse en el APK (sin comprobar).
+4. Icono y detalles previos: fuente Sora, marca «Adentro» (conflictos conocidos), firma fija del APK, mudanza a Firebase Hosting y repo privado, decidir conversor con `docs/prueba-conversion.html`.
 
-**Comandos:** `npm test`, `python3 build.py`, `bash subir.sh`. Las claves de almacenamiento son `ad-*` y `adentro.*`; `src/core/00-legado.js` traslada las anteriores.
+### Cómo trabajar
+- `npm install`, `npm test`, `python3 build.py`, `bash subir.sh`. El APK lo compila GitHub Actions (`.github/workflows/apk.yml`) al cambiar `docs/**` o `apk/**`.
+- `docs/` se genera: editar en `src/` y recompilar. **El `docs/` de este ZIP puede estar atrasado** (en el chat no estaba `mediabunny`); no copiarlo encima del repo.
+- Claves de almacenamiento `ad-*` y `adentro.*`; `src/core/00-legado.js` traslada las antiguas.
 
 ## 1. Qué es
 App web de un solo HTML (`docs/index.html`), instalable (PWA), para trabajar archivos sin subirlos a ningún servidor:
