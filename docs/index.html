@@ -969,6 +969,17 @@ html,body{max-width:100%;overflow-x:clip}
 .new-dlg{max-width:680px;width:calc(100vw - 24px)}
 .new-ta{width:100%;box-sizing:border-box;font:.8125rem/1.45 var(--font-mono,monospace);padding:10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:inherit;min-height:200px;resize:vertical;tab-size:2}
 .hd-acts{display:flex;align-items:center;gap:8px;margin-left:auto}
+
+.cfg-group h3{margin:18px 4px 8px;font-size:.8125rem;font-weight:600;color:var(--accent)}
+.cfg-card{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.cfg-item{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px}
+.cfg-item+.cfg-item{border-top:1px solid var(--line)}
+.cfg-item label{flex:1;min-width:0;display:grid;gap:2px}
+.cfg-item small{color:var(--muted);font-size:.875rem;line-height:1.35}
+.cfg-switch{appearance:none;flex:none;width:46px;height:28px;margin:0;border-radius:14px;background:var(--line);position:relative;cursor:pointer;transition:background .15s}
+.cfg-switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0006;transition:transform .15s}
+.cfg-switch:checked{background:var(--accent)}
+.cfg-switch:checked::after{transform:translateX(18px)}
 /* ===== 70-diseno · capa de diseño v6: una sola escala de tamaños, botones, pestañas, paneles y diálogos coherentes ===== */
 :root{
   --ctl-h:40px;--ctl-sm:34px;--r-ctl:10px;--r-card:16px;--r-sec:12px;
@@ -8239,7 +8250,18 @@ window.Visor = (() => {
 (() => {
   const V = window.Visor, cap = window.Capacitor, plugin = cap?.isNativePlatform?.() ? cap.Plugins.Adentro : null;
   const refs = new WeakMap();   // File -> documento de Android; dura mientras la app siga abierta
-  if (plugin) V.phone = { ref: file => refs.get(file), remove: options => plugin.remove(options) };
+  if (plugin) V.phone = { ref: file => refs.get(file), remove: options => plugin.remove(options), restore };
+  /* devuelve Map uri -> File de los que siguen en el teléfono sin cambios */
+  async function restore(list) {
+    const { found } = await plugin.restore({ files: list });
+    if (!found.length) return new Map();
+    const files = await new Promise(ok => { const p = picker('Recuperar', 'application/x-restaurar', ok); document.body.append(p.input); p.open(); });
+    return new Map(files.map((f, i) => {
+      if (found[i].path.includes('/')) Object.defineProperty(f, 'webkitRelativePath', { value: found[i].path });
+      refs.set(f, found[i]);
+      return [found[i].uri, f];
+    }));
+  }
   function picker(label, accept, onFiles) {
     const input = Object.assign(document.createElement('input'), { type: 'file', hidden: true, multiple: true });
     input.setAttribute('aria-label', label);
@@ -8568,23 +8590,56 @@ window.Visor = (() => {
     if (screen) return;
     const dlg = screen = t('dialog', { class: 'cfg-screen', 'aria-label': 'Ajustes' });
     const close = Visor.router.openLayer(() => { screen = null; dlg.close(); dlg.remove(); }, 5);
-    const opt = (key, title, desc, invert) => {
-      const id = 'cfg-' + key, cb = t('input', { type: 'checkbox', id, checked: invert ? !P[key] : !!P[key], onchange: () => prefs.set(key, invert ? !cb.checked : cb.checked) });
-      return t('div', { class: 'cfg-row' }, cb, t('label', { htmlFor: id }, t('b', { text: title }), t('small', { text: desc })));
-    };
+    const V = window.Visor;
+    const row = (title, desc, control, id) => t('div', { class: 'cfg-item' }, t('label', { htmlFor: id }, t('b', { text: title }), desc), control);
+    const toggle = (id, on, change) => t('input', { type: 'checkbox', class: 'cfg-switch', id, checked: on, onchange: e => change(e.target.checked) });
+    const opt = (key, title, desc) => row(title, t('small', { text: desc }), toggle('cfg-' + key, !!P[key], v => prefs.set(key, v)), 'cfg-' + key);
+    const group = (title, ...rows) => t('section', { class: 'cfg-group' }, t('h3', { text: title }), t('div', { class: 'cfg-card' }, ...rows));
     const back = t('button', { type: 'button', class: 'btn cfg-back', 'aria-label': 'Volver', onclick: () => close() });
     back.innerHTML = SVG('M15 5l-7 7 7 7');
-    const reset = t('button', { type: 'button', class: 'btn', text: 'Restablecer', onclick: () => { prefs.reset(); dlg.querySelectorAll('input[type=checkbox]').forEach(cb => { const k = cb.id.slice(4); cb.checked = !!P[k]; }); } });
+
+    /* almacenamiento: cifras reales y solo se borra lo que se puede volver a calcular */
+    const size = n => n < 1048576 ? Math.ceil(n / 1024) + ' KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(2) + ' GB';
+    const total = t('small', { text: 'Calculando…' }), copy = t('small'), saved = t('small'), proj = t('small');
+    const autos = async () => (await V.projects.list()).filter(r => r.auto);
+    async function measure() {
+      try {
+        const all = await V.projects.list(), sum = l => l.reduce((n, r) => n + (r.bytes || 0), 0);
+        const mine = all.filter(r => !r.auto);
+        copy.textContent = size(sum(all.filter(r => r.auto)));
+        proj.textContent = `${mine.length} guardados, ${size(sum(mine))}`;
+        const a = await V.analysis.stats();
+        saved.textContent = `${a.count} archivos, ${size(a.bytes)}`;
+        const q = await navigator.storage?.estimate?.();
+        total.textContent = q ? size(q.usage || 0) : 'No disponible';
+      } catch (e) { total.textContent = 'No pude medirlo'; console.warn('[Ajustes]', e); }
+    }
+    const clean = (text, question, run) => t('button', { type: 'button', class: 'btn', text, onclick: async () => {
+      if (!await V.ui.confirm(question, { ok: text, danger: true })) return;
+      try { await run(); } catch (e) { await V.ui.alert('No pude borrarlo: ' + (e.message || e)); }
+      measure();
+    } });
+
     dlg.append(t('div', { class: 'cfg-top' }, back, t('h2', { text: 'Ajustes' })), t('div', { class: 'cfg-body' },
-      t('p', { class: 'md-info', style: 'margin:0 0 10px', text: `Tus archivos no salen de ${window.Visor.here}. Se guardan en los proyectos que crees y en la copia automática de seguridad.` }),
-      t('div', { class: 'cfg-row' }, t('label', { htmlFor: 'cfg-tema' }, t('b', { text: 'Tema' })),
-        t('select', { id: 'cfg-tema', onchange: e => window.Tema.set(e.target.value) }, ...['oscuro', 'claro', 'sistema'].map(v => t('option', { value: v, text: v[0].toUpperCase() + v.slice(1), selected: window.Tema.get() === v })))),
-      ...(window.Visor.canInstall?.() ? [opt('showInstall', 'Mostrar el botón «Instalar app»', 'Aparece solo si el navegador permite instalarla.')] : []),
-      opt('autoOpen', 'Abrir la primera acción al subir un archivo', 'Si está apagado, al subir un archivo eliges tú qué hacer con él.'),
-      opt('hideTray', 'Ocultar la lista de archivos mientras edito', 'Deja más espacio para el contenido. También puedes usar el botón «Ocultar archivos» de arriba.'),
-      opt('zipDate', 'Descargar en un .zip con la fecha original', 'El navegador no puede cambiar la fecha de un archivo que descarga. Dentro de un .zip la conserva: al extraerlo, el archivo vuelve a tener su fecha original y mantiene su lugar en la galería.'),
-      ...(window.Visor.native ? [] : [opt('warnClose', 'Avisar al cerrar la pestaña con cambios sin guardar', 'Es el único aviso que muestra el propio navegador (no se puede personalizar). Si lo apagas, la app nunca usa ventanas del navegador.')]),
-      t('div', { class: 'btns', style: 'margin-top:14px' }, reset)));
+      group('Apariencia', row('Tema', null, t('select', { id: 'cfg-tema', onchange: e => window.Tema.set(e.target.value) }, ...['oscuro', 'claro', 'sistema'].map(v => t('option', { value: v, text: v[0].toUpperCase() + v.slice(1), selected: window.Tema.get() === v }))), 'cfg-tema')),
+      group('Al usar la app',
+        opt('autoOpen', 'Abrir al añadir', 'Ejecuta la primera acción en cuanto subes un archivo.'),
+        opt('hideTray', 'Ocultar la lista al editar', 'Deja más espacio para el contenido.'),
+        opt('zipDate', 'Conservar la fecha original', 'Entrega el archivo dentro de un .zip.'),
+        V.native ? null : opt('warnClose', 'Avisar antes de cerrar', 'Cuando hay cambios sin guardar.'),
+        V.canInstall?.() ? opt('showInstall', 'Botón «Instalar app»', 'En la barra superior.') : null),
+      group('Almacenamiento',
+        row('Espacio usado por la app', total),
+        row('Proyectos', proj, t('button', { type: 'button', class: 'btn', text: 'Administrar', onclick: () => { close(); setTimeout(() => V.projects.openDialog(), 100); } })),
+        row('Copia automática', t('small', { text: 'Permite recuperar el trabajo y sus análisis.' }), toggle('cfg-draft', P.autoDraft !== false, async v => {
+          prefs.set('autoDraft', v);
+          if (!v) for (const r of await autos()) await V.projects.remove(r.id);
+          measure();
+        }), 'cfg-draft'),
+        row('Espacio de la copia', copy, clean('Borrar', '¿Borrar las copias automáticas? El trabajo sin guardar ya no se podrá recuperar.', async () => { for (const r of await autos()) await V.projects.remove(r.id); })),
+        row('Análisis guardados', saved, clean('Limpiar', '¿Borrar los análisis guardados? Se volverán a calcular cuando hagan falta.', () => V.analysis.clear()))),
+      t('p', { class: 'md-info', text: `Tus archivos no salen de ${V.here}.` })));
+    measure();
     dlg.addEventListener('cancel', e => { e.preventDefault(); close(); });
     dlg.addEventListener('close', () => close());
     document.body.append(dlg); dlg.showModal();
@@ -8788,10 +8843,15 @@ window.Visor = (() => {
   async function openProject(rec, mode) {
     if (!rec.auto && openElsewhere(rec.id) && !(await V.ui.confirm('El proyecto «' + rec.name + '» ya está abierto en otra pestaña. Si lo editas en las dos, la última que guarde pisa a la otra. ¿Abrirlo de todos modos?', { ok: 'Abrirlo', cancel: 'Cancelar' }))) return false;
     if (mode === 'replace' && V.workspace.entries.length) { document.getElementById('sh-clear').click(); if (V.workspace.entries.length) return false; }   // el botón pregunta si hay cambios sin guardar
-    const files = rec.items.map(i => new File([i.blob], i.name, { type: i.type, lastModified: i.lastModified }));
+    const far = rec.items.filter(i => i.native);
+    const got = far.length && V.phone ? await V.phone.restore(far.map(i => i.native)) : new Map();
+    const items = rec.items.filter(i => !i.native || got.has(i.native.uri));
+    if (!items.length) throw new Error('Los archivos ya no están en el teléfono o cambiaron.');
+    const files = items.map(i => i.native ? got.get(i.native.uri) : new File([i.blob], i.name, { type: i.type, lastModified: i.lastModified }));
+    if (items.length < rec.items.length) toast((rec.items.length - items.length) + ' archivo(s) se movieron o cambiaron y no se recuperaron.', true);
     const es = V.workspace.add(files, { quiet: true });
-    es.forEach((e, k) => { if (rec.items[k].from) e.from = rec.items[k].from; });
-    V.workspace.select(es.filter((e, k) => rec.items[k].selected !== false).map(e => e.id));
+    es.forEach((e, k) => { if (items[k].from) e.from = items[k].from; });
+    V.workspace.select(es.filter((e, k) => items[k].selected !== false).map(e => e.id));
     if (!rec.auto) active.id = rec.id;
     const a = rec.open && V.actions.get(rec.open.action);
     if (a) {
@@ -8850,8 +8910,15 @@ window.Visor = (() => {
     try {
       if (!V.workspace.entries.length) { if (hadFiles) { hadFiles = false; lastDraft = ''; await dbDel(DRAFT); } return; }      // vaciaste la bandeja a propósito: no queda copia
       hadFiles = true; const sig = signature(); if (!force && sig === lastDraft) return;
-      const include = new Set(V.workspace.entries.filter(e => e.size < BIG).map(e => e.id)); if (!include.size) return;
+      const include = new Set(V.workspace.entries.filter(e => e.size < BIG || V.phone?.ref(e.file)).map(e => e.id)); if (!include.size) return;
       busyDraft = true; const snap = snapshot(include), now = Date.now();
+      /* los grandes del teléfono no se copian: se guarda dónde están */
+      V.workspace.entries.filter(e => include.has(e.id)).forEach((e, k) => {
+        const item = snap.items[k], ref = V.phone?.ref(e.file);
+        if (!ref || e.size < BIG || item.edited) return;
+        item.native = { uri: ref.uri, path: e.file.webkitRelativePath || e.file.name, name: e.file.name, size: e.size };
+        item.blob = null; snap.bytes -= e.size;
+      });
       await dbPut({ id: DRAFT, auto: true, owner: TAB, name: 'Copia automática', created: now, updated: now, items: snap.items, open: snap.open, tab: snap.tab, bytes: snap.bytes }); lastDraft = sig;
     } catch (e) { console.warn('[Proyectos] copia automática', e); } finally { busyDraft = false; }
   }
@@ -9985,9 +10052,10 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   }
   var savedStats = async () => {
     const all = await idb("readonly", (s) => s.getAll());
-    return { count: all.length, bytes: all.reduce((t, r) => t + (r.thumb?.length || 0) + 200, 0) };
+    return { count: all.filter((r) => r.v === 7).length, bytes: all.reduce((t, r) => t + (r.thumb?.length || 0) + 200, 0) };
   };
   var clearSaved = () => idb("readwrite", (s) => s.clear());
+  V.analysis = { stats: savedStats, clear: clearSaved };
   var cache = /* @__PURE__ */ new Map();
   var state = { items: [], busy: "", progress: "", ratio: 0, missing: 0, failed: 0, error: "" };
   var listeners = /* @__PURE__ */ new Set();

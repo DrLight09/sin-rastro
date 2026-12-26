@@ -73,10 +73,15 @@
   async function openProject(rec, mode) {
     if (!rec.auto && openElsewhere(rec.id) && !(await V.ui.confirm('El proyecto «' + rec.name + '» ya está abierto en otra pestaña. Si lo editas en las dos, la última que guarde pisa a la otra. ¿Abrirlo de todos modos?', { ok: 'Abrirlo', cancel: 'Cancelar' }))) return false;
     if (mode === 'replace' && V.workspace.entries.length) { document.getElementById('sh-clear').click(); if (V.workspace.entries.length) return false; }   // el botón pregunta si hay cambios sin guardar
-    const files = rec.items.map(i => new File([i.blob], i.name, { type: i.type, lastModified: i.lastModified }));
+    const far = rec.items.filter(i => i.native);
+    const got = far.length && V.phone ? await V.phone.restore(far.map(i => i.native)) : new Map();
+    const items = rec.items.filter(i => !i.native || got.has(i.native.uri));
+    if (!items.length) throw new Error('Los archivos ya no están en el teléfono o cambiaron.');
+    const files = items.map(i => i.native ? got.get(i.native.uri) : new File([i.blob], i.name, { type: i.type, lastModified: i.lastModified }));
+    if (items.length < rec.items.length) toast((rec.items.length - items.length) + ' archivo(s) se movieron o cambiaron y no se recuperaron.', true);
     const es = V.workspace.add(files, { quiet: true });
-    es.forEach((e, k) => { if (rec.items[k].from) e.from = rec.items[k].from; });
-    V.workspace.select(es.filter((e, k) => rec.items[k].selected !== false).map(e => e.id));
+    es.forEach((e, k) => { if (items[k].from) e.from = items[k].from; });
+    V.workspace.select(es.filter((e, k) => items[k].selected !== false).map(e => e.id));
     if (!rec.auto) active.id = rec.id;
     const a = rec.open && V.actions.get(rec.open.action);
     if (a) {
@@ -135,8 +140,15 @@
     try {
       if (!V.workspace.entries.length) { if (hadFiles) { hadFiles = false; lastDraft = ''; await dbDel(DRAFT); } return; }      // vaciaste la bandeja a propósito: no queda copia
       hadFiles = true; const sig = signature(); if (!force && sig === lastDraft) return;
-      const include = new Set(V.workspace.entries.filter(e => e.size < BIG).map(e => e.id)); if (!include.size) return;
+      const include = new Set(V.workspace.entries.filter(e => e.size < BIG || V.phone?.ref(e.file)).map(e => e.id)); if (!include.size) return;
       busyDraft = true; const snap = snapshot(include), now = Date.now();
+      /* los grandes del teléfono no se copian: se guarda dónde están */
+      V.workspace.entries.filter(e => include.has(e.id)).forEach((e, k) => {
+        const item = snap.items[k], ref = V.phone?.ref(e.file);
+        if (!ref || e.size < BIG || item.edited) return;
+        item.native = { uri: ref.uri, path: e.file.webkitRelativePath || e.file.name, name: e.file.name, size: e.size };
+        item.blob = null; snap.bytes -= e.size;
+      });
       await dbPut({ id: DRAFT, auto: true, owner: TAB, name: 'Copia automática', created: now, updated: now, items: snap.items, open: snap.open, tab: snap.tab, bytes: snap.bytes }); lastDraft = sig;
     } catch (e) { console.warn('[Proyectos] copia automática', e); } finally { busyDraft = false; }
   }

@@ -30,9 +30,10 @@ async function idb(mode, fn) {
 }
 export const savedStats = async () => {
   const all = await idb('readonly', s => s.getAll());
-  return { count: all.length, bytes: all.reduce((t, r) => t + (r.thumb?.length || 0) + 200, 0) };
+  return { count: all.filter(r => r.v === 7).length, bytes: all.reduce((t, r) => t + (r.thumb?.length || 0) + 200, 0) };
 };
 export const clearSaved = () => idb('readwrite', s => s.clear());
+V.analysis = { stats: savedStats, clear: clearSaved };
 
 const cache = new Map();
 export const state = { items: [], busy: '', progress: '', ratio: 0, missing: 0, failed: 0, error: '' };

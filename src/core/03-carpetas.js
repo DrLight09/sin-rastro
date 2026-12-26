@@ -3,7 +3,18 @@
 (() => {
   const V = window.Visor, cap = window.Capacitor, plugin = cap?.isNativePlatform?.() ? cap.Plugins.Adentro : null;
   const refs = new WeakMap();   // File -> documento de Android; dura mientras la app siga abierta
-  if (plugin) V.phone = { ref: file => refs.get(file), remove: options => plugin.remove(options) };
+  if (plugin) V.phone = { ref: file => refs.get(file), remove: options => plugin.remove(options), restore };
+  /* devuelve Map uri -> File de los que siguen en el teléfono sin cambios */
+  async function restore(list) {
+    const { found } = await plugin.restore({ files: list });
+    if (!found.length) return new Map();
+    const files = await new Promise(ok => { const p = picker('Recuperar', 'application/x-restaurar', ok); document.body.append(p.input); p.open(); });
+    return new Map(files.map((f, i) => {
+      if (found[i].path.includes('/')) Object.defineProperty(f, 'webkitRelativePath', { value: found[i].path });
+      refs.set(f, found[i]);
+      return [found[i].uri, f];
+    }));
+  }
   function picker(label, accept, onFiles) {
     const input = Object.assign(document.createElement('input'), { type: 'file', hidden: true, multiple: true });
     input.setAttribute('aria-label', label);

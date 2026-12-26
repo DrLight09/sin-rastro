@@ -32,6 +32,7 @@ public class AdentroPlugin extends Plugin {
     private final List<String> paths = new ArrayList<>();
     private final List<String> docs = new ArrayList<>();
     private final java.util.Set<String> picked = java.util.concurrent.ConcurrentHashMap.newKeySet();   // solo se borra lo elegido aquí
+    private volatile Uri[] restoring = new Uri[0];
     private final List<Uri> shared = new ArrayList<>();
 
     @Override
@@ -43,6 +44,12 @@ public class AdentroPlugin extends Plugin {
                 return;
             }
             Uri root = data.getData();
+            try {   // el permiso se conserva para recuperar el trabajo aunque Android cierre la app
+                getContext().getContentResolver().takePersistableUriPermission(root,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            } catch (SecurityException e) {
+                android.util.Log.w("Adentro", "Sin permiso duradero", e);
+            }
             new Thread(() -> {
                 List<Uri> uris = new ArrayList<>();
                 List<String> found = new ArrayList<>();
@@ -77,6 +84,11 @@ public class AdentroPlugin extends Plugin {
                     deliver(null);
                     waiting = callback;
                     tree.launch(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE));
+                    return true;
+                }
+                if (accept.contains("application/x-restaurar")) {
+                    callback.onReceiveValue(restoring);
+                    restoring = new Uri[0];
                     return true;
                 }
                 if (accept.contains("application/x-compartido")) {
@@ -151,6 +163,31 @@ public class AdentroPlugin extends Plugin {
             refs.put(new JSObject().put("uri", s).put("provider", u.getAuthority()).put("doc", DocumentsContract.getDocumentId(u)));
         }
         call.resolve(new JSObject().put("paths", new JSArray(paths)).put("refs", refs));
+    }
+
+    /* Vuelve a abrir, sin copiarlos, los archivos que siguen iguales y con permiso. */
+    @PluginMethod
+    public void restore(PluginCall call) {
+        JSArray files = call.getArray("files");
+        new Thread(() -> {
+            List<Uri> ok = new ArrayList<>();
+            JSArray found = new JSArray();
+            for (int i = 0; files != null && i < files.length(); i++) {
+                try {
+                    org.json.JSONObject f = files.getJSONObject(i);
+                    Uri u = Uri.parse(f.getString("uri"));
+                    if (!"content".equals(u.getScheme()) || !same(u, f.getString("name"), f.getLong("size"))) continue;
+                    ok.add(u);
+                    picked.add(u.toString());
+                    found.put(new JSObject().put("uri", u.toString()).put("path", f.optString("path"))
+                        .put("provider", u.getAuthority()).put("doc", DocumentsContract.getDocumentId(u)));
+                } catch (Exception e) {
+                    android.util.Log.w("Adentro", "No pude recuperar un archivo", e);
+                }
+            }
+            restoring = ok.toArray(new Uri[0]);
+            call.resolve(new JSObject().put("found", found));
+        }).start();
     }
 
     /* Borra de verdad, y solo si el archivo y la copia que se conserva siguen siendo los que se vieron. */

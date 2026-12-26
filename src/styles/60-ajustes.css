@@ -80,3 +80,14 @@ html,body{max-width:100%;overflow-x:clip}
 .new-dlg{max-width:680px;width:calc(100vw - 24px)}
 .new-ta{width:100%;box-sizing:border-box;font:.8125rem/1.45 var(--font-mono,monospace);padding:10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:inherit;min-height:200px;resize:vertical;tab-size:2}
 .hd-acts{display:flex;align-items:center;gap:8px;margin-left:auto}
+
+.cfg-group h3{margin:18px 4px 8px;font-size:.8125rem;font-weight:600;color:var(--accent)}
+.cfg-card{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.cfg-item{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px}
+.cfg-item+.cfg-item{border-top:1px solid var(--line)}
+.cfg-item label{flex:1;min-width:0;display:grid;gap:2px}
+.cfg-item small{color:var(--muted);font-size:.875rem;line-height:1.35}
+.cfg-switch{appearance:none;flex:none;width:46px;height:28px;margin:0;border-radius:14px;background:var(--line);position:relative;cursor:pointer;transition:background .15s}
+.cfg-switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0006;transition:transform .15s}
+.cfg-switch:checked{background:var(--accent)}
+.cfg-switch:checked::after{transform:translateX(18px)}
