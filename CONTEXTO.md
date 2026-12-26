@@ -15,8 +15,8 @@ Fecha: 23 de diciembre de 2026. Idioma de trabajo: español.
 - Ajustes rediseñados con sección Almacenamiento. «Instalar app» y aviso de cierre ocultos en el APK.
 
 **Pendiente, en orden**
-1. Probar en el APK la recuperación: fotos, videos y un video de más de 100 MB. Si solo el grande se vuelve a analizar, revisar si cambia `lastModified` al reabrirlo (la clave es nombre|tamaño|fecha).
-2. Importación mejorada: progreso al leer carpetas grandes, evitar repetidos, borrar también lo elegido como archivos sueltos.
+1. Recuperación confirmada por el usuario en el APK con videos (no vuelve a analizar). Falta confirmar con un video de más de 100 MB. Si solo el grande se vuelve a analizar, revisar si cambia `lastModified` al reabrirlo (la clave es nombre|tamaño|fecha).
+2. Importación: hecho (sin probar en APK) progreso con cancelar, carga directa de carpetas sin pregunta y sin repetir el mismo documento. Falta borrar/recuperar lo elegido como archivos sueltos.
 3. Recuperar archivos grandes sueltos o compartidos (hoy solo los de carpeta).
 4. Revisar las demás pantallas pensando en el móvil (visor, comparador, herramientas, Proyectos).
 5. Ajustes: probar la pantalla nueva; valorar limpiar la caché del conversor de video.

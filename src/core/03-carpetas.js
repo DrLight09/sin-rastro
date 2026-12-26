@@ -27,12 +27,34 @@
         files.forEach((f, i) => Object.defineProperty(f, 'webkitRelativePath', { value: paths[i] || f.name }));
         files.forEach((f, i) => { if (found?.[i] && paths[i]?.split('/').pop() === f.name) refs.set(f, found[i]); });
       }
+      if (accept === 'application/x-carpeta' && plugin) {
+        done();
+        if (full) V.ui.alert(`La carpeta es muy grande: cargué los primeros ${files.length} archivos. Elige una subcarpeta para ver el resto.`);
+      }
       if (files.length) onFiles(files);
     });
     return { input, open: () => input.click() };
   }
   V.folderPicker = (label, onFiles) => picker(label, 'application/x-carpeta', onFiles);
   if (!plugin) return;
+
+  /* avance mientras Android recorre la carpeta, con opción de cancelar */
+  let box = null, full = false;
+  const done = () => { box?.remove(); box = null; };
+  function scanning(e) {
+    if (e.done && !e.total) return done();
+    if (!box) {
+      box = Object.assign(document.createElement('div'), { id: 'toast' });
+      box.setAttribute('role', 'status');
+      const stop = Object.assign(document.createElement('button'), { type: 'button', className: 'btn sm', textContent: 'Cancelar', onclick: () => plugin.cancelScan() });
+      box.append(document.createElement('span'), ' ', stop);
+      document.body.append(box);
+    }
+    full = e.full;
+    box.firstChild.textContent = e.done ? `Abriendo ${e.total} archivos…` : `Leyendo la carpeta: ${e.total} archivos`;
+    if (e.done) box.lastChild.remove();
+  }
+  plugin.addListener('carpeta', scanning);
 
   /* otra app compartió archivos: Android solo deja recibirlos tras un toque */
   const shared = picker('Archivos compartidos', 'application/x-compartido', files => V.shell.ingest(files));

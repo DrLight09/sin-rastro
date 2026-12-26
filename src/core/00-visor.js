@@ -53,11 +53,15 @@ window.Visor = (() => {
       /* papelera y archivos a medio escribir de Android («.trashed-…», «.pending-…») y, al abrir carpetas, todo lo oculto */
       const oculto = path => /(^|\/)\.(trashed|pending)-/i.test(path) || (path.includes('/') && /(^|\/)\./.test(path));
       const out = []; let added = false;
+      /* el mismo documento del teléfono elegido por dos caminos (carpeta y subcarpeta) no es un duplicado */
+      const doc = f => { const r = window.Visor.phone?.ref(f); return r ? r.provider + '/' + r.doc : null; };
+      const known = new Map(entries.map(e => [doc(e.file), e]).filter(x => x[0]));
       for (const f of [...files]) {
         if (!f || oculto(f.webkitRelativePath || f.name)) continue;
         const key = (f.webkitRelativePath || f.name) + '|' + f.size + '|' + f.lastModified;   // la ruta: dos copias en carpetas distintas son dos archivos
-        let e = entries.find(x => x.key === key);
-        if (!e) { e = { id: ++seq, file: f, kind: kinds.of(f), name: f.name, size: f.size, key, from: opts.from || null }; entries.push(e); added = true; }
+        const id = doc(f);
+        let e = entries.find(x => x.key === key) || (id && known.get(id));
+        if (!e) { e = { id: ++seq, file: f, kind: kinds.of(f), name: f.name, size: f.size, key, from: opts.from || null }; entries.push(e); added = true; if (id) known.set(id, e); }
         out.push(e);
       }
       if (!opts.quiet && out.length) { selected.clear(); out.forEach(e => selected.add(e.id)); emit('change'); }

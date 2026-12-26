@@ -32,6 +32,7 @@ public class AdentroPlugin extends Plugin {
     private final List<String> paths = new ArrayList<>();
     private final List<String> docs = new ArrayList<>();
     private final java.util.Set<String> picked = java.util.concurrent.ConcurrentHashMap.newKeySet();   // solo se borra lo elegido aquí
+    private volatile boolean cancelled;
     private volatile Uri[] restoring = new Uri[0];
     private final List<Uri> shared = new ArrayList<>();
 
@@ -56,10 +57,17 @@ public class AdentroPlugin extends Plugin {
                 try {
                     String id = DocumentsContract.getTreeDocumentId(root);
                     String name = id.substring(Math.max(id.lastIndexOf('/'), id.lastIndexOf(':')) + 1);
+                    cancelled = false;
+                    scanning(0, false);
                     walk(root, id, name.isEmpty() ? "Carpeta" : name, uris, found);
                 } catch (Exception e) {
                     android.util.Log.e("Adentro", "No pude leer la carpeta", e);
                 }
+                if (cancelled) {
+                    uris.clear();
+                    found.clear();
+                }
+                scanning(uris.size(), true);
                 getActivity().runOnUiThread(() -> {
                     paths.clear();
                     paths.addAll(found);
@@ -110,7 +118,7 @@ public class AdentroPlugin extends Plugin {
         String[] columns = { Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE };
         Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(root, id);
         try (Cursor c = getContext().getContentResolver().query(children, columns, null, null, null)) {
-            while (c != null && c.moveToNext() && uris.size() < LIMIT) {
+            while (!cancelled && c != null && c.moveToNext() && uris.size() < LIMIT) {
                 String name = c.getString(1);
                 if (name == null || name.startsWith(".")) continue;
                 if (Document.MIME_TYPE_DIR.equals(c.getString(2))) {
@@ -118,11 +126,22 @@ public class AdentroPlugin extends Plugin {
                 } else {
                     uris.add(DocumentsContract.buildDocumentUriUsingTree(root, c.getString(0)));
                     found.add(path + "/" + name);
+                    if (uris.size() % 50 == 0) scanning(uris.size(), false);
                 }
             }
         } catch (Exception e) {
             android.util.Log.w("Adentro", "Subcarpeta ilegible: " + path, e);   // una carpeta protegida no anula el resto
         }
+    }
+
+    private void scanning(int total, boolean done) {
+        notifyListeners("carpeta", new JSObject().put("total", total).put("done", done).put("full", total >= LIMIT));
+    }
+
+    @PluginMethod
+    public void cancelScan(PluginCall call) {
+        cancelled = true;
+        call.resolve();
     }
 
     @SuppressWarnings("deprecation")

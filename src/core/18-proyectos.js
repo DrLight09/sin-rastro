@@ -199,9 +199,11 @@
   async function createFolderProjects(list) {
     list = list.filter(x => !/(^|\/)\./.test(x.path));   // papelera de Android y demás ocultos
     try {
-      if (await V.ui.confirm('Cargaste una carpeta con ' + list.length + ' archivos. ¿La cargo solo en «Mis archivos» (rápido, sin límite de tamaño) o la guardo además como proyecto (queda guardada en ' + (window.Visor.native ? 'el teléfono' : 'el navegador') + ', con límites de tamaño)?', { ok: 'Solo cargar', cancel: 'Crear proyecto' })) {
+      /* en el teléfono se carga directo: así se puede borrar y recuperar sin copiar; el proyecto se guarda después si quieres */
+      if (V.native || await V.ui.confirm('Cargaste una carpeta con ' + list.length + ' archivos. ¿La cargo solo en «Mis archivos» (rápido, sin límite de tamaño) o la guardo además como proyecto (queda guardada en ' + (window.Visor.native ? 'el teléfono' : 'el navegador') + ', con límites de tamaño)?', { ok: 'Solo cargar', cancel: 'Crear proyecto' })) {
         const fl = list.filter(x => { const seg = x.path.split('/'); return !seg.some((q, i) => q.startsWith('.') || (i === seg.length - 1 && JUNK.test(q))); }).map(x => x.file);
-        await prog.show('Cargando ' + fl.length + ' archivos…'); await V.shell.ingest(fl); toast(fl.length + ' archivos cargados en «Mis archivos». No se guardó ningún proyecto.'); return;
+        await prog.show('Cargando ' + fl.length + ' archivos…'); await V.shell.ingest(fl); const n = V.workspace.entries.length;
+        toast(fl.length + ' archivos leídos. En «Mis archivos» hay ' + n + (V.native ? '; los repetidos no se añaden dos veces.' : '.')); return;
       }
       await prog.show('Preparando ' + list.length + ' archivos…'); return await createFolderProjects0(list);
     } finally { prog.hide(); }
