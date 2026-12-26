@@ -20,8 +20,8 @@
       if (!p.files || !p.files.length) return;
       try {
         const fs = await Promise.all(p.files.map(h => h.getFile()));
-        const pk = fs.filter(f => /\.sinrastro$/i.test(f.name)), rest = fs.filter(f => !pk.includes(f));
-        if (pk.length) V.shell.ingest(pk);          // el módulo de proyectos reconoce el .sinrastro
+        const pk = fs.filter(f => window.Legado.file.test(f.name)), rest = fs.filter(f => !pk.includes(f));
+        if (pk.length) V.shell.ingest(pk);          // el módulo de proyectos reconoce el .adentro
         if (rest.length) V.shell.ingest(rest);
       } catch (err) { console.warn('[abrir con]', err); }
     });

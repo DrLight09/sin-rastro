@@ -1450,7 +1450,7 @@ body.mode-host #shell{animation:entra .22s ease}
     <p class="lede">Suelta tus archivos una sola vez. La página detecta qué son y te ofrece solo lo que sirve para ellos: ver y borrar metadatos, editar SVG, recortar imágenes en formas, quitar fondos, convertir a SVG, herramientas PDF, calidad y comparación, limpieza en lote.</p>
     <p class="privacy">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-      <span>Todo ocurre en este navegador. La página solo puede pedir sus propios archivos (ningún otro sitio de internet), así que tus archivos no salen de tu equipo. Tus archivos no se guardan por sí solos: al cerrar o recargar la pestaña desaparecen, salvo que tú crees un proyecto (opcional, se guarda solo en este navegador o en un archivo .sinrastro que tú descargas).</span>
+      <span>Todo ocurre en este navegador. La página solo puede pedir sus propios archivos (ningún otro sitio de internet), así que tus archivos no salen de tu equipo. Tus archivos no se guardan por sí solos: al cerrar o recargar la pestaña desaparecen, salvo que tú crees un proyecto (opcional, se guarda solo en este navegador o en un archivo .adentro que tú descargas).</span>
     </p>
   </header>
 
@@ -4966,7 +4966,7 @@ async function ooxmlTraces(zip, I, d) {
     if (im.other) F.push({ level: 'info', title: `${plural(im.other, 'imagen en otro formato', 'imágenes en otros formatos')} sin analizar`, text: 'Solo reviso JPG, PNG, WebP y GIF; EMF, TIFF y similares quedan como están.' });
   }
 
-  if (passed.length) F.push({ level: 'ok', title: 'Revisado y sin rastro', text: 'No encontré: ' + passed.join('; ') + '.' });
+  if (passed.length) F.push({ level: 'ok', title: 'Revisado y limpio', text: 'No encontré: ' + passed.join('; ') + '.' });
   F.push(NO_CLEAN);
   return { findings: F, toggles: T, infoRows: rows };
 }
@@ -6743,7 +6743,7 @@ async function sha256(bytes) {
   try { if (typeof Blob !== 'undefined' && bytes instanceof Blob) { if (bytes.size > 64e6) return ''; bytes = await bytes.arrayBuffer(); }
     const d = await crypto.subtle.digest('SHA-256', bytes); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join(''); } catch (e) { return ''; }
 }
-const LVL = { flag: 'DELATA', hint: 'POSIBLE PISTA', info: 'DATO', ok: 'SIN RASTRO' };
+const LVL = { flag: 'DELATA', hint: 'POSIBLE PISTA', info: 'DATO', ok: 'LIMPIO' };
 async function buildReport({ name, outName, changes, toggles, chk, inBytes, outBytes }) {
   const L = [];
   const when = new Date().toLocaleString('es');
@@ -7744,6 +7744,38 @@ go.addEventListener('click', async () => {
 draw();
 })();
 </script>
+<script>/* Único lugar que conoce el nombre anterior de la app: traslada lo guardado con él para no perder nada.
+   Se puede borrar cuando todos los equipos hayan abierto esta versión y no queden archivos .sinrastro. */
+window.Legado = (() => {
+  const DB = 'sinrastro-proyectos';
+  try {
+    for (const key of Object.keys(localStorage)) {
+      const next = key.replace(/^sinrastro\./, 'adentro.').replace(/^sr-/, 'ad-');
+      if (next === key) continue;
+      if (localStorage.getItem(next) === null) localStorage.setItem(next, localStorage.getItem(key));
+      localStorage.removeItem(key);
+    }
+  } catch (e) { /* sin almacenamiento */ }
+  indexedDB?.deleteDatabase('sr-mm');   // caché de análisis: se recalcula
+  window.caches?.keys().then(names => names.filter(n => n.startsWith('sin-rastro-')).forEach(n => caches.delete(n))).catch(() => {});
+
+  const done = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  /* copia los proyectos y solo borra la base anterior cuando todos quedaron escritos */
+  async function moveProjects(target, store) {
+    if (!(await indexedDB.databases()).some(d => d.name === DB)) return;
+    const old = await done(indexedDB.open(DB));
+    const records = old.objectStoreNames.contains(store) ? await done(old.transaction(store).objectStore(store).getAll()) : [];
+    await new Promise((ok, no) => {
+      const tx = target.transaction(store, 'readwrite');
+      records.forEach(r => tx.objectStore(store).put(r));
+      tx.oncomplete = ok; tx.onabort = () => no(tx.error);
+    });
+    old.close();
+    indexedDB.deleteDatabase(DB);
+  }
+  return { moveProjects, app: 'sin-rastro', file: /\.(adentro|sinrastro)$/i, accept: '.adentro,.sinrastro' };
+})();
+</script>
 <script>/* =====================================================================
    NÚCLEO — tipos de archivo, espacio de trabajo y registro de acciones.
    Todo cuelga de window.Visor. Las funciones nuevas solo usan esta API
@@ -7883,7 +7915,7 @@ window.Visor = (() => {
     size: () => size,
     sizeUnit: () => sizeUnit
   });
-  var KEY = "sr-mm-fmt";
+  var KEY = "ad-mm-fmt";
   var prefs = { dur: "auto", size: "auto", date: "local", rate: "kbps" };
   try {
     Object.assign(prefs, JSON.parse(localStorage.getItem(KEY) || "{}"));
@@ -8149,7 +8181,7 @@ window.Visor = (() => {
 <script>/* Tema: oscuro (predeterminado), claro o el del sistema. Los estilos oscuros van en
    @media(prefers-color-scheme:dark); aquí se fuerza esa condición según lo elegido. */
 (() => {
-  const KEY = 'sr-tema', META = { oscuro: '#110f14', claro: '#f4f1ea' };
+  const KEY = 'ad-tema', META = { oscuro: '#110f14', claro: '#f4f1ea' };
   const rules = [];
   for (const sheet of document.styleSheets) {
     try { for (const r of sheet.cssRules) if (r.media && /prefers-color-scheme:\s*dark/.test(r.media.mediaText)) rules.push([r, r.media.mediaText]); } catch (e) { /* hoja externa */ }
@@ -8461,7 +8493,7 @@ window.Visor = (() => {
    ===================================================================== */
 (() => {
   'use strict';
-  const KEY = 'sinrastro.ajustes', DEF = { showInstall: true, autoOpen: false, hideTray: false, zipDate: false, warnClose: true };
+  const KEY = 'adentro.ajustes', DEF = { showInstall: true, autoOpen: false, hideTray: false, zipDate: false, warnClose: true };
   const P = Object.assign({}, DEF), subs = [];
   try { Object.assign(P, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* sin almacenamiento */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { /* sin almacenamiento */ } };
@@ -8647,13 +8679,13 @@ window.Visor = (() => {
    PROYECTOS — para dejar el trabajo a medias y seguir después.
    Es OPCIONAL y solo ocurre cuando tú lo pides: la app sigue sin guardar nada por su cuenta.
    · «En este navegador»: copia los archivos de la bandeja (con las ediciones del editor SVG) en IndexedDB, en este equipo.
-   · «Exportar»: un archivo .sinrastro (un .zip con los archivos y un manifiesto) que guardas donde quieras.
+   · «Exportar»: un archivo .adentro (un .zip con los archivos y un manifiesto) que guardas donde quieras.
    · Guardado automático: solo si lo activas, y solo para el proyecto que ya guardaste.
    No se sube nada a ningún servidor. Cada proyecto se puede ver, renombrar, abrir y borrar.
    ===================================================================== */
 (() => {
   'use strict';
-  const V = window.Visor, DBN = 'sinrastro-proyectos', ST = 'p', KEY_ACTIVE = 'sinrastro.proyecto.activo';
+  const V = window.Visor, DBN = 'adentro-proyectos', ST = 'p', KEY_ACTIVE = 'adentro.proyecto.activo';
   const t = (tag, props, ...kids) => {
     const e = document.createElement(tag);
     for (const [k, v] of Object.entries(props || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k in e) e[k] = v; else e.setAttribute(k, v); }
@@ -8667,7 +8699,7 @@ window.Visor = (() => {
   const DRAFT = 'auto-draft-' + TAB;                                         // copia automática de seguridad de ESTA pestaña (no es un proyecto: no sale en la lista)
   /* latido: cada pestaña abierta avisa que está viva (y qué proyecto tiene), para no confundir «otra pestaña trabajando» con «trabajo perdido» */
   const ALIVE_MS = 120000;                                                    // Chrome frena los temporizadores de pestañas en segundo plano (≈1 vez por minuto): 2 min de margen
-  const ALIVE = 'sr-alive', readAlive = () => { try { return JSON.parse(localStorage.getItem(ALIVE) || '{}') || {}; } catch (_) { return {}; } };
+  const ALIVE = 'ad-alive', readAlive = () => { try { return JSON.parse(localStorage.getItem(ALIVE) || '{}') || {}; } catch (_) { return {}; } };
   const beat = () => { try { const m = readAlive(), now = Date.now(); for (const k in m) if (!m[k] || now - m[k].t > 600000) delete m[k]; m[TAB] = { t: now, p: active.id }; localStorage.setItem(ALIVE, JSON.stringify(m)); } catch (_) { /* sin almacenamiento */ } };
   const unbeat = () => { try { const m = readAlive(); delete m[TAB]; localStorage.setItem(ALIVE, JSON.stringify(m)); } catch (_) { /* nada */ } };
   const isAlive = id => { const m = readAlive()[id]; return !!m && Date.now() - m.t < ALIVE_MS; };
@@ -8683,7 +8715,7 @@ window.Visor = (() => {
     r.onupgradeneeded = () => r.result.createObjectStore(ST, { keyPath: 'id' });
     const to = setTimeout(() => no(new Error(window.Visor.native ? 'El almacenamiento de proyectos tarda demasiado. Cierra la app del todo y vuelve a abrirla.' : 'El navegador tarda demasiado en abrir el almacenamiento de proyectos. Cierra otras pestañas de esta app o reinicia el navegador e inténtalo otra vez.')), 15000);
     r.onblocked = () => { clearTimeout(to); no(new Error('El almacenamiento está bloqueado por otra pestaña de esta app. Ciérrala e inténtalo de nuevo.')); };
-    r.onsuccess = () => { clearTimeout(to); r.result.onversionchange = () => { r.result.close(); dbp = null; }; ok(r.result); };
+    r.onsuccess = () => { clearTimeout(to); r.result.onversionchange = () => { r.result.close(); dbp = null; }; window.Legado.moveProjects(r.result, ST).then(() => ok(r.result), no); };
     r.onerror = () => { clearTimeout(to); no(r.error || new Error('No pude abrir el almacenamiento de proyectos.')); };
   }), dbp.catch(() => { dbp = null; }), dbp);
   const tx = async (mode, fn) => { const d = await db(); return new Promise((ok, no) => { const q = d.transaction(ST, mode).objectStore(ST), r = fn(q); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); };
@@ -8732,31 +8764,31 @@ window.Visor = (() => {
     return true;
   }
 
-  /* ---------- exportar / importar (.sinrastro) ---------- */
+  /* ---------- exportar / importar (.adentro) ---------- */
   async function exportRecord(rec) {
     if (typeof JSZip === 'undefined') throw new Error('Falta la librería para crear el archivo del proyecto.');
-    const z = new JSZip(), man = { app: 'sin-rastro', v: 1, name: rec.name, created: rec.created, updated: rec.updated, open: rec.open, tab: rec.tab, items: [] };
+    const z = new JSZip(), man = { app: 'adentro', v: 1, name: rec.name, created: rec.created, updated: rec.updated, open: rec.open, tab: rec.tab, items: [] };
     rec.items.forEach((i, k) => { const p = 'files/' + String(k + 1).padStart(3, '0') + '-' + i.name.replace(/[\\/:*?"<>|]/g, '_'); z.file(p, i.blob, { binary: true }); const mi = { path: p, name: i.name, type: i.type, lastModified: i.lastModified, from: i.from, selected: i.selected }; if (i.ref && i.ref.blob) { const rp = 'refs/' + String(k + 1).padStart(3, '0') + '-' + String(i.ref.name || 'referencia').replace(/[\\/:*?"<>|]/g, '_'); z.file(rp, i.ref.blob, { binary: true }); mi.ref = { path: rp, name: i.ref.name, type: i.ref.blob.type || '', meta: i.ref.meta }; } man.items.push(mi); });
     z.file('manifest.json', JSON.stringify(man, null, 1));
     const blob = await z.generateAsync({ type: 'blob', compression: 'STORE' });
     const name = (rec.name || 'proyecto').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'proyecto';
-    await V.save(new Blob([blob], { type: 'application/octet-stream' }), name + '.sinrastro', {});
+    await V.save(new Blob([blob], { type: 'application/octet-stream' }), name + '.adentro', {});
   }
   async function importFile(f) {
     if (typeof JSZip === 'undefined') throw new Error('Falta la librería para leer el proyecto.');
     let z; try { z = await JSZip.loadAsync(f); } catch (_) { throw new Error('«' + f.name + '» no es un proyecto válido (el archivo está dañado o no es de esta app).'); }
     const mf = z.file('manifest.json'); if (!mf) throw new Error('«' + f.name + '» no es un proyecto de esta app.');
-    const man = JSON.parse(await mf.async('string')); if (man.app !== 'sin-rastro' || man.v !== 1 || !Array.isArray(man.items)) throw new Error('«' + f.name + '» no es un proyecto compatible.');
+    const man = JSON.parse(await mf.async('string')); if (!['adentro', window.Legado.app].includes(man.app) || man.v !== 1 || !Array.isArray(man.items)) throw new Error('«' + f.name + '» no es un proyecto compatible.');
     const items = [];
     for (const i of man.items) { const e = z.file(i.path); if (!e) continue; const b = await e.async('blob'); items.push({ name: String(i.name), type: String(i.type || ''), lastModified: +i.lastModified || Date.now(), blob: new Blob([b], { type: String(i.type || '') }), from: i.from || null, edited: false, selected: i.selected !== false, ref: i.ref && z.file(i.ref.path) ? { blob: new Blob([await z.file(i.ref.path).async('blob')], { type: String(i.ref.type || '') }), name: String(i.ref.name || 'referencia'), meta: i.ref.meta || {} } : null }); }
     if (!items.length) throw new Error('El proyecto no trae archivos.');
-    const now = Date.now(), rec = { id: uid(), name: String(man.name || f.name.replace(/\.sinrastro$/i, '')), created: +man.created || now, updated: now, items, open: man.open || null, tab: man.tab || null, bytes: items.reduce((n, i) => n + i.blob.size, 0) };
+    const now = Date.now(), rec = { id: uid(), name: String(man.name || f.name.replace(window.Legado.file, '')), created: +man.created || now, updated: now, items, open: man.open || null, tab: man.tab || null, bytes: items.reduce((n, i) => n + i.blob.size, 0) };
     await dbPut(rec); return rec;
   }
-  /* un .sinrastro soltado o subido como archivo normal se importa como proyecto */
+  /* un .adentro soltado o subido como archivo normal se importa como proyecto */
   const ing0 = V.shell.ingest;
   V.shell.ingest = function (files, o) {
-    const arr = [...files].filter(Boolean), pk = arr.filter(f => /\.sinrastro$/i.test(f.name));
+    const arr = [...files].filter(Boolean), pk = arr.filter(f => window.Legado.file.test(f.name));
     if (pk.length) {
       pk.forEach(async f => { try { const r = await importFile(f); openDialog(); toast('Proyecto «' + r.name + '» importado. Ábrelo desde la lista.'); } catch (e) { toast(e.message || String(e), true); } });
       const rest = arr.filter(f => !pk.includes(f)); if (!rest.length) return Promise.resolve(); return ing0(rest, o);
@@ -8793,9 +8825,9 @@ window.Visor = (() => {
       for (const r of all) if (now - r.updated > 7 * 864e5) { await dbDel(r.id); r.stale = true; }                    // copias de más de una semana: se borran
       const cand = all.filter(r => !r.stale && r.id !== DRAFT && !(r.owner && isAlive(r.owner))).sort((a, b) => b.updated - a.updated)[0];   // solo si esa pestaña ya no está abierta
       if (!cand) return;
-      const claim = (() => { try { return JSON.parse(localStorage.getItem('sr-rec') || 'null'); } catch (_) { return null; } })();
+      const claim = (() => { try { return JSON.parse(localStorage.getItem('ad-rec') || 'null'); } catch (_) { return null; } })();
       if (claim && claim.rid === cand.id && claim.tab !== TAB && now - claim.t < 20000) return;                       // otra pestaña recién abierta ya lo está ofreciendo
-      try { localStorage.setItem('sr-rec', JSON.stringify({ rid: cand.id, t: now, tab: TAB })); } catch (_) { /* nada */ }
+      try { localStorage.setItem('ad-rec', JSON.stringify({ rid: cand.id, t: now, tab: TAB })); } catch (_) { /* nada */ }
       const names = cand.items.slice(0, 3).map(i => i.name).join(', ') + (cand.items.length > 3 ? '…' : '');
       const ok = await V.ui.confirm('Encontré trabajo que se quedó sin guardar (' + names + '), copiado automáticamente el ' + when(cand.updated) + '. ¿Quieres recuperarlo? Incluye tus ediciones y la imagen de referencia. Si eliges «Descartar», se borra.', { ok: 'Recuperar', cancel: 'Descartar' });
       await dbDel(cand.id);
@@ -8911,18 +8943,18 @@ window.Visor = (() => {
       dbGet(active.id).then(r => { if (r) { activeRec = r; if (!nameIn.dataset.touched) nameIn.value = r.name; bNew.hidden = false; } }).catch(() => {}).finally(() => { bSave.disabled = false; bSave.textContent = activeRec ? 'Actualizar «' + activeRec.name + '»' : 'Guardar en ' + window.Visor.here + ''; });
     }
     bNew.onclick = act(bNew, async () => { const r = await saveProject(nameIn.value.trim() || 'Proyecto', inc(), null); lastSig = signature(); say('Guardado como proyecto nuevo «' + r.name + '».'); refreshBtn(); await fill(); });
-    const bExp = t('button', { type: 'button', class: 'btn', text: (V.native ? 'Guardar' : 'Descargar') + ' como archivo .sinrastro' });
+    const bExp = t('button', { type: 'button', class: 'btn', text: (V.native ? 'Guardar' : 'Descargar') + ' como archivo .adentro' });
     bExp.onclick = act(bExp, async () => { const s = snapshot(inc()); if (!s.items.length) throw new Error('Marca al menos un archivo.'); await exportRecord({ name: nameIn.value.trim() || 'Proyecto', created: Date.now(), updated: Date.now(), items: s.items, open: s.open, tab: s.tab }); say('Descargado. Guárdalo donde quieras y ábrelo después con «Importar».'); });
     const auto = t('input', { type: 'checkbox', id: 'pj-auto', checked: !!(V.prefs && V.prefs.get('autoSave')), onchange: () => { V.prefs.set('autoSave', auto.checked); refreshBtn(); if (auto.checked && !active.id) say('El guardado automático empieza cuando guardes el proyecto una vez.', false); } });
     const draft = t('input', { type: 'checkbox', id: 'pj-draft', checked: draftOn(), onchange: async () => { V.prefs.set('autoDraft', draft.checked); if (!draft.checked) { try { await dbDel(DRAFT); } catch (_) { /* nada */ } } else autoDraft(true); } });
-    const imp = t('input', { type: 'file', accept: '.sinrastro,.zip', hidden: true, multiple: true });
+    const imp = t('input', { type: 'file', accept: window.Legado.accept + ',.zip', hidden: true, multiple: true });
     imp.onchange = async () => { for (const f of imp.files) { try { const r = await importFile(f); say('Importado «' + r.name + '».'); } catch (e) { say(e.message || String(e), true); } } imp.value = ''; await fill(); };
     const usage = t('p', { class: 'md-info pj-usage' });
     async function fill() {
       listBox.replaceChildren(t('p', { class: 'md-info', text: 'Leyendo proyectos guardados…' }));
       const loadP = dbAll(), slow = setTimeout(() => listBox.append(t('p', { class: 'md-info', text: 'Está tardando. Es normal si tienes proyectos muy pesados: espera un momento, no se ha perdido nada.' })), 3000);
       loadP.then(() => clearTimeout(slow), () => clearTimeout(slow));
-      let recs = [], allRecs = []; try { allRecs = await loadP; recs = allRecs.filter(r => !r.auto).sort((a, b) => b.updated - a.updated); } catch (e) { listBox.replaceChildren(t('p', { class: 'alert warn', text: (e.message || 'No puedo guardar en ' + window.Visor.here + '.') + ' Puedes usar «Descargar como archivo .sinrastro».' })); bSave.disabled = bNew.disabled = true; return; }
+      let recs = [], allRecs = []; try { allRecs = await loadP; recs = allRecs.filter(r => !r.auto).sort((a, b) => b.updated - a.updated); } catch (e) { listBox.replaceChildren(t('p', { class: 'alert warn', text: (e.message || 'No puedo guardar en ' + window.Visor.here + '.') + ' Puedes usar «Descargar como archivo .adentro».' })); bSave.disabled = bNew.disabled = true; return; }
       if (!recs.length) listBox.replaceChildren(t('p', { class: 'md-info', text: 'Todavía no guardaste ningún proyecto.' }));
       else listBox.replaceChildren(...recs.map(r => {
         const nm = t('input', { type: 'text', class: 'pj-name', value: r.name, 'aria-label': 'Nombre del proyecto' });
@@ -8933,7 +8965,7 @@ window.Visor = (() => {
           if (V.workspace.entries.length) { mode = await ask(dlg, 'Ya tienes archivos en la bandeja.', 'Reemplazarlos', 'Añadir a los actuales'); if (!mode) return; }
           dlg.close(); await openProject(r, mode);
         });
-        const eb = t('button', { type: 'button', class: 'btn', text: 'Exportar' }); eb.onclick = act(eb, async () => { await exportRecord(r); say('Descargado «' + r.name + '.sinrastro».'); });
+        const eb = t('button', { type: 'button', class: 'btn', text: 'Exportar' }); eb.onclick = act(eb, async () => { await exportRecord(r); say('Descargado «' + r.name + '.adentro».'); });
         const db_ = t('button', { type: 'button', class: 'btn', text: 'Borrar' });
         db_.onclick = act(db_, async () => { if (!(await V.ui.confirm('¿Borrar el proyecto «' + r.name + '» de ' + window.Visor.here + '? No se puede deshacer.', { ok: 'Borrar', danger: true }))) return; await dbDel(r.id); if (active.id === r.id) { active.id = ''; refreshBtn(); } say('Proyecto borrado.'); await fill(); });
         return t('div', { class: 'pj-row' + (r.id === active.id ? ' on' : '') }, nm, t('small', { text: r.items.length + (r.items.length === 1 ? ' archivo · ' : ' archivos · ') + size(r.bytes) + ' · guardado ' + when(r.updated) + (r.id === active.id ? ' · proyecto actual' : '') }), t('div', { class: 'btns' }, ob, eb, db_));
@@ -8948,7 +8980,7 @@ window.Visor = (() => {
     dlg.append(t('div', { class: 'pj-head' }, t('h2', { text: 'Proyectos' }), t('p', { class: 'md-info', text: 'Todo se guarda solo en ' + window.Visor.here + '; no se sube nada. Tú decides qué guardar y puedes borrarlo cuando quieras.' })),
       t('section', { class: 'pj-sec' }, t('div', { class: 'pj-sech' }, t('h3', { text: 'Mis proyectos', class: 'pj-h' }), t('div', { class: 'pj-tools' },
         t('button', { type: 'button', class: 'btn sm', text: 'Subir carpeta…', title: 'Cada carpeta se guarda como un proyecto (también puedes arrastrar una o varias carpetas a la página)', onclick: () => { dlg.close(); pickFolder(); } }),
-        t('button', { type: 'button', class: 'btn sm', text: 'Importar…', title: 'Abrir un archivo .sinrastro', onclick: () => imp.click() }), imp)), listBox),
+        t('button', { type: 'button', class: 'btn sm', text: 'Importar…', title: 'Abrir un archivo .adentro', onclick: () => imp.click() }), imp)), listBox),
       es.length ? t('section', { class: 'pj-sec pj-save' }, t('h3', { text: 'Guardar lo de ahora', class: 'pj-h' }), nameIn, fileList, t('div', { class: 'btns' }, bSave, bNew, bExp))
         : t('p', { class: 'md-info', text: 'La bandeja está vacía: sube archivos para poder guardarlos.' }),
       msg, es.length ? autoRows : '', usage,
@@ -8988,8 +9020,8 @@ window.Visor = (() => {
       if (!p.files || !p.files.length) return;
       try {
         const fs = await Promise.all(p.files.map(h => h.getFile()));
-        const pk = fs.filter(f => /\.sinrastro$/i.test(f.name)), rest = fs.filter(f => !pk.includes(f));
-        if (pk.length) V.shell.ingest(pk);          // el módulo de proyectos reconoce el .sinrastro
+        const pk = fs.filter(f => window.Legado.file.test(f.name)), rest = fs.filter(f => !pk.includes(f));
+        if (pk.length) V.shell.ingest(pk);          // el módulo de proyectos reconoce el .adentro
         if (rest.length) V.shell.ingest(rest);
       } catch (err) { console.warn('[abrir con]', err); }
     });
@@ -9178,7 +9210,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   }
 
   // src/shared/format.js
-  var KEY = "sr-mm-fmt";
+  var KEY = "ad-mm-fmt";
   var prefs = { dur: "auto", size: "auto", date: "local", rate: "kbps" };
   try {
     Object.assign(prefs, JSON.parse(localStorage.getItem(KEY) || "{}"));
@@ -9773,7 +9805,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
 
   // src/features/visor/library.js
   var V = window.Visor;
-  var KEEP = "sr-mm-keep";
+  var KEEP = "ad-mm-keep";
   var read = (k) => {
     try {
       return localStorage.getItem(k);
@@ -9793,7 +9825,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   };
   async function idb(mode, fn) {
     const db2 = await new Promise((ok, no) => {
-      const r = indexedDB.open("sr-mm", 1);
+      const r = indexedDB.open("ad-mm", 1);
       r.onupgradeneeded = () => r.result.createObjectStore("a");
       r.onsuccess = () => ok(r.result);
       r.onerror = () => no(r.error);
@@ -9855,23 +9887,23 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     } catch {
     }
   };
-  var level = stored("sr-dup-level", "normal");
-  var dismissed = new Set(stored("sr-dup-no", []));
+  var level = stored("ad-dup-level", "normal");
+  var dismissed = new Set(stored("ad-dup-no", []));
   var dupLevel = () => level;
   function setDupLevel(value) {
     level = value;
-    write("sr-dup-level", value);
+    write("ad-dup-level", value);
     emit();
   }
   var dismissedCount = () => dismissed.size;
   function restoreDismissed() {
     dismissed.clear();
-    write("sr-dup-no", []);
+    write("ad-dup-no", []);
     emit();
   }
   function dismissGroup(g) {
     for (const a of g) for (const b of g) if (a !== b) dismissed.add(pairKey(a, b));
-    write("sr-dup-no", [...dismissed].slice(-2e3));
+    write("ad-dup-no", [...dismissed].slice(-2e3));
     state.groups = state.groups.filter((x) => !x.g.some((i) => g.includes(i)));
     emit();
   }
@@ -10049,7 +10081,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     return true;
   }
   function remember() {
-    setFlag("sr-mm-keep", true);
+    setFlag("ad-mm-keep", true);
     for (const e of mediaEntries()) {
       const r = cache.get(e.id);
       if (!r || r.unreadable) continue;
@@ -10524,7 +10556,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       stop2.hidden = meter.hidden = !state.busy;
       again2.hidden = !problems || !!state.busy;
       meter.value = state.ratio;
-      keepBar.hidden = flag("sr-mm-keep") || all.length < 8;
+      keepBar.hidden = flag("ad-mm-keep") || all.length < 8;
       selBar.hidden = !selected.size;
       selText.textContent = selected.size === 1 ? "1 elegido" : selected.size + " elegidos";
       compareBtn.disabled = selected.size < 2 || selected.size > 4;
@@ -11298,9 +11330,9 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         select("Fecha", "date", [["local", "Del sistema"], ["iso", "Año-mes-día"]]),
         select("Velocidad de datos", "rate", [["kbps", "kbps"], ["mbps", "Mbps"]])
       ),
-      check2("Buscar duplicados automáticamente al terminar el análisis", "sr-mm-auto", true, onChange),
-      check2("Analizar los archivos en cuanto los añades (gasta batería y procesador)", "sr-mm-bg", false, onChange),
-      check2("Recordar el análisis en este dispositivo (miniaturas y huellas, no los archivos)", "sr-mm-keep", false, stats),
+      check2("Buscar duplicados automáticamente al terminar el análisis", "ad-mm-auto", true, onChange),
+      check2("Analizar los archivos en cuanto los añades (gasta batería y procesador)", "ad-mm-bg", false, onChange),
+      check2("Recordar el análisis en este dispositivo (miniaturas y huellas, no los archivos)", "ad-mm-keep", false, stats),
       saved,
       h(
         "div",
@@ -12062,7 +12094,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       viewer.refresh();
       comparator2.refresh();
       arm();
-      if (flag("sr-mm-bg")) sync();
+      if (flag("ad-mm-bg")) sync();
     })
   });
   dialog.append(gallery.root, viewer.root, comparator2.root);
@@ -12111,12 +12143,12 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     }
   });
   function findNow() {
-    if (flag("sr-mm-auto", true) && !state.busy && state.items.length > 1 && !duplicatesReady() && !closeCompare) computeDuplicates();
+    if (flag("ad-mm-auto", true) && !state.busy && state.items.length > 1 && !duplicatesReady() && !closeCompare) computeDuplicates();
     arm();
   }
   function arm() {
     clearTimeout(idle);
-    if (!dialog.open || !flag("sr-mm-auto", true)) return;
+    if (!dialog.open || !flag("ad-mm-auto", true)) return;
     idle = setTimeout(() => {
       if (state.busy) return arm();
       if (state.items.length > 1 && !duplicatesReady() && !closeCompare) computeDuplicates();
@@ -12153,7 +12185,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     }, 150);
   });
   V3.on("change", () => {
-    if (dialog.open || state.busy || flag("sr-mm-bg")) sync().then(findNow);
+    if (dialog.open || state.busy || flag("ad-mm-bg")) sync().then(findNow);
   });
   V3.on("rename", () => {
     if (dialog.open) gallery.render();
@@ -13670,7 +13702,7 @@ Visor.actions.register({
         window.__svg.next = null;
       }       // al reabrir un proyecto vuelve a la pestaña donde estabas
       const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } }, lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* sin almacenamiento */ } };
-      const view = { zoom: 'fit', bg: 'checker', x: 0, y: 0, grid: lsGet('sr-svg-grid', 0), key: '' };      // bg y grid son preferencias; zoom/x/y/key se guardan por archivo
+      const view = { zoom: 'fit', bg: 'checker', x: 0, y: 0, grid: lsGet('ad-svg-grid', 0), key: '' };      // bg y grid son preferencias; zoom/x/y/key se guardan por archivo
       const dirty = files => document.body.contains(bar) && docs.some(d => d.text != null && d.text !== d.orig && (!files || files.includes(d.f)));
       if (!window.__svgUnload) { window.__svgUnload = true; addEventListener('beforeunload', e => { if (window.__svgDirty && window.__svgDirty()) { e.preventDefault(); e.returnValue = ''; } }); }
       window.__svgDirty = dirty;
@@ -13980,7 +14012,7 @@ Visor.actions.register({
         bg.value = view.bg;
         const tools = t('div', { class: 'svg-vtools' }, zb('−', 'Alejar (tecla −)', () => zoomBy(1 / 1.25)), label, zb('+', 'Acercar (tecla +)', () => zoomBy(1.25)), zb('Ajustar', 'Ver el lienzo completo (tecla 0)', fitAll),
           zb('Al dibujo', 'Acercar al dibujo y dejar fuera el espacio vacío del lienzo (tecla F)', fitContent), zb('100 %', 'Tamaño real (tecla 1)', () => zoomTo(1)), bg,
-          (() => { const gs = t('select', { 'aria-label': 'Cuadrícula', title: 'Cuadrícula: una línea cada tantas unidades del dibujo (aparece al acercar lo suficiente)', onchange: () => { view.grid = +gs.value; lsSet('sr-svg-grid', view.grid); layout(); } }, [[0, 'Cuadrícula: no'], [1, 'Cada 1 unidad'], [5, 'Cada 5'], [10, 'Cada 10'], [50, 'Cada 50'], [100, 'Cada 100']].map(([v, l]) => new Option(l, v))); gs.value = String(view.grid); return gs; })(), t('span', { class: 'svg-hint', text: 'Arrastra para mover · rueda para acercar' }));
+          (() => { const gs = t('select', { 'aria-label': 'Cuadrícula', title: 'Cuadrícula: una línea cada tantas unidades del dibujo (aparece al acercar lo suficiente)', onchange: () => { view.grid = +gs.value; lsSet('ad-svg-grid', view.grid); layout(); } }, [[0, 'Cuadrícula: no'], [1, 'Cada 1 unidad'], [5, 'Cada 5'], [10, 'Cada 10'], [50, 'Cada 50'], [100, 'Cada 100']].map(([v, l]) => new Option(l, v))); gs.value = String(view.grid); return gs; })(), t('span', { class: 'svg-hint', text: 'Arrastra para mover · rueda para acercar' }));
         refBar = opts.ref ? refControls(layout) : null;
         if (typeof ResizeObserver === 'function') { let w = 0, h = 0; new ResizeObserver(() => { if (stage.clientWidth !== w || stage.clientHeight !== h) { w = stage.clientWidth; h = stage.clientHeight; layout(); } }).observe(stage); }   // al mostrar/ocultar la bandeja el recuadro cambia de ancho: se recoloca todo (cuadrícula y selección)
         /* la manito: arrastrar con el botón izquierdo (o un dedo) mueve el dibujo; dos dedos acercan y mueven. Un toque sin arrastrar sigue siendo un clic. El botón del medio siempre mueve. */
@@ -14101,7 +14133,7 @@ Visor.actions.register({
         codePrev = viewer({ maxH: 520, onLayout: hlPlace }); codeCl = null; tags = null; hoverIdx = -1;
         hlEl = t('div', { class: 'svg-sel', hidden: true }); codePrev.inner.append(hlEl); band = t('div', { class: 'svg-linehl', hidden: true });
         ta.value = shorten(cur.text);
-        let lines = 0, wrapOn = false; try { wrapOn = localStorage.getItem('sinrastro.svgwrap') === '1'; } catch (_) { /* sin almacenamiento */ }
+        let lines = 0, wrapOn = false; try { wrapOn = localStorage.getItem('adentro.svgwrap') === '1'; } catch (_) { /* sin almacenamiento */ }
         const mirror = t('div', { class: 'svg-ta svg-mirror lnwrap', 'aria-hidden': 'true' });
         /* ajuste de línea: se mide cuánto ocupa cada línea para que los números de la izquierda sigan alineados */
         const measure = () => {
@@ -14145,7 +14177,7 @@ Visor.actions.register({
         const bar2 = t('div', { class: 'md-tools svg-ctools' },
           t('button', { type: 'button', text: 'Embellecer', title: 'Ordenar con sangrías', onclick: () => fmt(true) }),
           t('button', { type: 'button', text: 'Minificar', title: 'Quitar sangrías y espacios sobrantes', onclick: () => fmt(false) }),
-          (() => { const b2 = t('button', { type: 'button', text: 'Ajuste de línea', title: 'Partir las líneas largas para no tener que desplazar a la derecha', 'aria-pressed': String(wrapOn), onclick: () => { wrapOn = !wrapOn; b2.setAttribute('aria-pressed', String(wrapOn)); try { localStorage.setItem('sinrastro.svgwrap', wrapOn ? '1' : '0'); } catch (_) { /* da igual */ } applyWrap(); } }); return b2; })(),
+          (() => { const b2 = t('button', { type: 'button', text: 'Ajuste de línea', title: 'Partir las líneas largas para no tener que desplazar a la derecha', 'aria-pressed': String(wrapOn), onclick: () => { wrapOn = !wrapOn; b2.setAttribute('aria-pressed', String(wrapOn)); try { localStorage.setItem('adentro.svgwrap', wrapOn ? '1' : '0'); } catch (_) { /* da igual */ } applyWrap(); } }); return b2; })(),
           t('button', { type: 'button', text: 'Ir a línea…', onclick: async () => { const n = parseInt((await Visor.ui.prompt('Número de línea:', { ok: 'Ir' })) || '', 10); if (n > 0) jump(n); } }));
         const ed = t('div', { class: 'svg-ed' }, gut, ta, band, mirror);
         const note2 = t('p', { class: 'md-info svg-codenote', hidden: !cur.blobs.length, text: 'Las imágenes incrustadas se muestran abreviadas (⟦…⟧) para que editar sea fluido. Al guardar o copiar se restauran completas; si borras una marca, esa imagen se pierde.' });
@@ -14762,8 +14794,8 @@ window.__svgCut = { cut, panel, matrix, polyPlanes };
     if (!shapes().length) { c.body.replaceChildren(t('div', { class: 'tpanel' }, t('p', { class: 'alert warn', text: 'Este SVG no tiene trazados (path, polygon o polyline) cuyos nodos se puedan editar. Las formas básicas (rect, circle…) se editan en «Elementos».' }))); return; }
     let sel = null, segs = null, selSeg = -1, readErr = '', cl = null, drag = null, lastTap = { i: -1, t: 0 }, multi = [], focusSeg = -1, guides = null, nodePts = [], selCtl = null, hoverSeg = -1;
     const O = { merge: 1.5, collinear: true, snap: false, smooth: false, tol: 1, scope: 'sel', dragSnap: false, magnet: true, allCtl: false, stTol: 0, alMode: 'none', alMax: 2, alNear: false, linkHandles: false, nums: true };
-    try { Object.assign(O, JSON.parse(localStorage.getItem('sr-nodes-prefs') || '{}')); } catch (_) { /* sin preferencias guardadas */ }
-    const savePrefs = () => { try { localStorage.setItem('sr-nodes-prefs', JSON.stringify({ alMode: O.alMode, alMax: O.alMax, alNear: O.alNear, linkHandles: O.linkHandles, nums: O.nums, magnet: O.magnet, dragSnap: O.dragSnap })); } catch (_) { /* sin almacenamiento */ } };
+    try { Object.assign(O, JSON.parse(localStorage.getItem('ad-nodes-prefs') || '{}')); } catch (_) { /* sin preferencias guardadas */ }
+    const savePrefs = () => { try { localStorage.setItem('ad-nodes-prefs', JSON.stringify({ alMode: O.alMode, alMax: O.alMax, alNear: O.alNear, linkHandles: O.linkHandles, nums: O.nums, magnet: O.magnet, dragSnap: O.dragSnap })); } catch (_) { /* sin almacenamiento */ } };
     const load = el => { sel = el; segs = null; selSeg = -1; multi = []; focusSeg = -1; readErr = ''; if (!el) return; try { segs = readSegs(el); } catch (e) { readErr = e.message; } };
     load(shapes()[Math.min(cur.nsel || 0, shapes().length - 1)]);
 

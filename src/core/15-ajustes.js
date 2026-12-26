@@ -6,7 +6,7 @@
    ===================================================================== */
 (() => {
   'use strict';
-  const KEY = 'sinrastro.ajustes', DEF = { showInstall: true, autoOpen: false, hideTray: false, zipDate: false, warnClose: true };
+  const KEY = 'adentro.ajustes', DEF = { showInstall: true, autoOpen: false, hideTray: false, zipDate: false, warnClose: true };
   const P = Object.assign({}, DEF), subs = [];
   try { Object.assign(P, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* sin almacenamiento */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { /* sin almacenamiento */ } };

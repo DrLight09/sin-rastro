@@ -2,13 +2,13 @@
    PROYECTOS — para dejar el trabajo a medias y seguir después.
    Es OPCIONAL y solo ocurre cuando tú lo pides: la app sigue sin guardar nada por su cuenta.
    · «En este navegador»: copia los archivos de la bandeja (con las ediciones del editor SVG) en IndexedDB, en este equipo.
-   · «Exportar»: un archivo .sinrastro (un .zip con los archivos y un manifiesto) que guardas donde quieras.
+   · «Exportar»: un archivo .adentro (un .zip con los archivos y un manifiesto) que guardas donde quieras.
    · Guardado automático: solo si lo activas, y solo para el proyecto que ya guardaste.
    No se sube nada a ningún servidor. Cada proyecto se puede ver, renombrar, abrir y borrar.
    ===================================================================== */
 (() => {
   'use strict';
-  const V = window.Visor, DBN = 'sinrastro-proyectos', ST = 'p', KEY_ACTIVE = 'sinrastro.proyecto.activo';
+  const V = window.Visor, DBN = 'adentro-proyectos', ST = 'p', KEY_ACTIVE = 'adentro.proyecto.activo';
   const t = (tag, props, ...kids) => {
     const e = document.createElement(tag);
     for (const [k, v] of Object.entries(props || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k in e) e[k] = v; else e.setAttribute(k, v); }
@@ -22,7 +22,7 @@
   const DRAFT = 'auto-draft-' + TAB;                                         // copia automática de seguridad de ESTA pestaña (no es un proyecto: no sale en la lista)
   /* latido: cada pestaña abierta avisa que está viva (y qué proyecto tiene), para no confundir «otra pestaña trabajando» con «trabajo perdido» */
   const ALIVE_MS = 120000;                                                    // Chrome frena los temporizadores de pestañas en segundo plano (≈1 vez por minuto): 2 min de margen
-  const ALIVE = 'sr-alive', readAlive = () => { try { return JSON.parse(localStorage.getItem(ALIVE) || '{}') || {}; } catch (_) { return {}; } };
+  const ALIVE = 'ad-alive', readAlive = () => { try { return JSON.parse(localStorage.getItem(ALIVE) || '{}') || {}; } catch (_) { return {}; } };
   const beat = () => { try { const m = readAlive(), now = Date.now(); for (const k in m) if (!m[k] || now - m[k].t > 600000) delete m[k]; m[TAB] = { t: now, p: active.id }; localStorage.setItem(ALIVE, JSON.stringify(m)); } catch (_) { /* sin almacenamiento */ } };
   const unbeat = () => { try { const m = readAlive(); delete m[TAB]; localStorage.setItem(ALIVE, JSON.stringify(m)); } catch (_) { /* nada */ } };
   const isAlive = id => { const m = readAlive()[id]; return !!m && Date.now() - m.t < ALIVE_MS; };
@@ -38,7 +38,7 @@
     r.onupgradeneeded = () => r.result.createObjectStore(ST, { keyPath: 'id' });
     const to = setTimeout(() => no(new Error(window.Visor.native ? 'El almacenamiento de proyectos tarda demasiado. Cierra la app del todo y vuelve a abrirla.' : 'El navegador tarda demasiado en abrir el almacenamiento de proyectos. Cierra otras pestañas de esta app o reinicia el navegador e inténtalo otra vez.')), 15000);
     r.onblocked = () => { clearTimeout(to); no(new Error('El almacenamiento está bloqueado por otra pestaña de esta app. Ciérrala e inténtalo de nuevo.')); };
-    r.onsuccess = () => { clearTimeout(to); r.result.onversionchange = () => { r.result.close(); dbp = null; }; ok(r.result); };
+    r.onsuccess = () => { clearTimeout(to); r.result.onversionchange = () => { r.result.close(); dbp = null; }; window.Legado.moveProjects(r.result, ST).then(() => ok(r.result), no); };
     r.onerror = () => { clearTimeout(to); no(r.error || new Error('No pude abrir el almacenamiento de proyectos.')); };
   }), dbp.catch(() => { dbp = null; }), dbp);
   const tx = async (mode, fn) => { const d = await db(); return new Promise((ok, no) => { const q = d.transaction(ST, mode).objectStore(ST), r = fn(q); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); };
@@ -87,31 +87,31 @@
     return true;
   }
 
-  /* ---------- exportar / importar (.sinrastro) ---------- */
+  /* ---------- exportar / importar (.adentro) ---------- */
   async function exportRecord(rec) {
     if (typeof JSZip === 'undefined') throw new Error('Falta la librería para crear el archivo del proyecto.');
-    const z = new JSZip(), man = { app: 'sin-rastro', v: 1, name: rec.name, created: rec.created, updated: rec.updated, open: rec.open, tab: rec.tab, items: [] };
+    const z = new JSZip(), man = { app: 'adentro', v: 1, name: rec.name, created: rec.created, updated: rec.updated, open: rec.open, tab: rec.tab, items: [] };
     rec.items.forEach((i, k) => { const p = 'files/' + String(k + 1).padStart(3, '0') + '-' + i.name.replace(/[\\/:*?"<>|]/g, '_'); z.file(p, i.blob, { binary: true }); const mi = { path: p, name: i.name, type: i.type, lastModified: i.lastModified, from: i.from, selected: i.selected }; if (i.ref && i.ref.blob) { const rp = 'refs/' + String(k + 1).padStart(3, '0') + '-' + String(i.ref.name || 'referencia').replace(/[\\/:*?"<>|]/g, '_'); z.file(rp, i.ref.blob, { binary: true }); mi.ref = { path: rp, name: i.ref.name, type: i.ref.blob.type || '', meta: i.ref.meta }; } man.items.push(mi); });
     z.file('manifest.json', JSON.stringify(man, null, 1));
     const blob = await z.generateAsync({ type: 'blob', compression: 'STORE' });
     const name = (rec.name || 'proyecto').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'proyecto';
-    await V.save(new Blob([blob], { type: 'application/octet-stream' }), name + '.sinrastro', {});
+    await V.save(new Blob([blob], { type: 'application/octet-stream' }), name + '.adentro', {});
   }
   async function importFile(f) {
     if (typeof JSZip === 'undefined') throw new Error('Falta la librería para leer el proyecto.');
     let z; try { z = await JSZip.loadAsync(f); } catch (_) { throw new Error('«' + f.name + '» no es un proyecto válido (el archivo está dañado o no es de esta app).'); }
     const mf = z.file('manifest.json'); if (!mf) throw new Error('«' + f.name + '» no es un proyecto de esta app.');
-    const man = JSON.parse(await mf.async('string')); if (man.app !== 'sin-rastro' || man.v !== 1 || !Array.isArray(man.items)) throw new Error('«' + f.name + '» no es un proyecto compatible.');
+    const man = JSON.parse(await mf.async('string')); if (!['adentro', window.Legado.app].includes(man.app) || man.v !== 1 || !Array.isArray(man.items)) throw new Error('«' + f.name + '» no es un proyecto compatible.');
     const items = [];
     for (const i of man.items) { const e = z.file(i.path); if (!e) continue; const b = await e.async('blob'); items.push({ name: String(i.name), type: String(i.type || ''), lastModified: +i.lastModified || Date.now(), blob: new Blob([b], { type: String(i.type || '') }), from: i.from || null, edited: false, selected: i.selected !== false, ref: i.ref && z.file(i.ref.path) ? { blob: new Blob([await z.file(i.ref.path).async('blob')], { type: String(i.ref.type || '') }), name: String(i.ref.name || 'referencia'), meta: i.ref.meta || {} } : null }); }
     if (!items.length) throw new Error('El proyecto no trae archivos.');
-    const now = Date.now(), rec = { id: uid(), name: String(man.name || f.name.replace(/\.sinrastro$/i, '')), created: +man.created || now, updated: now, items, open: man.open || null, tab: man.tab || null, bytes: items.reduce((n, i) => n + i.blob.size, 0) };
+    const now = Date.now(), rec = { id: uid(), name: String(man.name || f.name.replace(window.Legado.file, '')), created: +man.created || now, updated: now, items, open: man.open || null, tab: man.tab || null, bytes: items.reduce((n, i) => n + i.blob.size, 0) };
     await dbPut(rec); return rec;
   }
-  /* un .sinrastro soltado o subido como archivo normal se importa como proyecto */
+  /* un .adentro soltado o subido como archivo normal se importa como proyecto */
   const ing0 = V.shell.ingest;
   V.shell.ingest = function (files, o) {
-    const arr = [...files].filter(Boolean), pk = arr.filter(f => /\.sinrastro$/i.test(f.name));
+    const arr = [...files].filter(Boolean), pk = arr.filter(f => window.Legado.file.test(f.name));
     if (pk.length) {
       pk.forEach(async f => { try { const r = await importFile(f); openDialog(); toast('Proyecto «' + r.name + '» importado. Ábrelo desde la lista.'); } catch (e) { toast(e.message || String(e), true); } });
       const rest = arr.filter(f => !pk.includes(f)); if (!rest.length) return Promise.resolve(); return ing0(rest, o);
@@ -148,9 +148,9 @@
       for (const r of all) if (now - r.updated > 7 * 864e5) { await dbDel(r.id); r.stale = true; }                    // copias de más de una semana: se borran
       const cand = all.filter(r => !r.stale && r.id !== DRAFT && !(r.owner && isAlive(r.owner))).sort((a, b) => b.updated - a.updated)[0];   // solo si esa pestaña ya no está abierta
       if (!cand) return;
-      const claim = (() => { try { return JSON.parse(localStorage.getItem('sr-rec') || 'null'); } catch (_) { return null; } })();
+      const claim = (() => { try { return JSON.parse(localStorage.getItem('ad-rec') || 'null'); } catch (_) { return null; } })();
       if (claim && claim.rid === cand.id && claim.tab !== TAB && now - claim.t < 20000) return;                       // otra pestaña recién abierta ya lo está ofreciendo
-      try { localStorage.setItem('sr-rec', JSON.stringify({ rid: cand.id, t: now, tab: TAB })); } catch (_) { /* nada */ }
+      try { localStorage.setItem('ad-rec', JSON.stringify({ rid: cand.id, t: now, tab: TAB })); } catch (_) { /* nada */ }
       const names = cand.items.slice(0, 3).map(i => i.name).join(', ') + (cand.items.length > 3 ? '…' : '');
       const ok = await V.ui.confirm('Encontré trabajo que se quedó sin guardar (' + names + '), copiado automáticamente el ' + when(cand.updated) + '. ¿Quieres recuperarlo? Incluye tus ediciones y la imagen de referencia. Si eliges «Descartar», se borra.', { ok: 'Recuperar', cancel: 'Descartar' });
       await dbDel(cand.id);
@@ -266,18 +266,18 @@
       dbGet(active.id).then(r => { if (r) { activeRec = r; if (!nameIn.dataset.touched) nameIn.value = r.name; bNew.hidden = false; } }).catch(() => {}).finally(() => { bSave.disabled = false; bSave.textContent = activeRec ? 'Actualizar «' + activeRec.name + '»' : 'Guardar en ' + window.Visor.here + ''; });
     }
     bNew.onclick = act(bNew, async () => { const r = await saveProject(nameIn.value.trim() || 'Proyecto', inc(), null); lastSig = signature(); say('Guardado como proyecto nuevo «' + r.name + '».'); refreshBtn(); await fill(); });
-    const bExp = t('button', { type: 'button', class: 'btn', text: (V.native ? 'Guardar' : 'Descargar') + ' como archivo .sinrastro' });
+    const bExp = t('button', { type: 'button', class: 'btn', text: (V.native ? 'Guardar' : 'Descargar') + ' como archivo .adentro' });
     bExp.onclick = act(bExp, async () => { const s = snapshot(inc()); if (!s.items.length) throw new Error('Marca al menos un archivo.'); await exportRecord({ name: nameIn.value.trim() || 'Proyecto', created: Date.now(), updated: Date.now(), items: s.items, open: s.open, tab: s.tab }); say('Descargado. Guárdalo donde quieras y ábrelo después con «Importar».'); });
     const auto = t('input', { type: 'checkbox', id: 'pj-auto', checked: !!(V.prefs && V.prefs.get('autoSave')), onchange: () => { V.prefs.set('autoSave', auto.checked); refreshBtn(); if (auto.checked && !active.id) say('El guardado automático empieza cuando guardes el proyecto una vez.', false); } });
     const draft = t('input', { type: 'checkbox', id: 'pj-draft', checked: draftOn(), onchange: async () => { V.prefs.set('autoDraft', draft.checked); if (!draft.checked) { try { await dbDel(DRAFT); } catch (_) { /* nada */ } } else autoDraft(true); } });
-    const imp = t('input', { type: 'file', accept: '.sinrastro,.zip', hidden: true, multiple: true });
+    const imp = t('input', { type: 'file', accept: window.Legado.accept + ',.zip', hidden: true, multiple: true });
     imp.onchange = async () => { for (const f of imp.files) { try { const r = await importFile(f); say('Importado «' + r.name + '».'); } catch (e) { say(e.message || String(e), true); } } imp.value = ''; await fill(); };
     const usage = t('p', { class: 'md-info pj-usage' });
     async function fill() {
       listBox.replaceChildren(t('p', { class: 'md-info', text: 'Leyendo proyectos guardados…' }));
       const loadP = dbAll(), slow = setTimeout(() => listBox.append(t('p', { class: 'md-info', text: 'Está tardando. Es normal si tienes proyectos muy pesados: espera un momento, no se ha perdido nada.' })), 3000);
       loadP.then(() => clearTimeout(slow), () => clearTimeout(slow));
-      let recs = [], allRecs = []; try { allRecs = await loadP; recs = allRecs.filter(r => !r.auto).sort((a, b) => b.updated - a.updated); } catch (e) { listBox.replaceChildren(t('p', { class: 'alert warn', text: (e.message || 'No puedo guardar en ' + window.Visor.here + '.') + ' Puedes usar «Descargar como archivo .sinrastro».' })); bSave.disabled = bNew.disabled = true; return; }
+      let recs = [], allRecs = []; try { allRecs = await loadP; recs = allRecs.filter(r => !r.auto).sort((a, b) => b.updated - a.updated); } catch (e) { listBox.replaceChildren(t('p', { class: 'alert warn', text: (e.message || 'No puedo guardar en ' + window.Visor.here + '.') + ' Puedes usar «Descargar como archivo .adentro».' })); bSave.disabled = bNew.disabled = true; return; }
       if (!recs.length) listBox.replaceChildren(t('p', { class: 'md-info', text: 'Todavía no guardaste ningún proyecto.' }));
       else listBox.replaceChildren(...recs.map(r => {
         const nm = t('input', { type: 'text', class: 'pj-name', value: r.name, 'aria-label': 'Nombre del proyecto' });
@@ -288,7 +288,7 @@
           if (V.workspace.entries.length) { mode = await ask(dlg, 'Ya tienes archivos en la bandeja.', 'Reemplazarlos', 'Añadir a los actuales'); if (!mode) return; }
           dlg.close(); await openProject(r, mode);
         });
-        const eb = t('button', { type: 'button', class: 'btn', text: 'Exportar' }); eb.onclick = act(eb, async () => { await exportRecord(r); say('Descargado «' + r.name + '.sinrastro».'); });
+        const eb = t('button', { type: 'button', class: 'btn', text: 'Exportar' }); eb.onclick = act(eb, async () => { await exportRecord(r); say('Descargado «' + r.name + '.adentro».'); });
         const db_ = t('button', { type: 'button', class: 'btn', text: 'Borrar' });
         db_.onclick = act(db_, async () => { if (!(await V.ui.confirm('¿Borrar el proyecto «' + r.name + '» de ' + window.Visor.here + '? No se puede deshacer.', { ok: 'Borrar', danger: true }))) return; await dbDel(r.id); if (active.id === r.id) { active.id = ''; refreshBtn(); } say('Proyecto borrado.'); await fill(); });
         return t('div', { class: 'pj-row' + (r.id === active.id ? ' on' : '') }, nm, t('small', { text: r.items.length + (r.items.length === 1 ? ' archivo · ' : ' archivos · ') + size(r.bytes) + ' · guardado ' + when(r.updated) + (r.id === active.id ? ' · proyecto actual' : '') }), t('div', { class: 'btns' }, ob, eb, db_));
@@ -303,7 +303,7 @@
     dlg.append(t('div', { class: 'pj-head' }, t('h2', { text: 'Proyectos' }), t('p', { class: 'md-info', text: 'Todo se guarda solo en ' + window.Visor.here + '; no se sube nada. Tú decides qué guardar y puedes borrarlo cuando quieras.' })),
       t('section', { class: 'pj-sec' }, t('div', { class: 'pj-sech' }, t('h3', { text: 'Mis proyectos', class: 'pj-h' }), t('div', { class: 'pj-tools' },
         t('button', { type: 'button', class: 'btn sm', text: 'Subir carpeta…', title: 'Cada carpeta se guarda como un proyecto (también puedes arrastrar una o varias carpetas a la página)', onclick: () => { dlg.close(); pickFolder(); } }),
-        t('button', { type: 'button', class: 'btn sm', text: 'Importar…', title: 'Abrir un archivo .sinrastro', onclick: () => imp.click() }), imp)), listBox),
+        t('button', { type: 'button', class: 'btn sm', text: 'Importar…', title: 'Abrir un archivo .adentro', onclick: () => imp.click() }), imp)), listBox),
       es.length ? t('section', { class: 'pj-sec pj-save' }, t('h3', { text: 'Guardar lo de ahora', class: 'pj-h' }), nameIn, fileList, t('div', { class: 'btns' }, bSave, bNew, bExp))
         : t('p', { class: 'md-info', text: 'La bandeja está vacía: sube archivos para poder guardarlos.' }),
       msg, es.length ? autoRows : '', usage,

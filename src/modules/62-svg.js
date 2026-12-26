@@ -317,7 +317,7 @@
         window.__svg.next = null;
       }       // al reabrir un proyecto vuelve a la pestaña donde estabas
       const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } }, lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* sin almacenamiento */ } };
-      const view = { zoom: 'fit', bg: 'checker', x: 0, y: 0, grid: lsGet('sr-svg-grid', 0), key: '' };      // bg y grid son preferencias; zoom/x/y/key se guardan por archivo
+      const view = { zoom: 'fit', bg: 'checker', x: 0, y: 0, grid: lsGet('ad-svg-grid', 0), key: '' };      // bg y grid son preferencias; zoom/x/y/key se guardan por archivo
       const dirty = files => document.body.contains(bar) && docs.some(d => d.text != null && d.text !== d.orig && (!files || files.includes(d.f)));
       if (!window.__svgUnload) { window.__svgUnload = true; addEventListener('beforeunload', e => { if (window.__svgDirty && window.__svgDirty()) { e.preventDefault(); e.returnValue = ''; } }); }
       window.__svgDirty = dirty;
@@ -627,7 +627,7 @@
         bg.value = view.bg;
         const tools = t('div', { class: 'svg-vtools' }, zb('−', 'Alejar (tecla −)', () => zoomBy(1 / 1.25)), label, zb('+', 'Acercar (tecla +)', () => zoomBy(1.25)), zb('Ajustar', 'Ver el lienzo completo (tecla 0)', fitAll),
           zb('Al dibujo', 'Acercar al dibujo y dejar fuera el espacio vacío del lienzo (tecla F)', fitContent), zb('100 %', 'Tamaño real (tecla 1)', () => zoomTo(1)), bg,
-          (() => { const gs = t('select', { 'aria-label': 'Cuadrícula', title: 'Cuadrícula: una línea cada tantas unidades del dibujo (aparece al acercar lo suficiente)', onchange: () => { view.grid = +gs.value; lsSet('sr-svg-grid', view.grid); layout(); } }, [[0, 'Cuadrícula: no'], [1, 'Cada 1 unidad'], [5, 'Cada 5'], [10, 'Cada 10'], [50, 'Cada 50'], [100, 'Cada 100']].map(([v, l]) => new Option(l, v))); gs.value = String(view.grid); return gs; })(), t('span', { class: 'svg-hint', text: 'Arrastra para mover · rueda para acercar' }));
+          (() => { const gs = t('select', { 'aria-label': 'Cuadrícula', title: 'Cuadrícula: una línea cada tantas unidades del dibujo (aparece al acercar lo suficiente)', onchange: () => { view.grid = +gs.value; lsSet('ad-svg-grid', view.grid); layout(); } }, [[0, 'Cuadrícula: no'], [1, 'Cada 1 unidad'], [5, 'Cada 5'], [10, 'Cada 10'], [50, 'Cada 50'], [100, 'Cada 100']].map(([v, l]) => new Option(l, v))); gs.value = String(view.grid); return gs; })(), t('span', { class: 'svg-hint', text: 'Arrastra para mover · rueda para acercar' }));
         refBar = opts.ref ? refControls(layout) : null;
         if (typeof ResizeObserver === 'function') { let w = 0, h = 0; new ResizeObserver(() => { if (stage.clientWidth !== w || stage.clientHeight !== h) { w = stage.clientWidth; h = stage.clientHeight; layout(); } }).observe(stage); }   // al mostrar/ocultar la bandeja el recuadro cambia de ancho: se recoloca todo (cuadrícula y selección)
         /* la manito: arrastrar con el botón izquierdo (o un dedo) mueve el dibujo; dos dedos acercan y mueven. Un toque sin arrastrar sigue siendo un clic. El botón del medio siempre mueve. */
@@ -748,7 +748,7 @@
         codePrev = viewer({ maxH: 520, onLayout: hlPlace }); codeCl = null; tags = null; hoverIdx = -1;
         hlEl = t('div', { class: 'svg-sel', hidden: true }); codePrev.inner.append(hlEl); band = t('div', { class: 'svg-linehl', hidden: true });
         ta.value = shorten(cur.text);
-        let lines = 0, wrapOn = false; try { wrapOn = localStorage.getItem('sinrastro.svgwrap') === '1'; } catch (_) { /* sin almacenamiento */ }
+        let lines = 0, wrapOn = false; try { wrapOn = localStorage.getItem('adentro.svgwrap') === '1'; } catch (_) { /* sin almacenamiento */ }
         const mirror = t('div', { class: 'svg-ta svg-mirror lnwrap', 'aria-hidden': 'true' });
         /* ajuste de línea: se mide cuánto ocupa cada línea para que los números de la izquierda sigan alineados */
         const measure = () => {
@@ -792,7 +792,7 @@
         const bar2 = t('div', { class: 'md-tools svg-ctools' },
           t('button', { type: 'button', text: 'Embellecer', title: 'Ordenar con sangrías', onclick: () => fmt(true) }),
           t('button', { type: 'button', text: 'Minificar', title: 'Quitar sangrías y espacios sobrantes', onclick: () => fmt(false) }),
-          (() => { const b2 = t('button', { type: 'button', text: 'Ajuste de línea', title: 'Partir las líneas largas para no tener que desplazar a la derecha', 'aria-pressed': String(wrapOn), onclick: () => { wrapOn = !wrapOn; b2.setAttribute('aria-pressed', String(wrapOn)); try { localStorage.setItem('sinrastro.svgwrap', wrapOn ? '1' : '0'); } catch (_) { /* da igual */ } applyWrap(); } }); return b2; })(),
+          (() => { const b2 = t('button', { type: 'button', text: 'Ajuste de línea', title: 'Partir las líneas largas para no tener que desplazar a la derecha', 'aria-pressed': String(wrapOn), onclick: () => { wrapOn = !wrapOn; b2.setAttribute('aria-pressed', String(wrapOn)); try { localStorage.setItem('adentro.svgwrap', wrapOn ? '1' : '0'); } catch (_) { /* da igual */ } applyWrap(); } }); return b2; })(),
           t('button', { type: 'button', text: 'Ir a línea…', onclick: async () => { const n = parseInt((await Visor.ui.prompt('Número de línea:', { ok: 'Ir' })) || '', 10); if (n > 0) jump(n); } }));
         const ed = t('div', { class: 'svg-ed' }, gut, ta, band, mirror);
         const note2 = t('p', { class: 'md-info svg-codenote', hidden: !cur.blobs.length, text: 'Las imágenes incrustadas se muestran abreviadas (⟦…⟧) para que editar sea fluido. Al guardar o copiar se restauran completas; si borras una marca, esa imagen se pierde.' });

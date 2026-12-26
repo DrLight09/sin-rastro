@@ -1,5 +1,5 @@
 {
-  "name": "sin-rastro-apk",
+  "name": "adentro-apk",
   "private": true,
   "dependencies": {
     "@capacitor/android": "8.7.1",

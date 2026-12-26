@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Sin rastro"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#25785c"/><stop offset="1" stop-color="#144234"/></linearGradient></defs><rect width="512" height="512" fill="url(#g)"/><g transform="translate(256 256) scale(.95) translate(-256 -256)"><path d="M148 104H308L364 160V300H148Z" fill="#fffdf8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Adentro"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#25785c"/><stop offset="1" stop-color="#144234"/></linearGradient></defs><rect width="512" height="512" fill="url(#g)"/><g transform="translate(256 256) scale(.95) translate(-256 -256)"><path d="M148 104H308L364 160V300H148Z" fill="#fffdf8"/>
     <path d="M308 104V160H364Z" fill="#cfe3d8"/>
     <rect x="172" y="196" width="120" height="14" rx="7" fill="#1d5a47" opacity=".32"/>
     <rect x="172" y="232" width="168" height="14" rx="7" fill="#1d5a47" opacity=".32"/>

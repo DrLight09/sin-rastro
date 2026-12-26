@@ -20,7 +20,7 @@
       "image/png": [".png"],
       "image/webp": [".webp"],
       "text/markdown": [".md"],
-      "application/zip": [".sinrastro"]
+      "application/zip": [".adentro"]
     }
   }],
   "categories": ["utilities", "productivity", "security"],

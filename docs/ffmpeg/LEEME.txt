@@ -1,4 +1,4 @@
-Motor de conversión de video de "Sin rastro".
+Motor de conversión de video de "Adentro".
 Archivos: ffmpeg-core.js y ffmpeg-core.wasm = @ffmpeg/core 0.12.10 (un solo hilo), sin modificar.
 Licencia: GPL-2.0-or-later (incluye x264, x265 y otras librerías).
 Fuente y scripts de compilación: https://github.com/ffmpegwasm/ffmpeg.wasm (v0.12.10)

@@ -203,7 +203,7 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
     stop.hidden = meter.hidden = !state.busy;
     again.hidden = !problems || !!state.busy;
     meter.value = state.ratio;
-    keepBar.hidden = flag('sr-mm-keep') || all.length < 8;
+    keepBar.hidden = flag('ad-mm-keep') || all.length < 8;
     selBar.hidden = !selected.size;
     selText.textContent = selected.size === 1 ? '1 elegido' : selected.size + ' elegidos';
     compareBtn.disabled = selected.size < 2 || selected.size > 4;

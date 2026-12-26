@@ -1,11 +1,11 @@
-# Sin rastro: traspaso para continuar en otro chat
+# Adentro: traspaso para continuar en otro chat
 
 Fecha: 23 de diciembre de 2026. Idioma de trabajo: español.
 **Para el siguiente chat:** pide el ZIP más reciente del proyecto; este documento no contiene el código.
 
 ## LEER PRIMERO (estado al 2026-12-25)
 
-**Producto:** Adentro (antes «Sin rastro»). Herramientas de archivos que funcionan en el dispositivo; web/PWA y APK. No se publicará en tiendas. El usuario escribe en español y quiere que se sienta una app de verdad (acepta rediseñar todo), fluida, rápida y con errores visibles y reintentables.
+**Producto:** Adentro . Herramientas de archivos que funcionan en el dispositivo; web/PWA y APK. No se publicará en tiendas. El usuario escribe en español y quiere que se sienta una app de verdad (acepta rediseñar todo), fluida, rápida y con errores visibles y reintentables.
 
 **Identidad:** tema oscuro por defecto (#110F14, coral #FF6B4A), claro (#F4F1EA) y sistema. Símbolo «a» con punto coral. Eslogan: «Tus archivos, resueltos. Todo ocurre en tu dispositivo». Falta incluir la fuente Sora y revisar la marca «Adentro» (hay conflictos conocidos).
 
@@ -20,7 +20,7 @@ Fecha: 23 de diciembre de 2026. Idioma de trabajo: español.
 4. Firma fija del APK; mudanza a Firebase Hosting y repo privado (exportar proyectos antes).
 5. Conversor: decidir con `docs/prueba-conversion.html` medida en el teléfono.
 
-**Comandos:** `npm test`, `python3 build.py`, `bash subir.sh`. No renombrar las claves `sr-*` (se perderían datos).
+**Comandos:** `npm test`, `python3 build.py`, `bash subir.sh`. Las claves de almacenamiento son `ad-*` y `adentro.*`; `src/core/00-legado.js` traslada las anteriores.
 
 ## 1. Qué es
 App web de un solo HTML (`docs/index.html`), instalable (PWA), para trabajar archivos sin subirlos a ningún servidor:
@@ -91,7 +91,7 @@ Propuesta (falta que el usuario la apruebe):
 Pide: comprimir sin terminal, web y Android, local, lotes, cola, perfiles, historial, comparar.
 Ejemplo: MP4 H.264 720×1280, 59,76 fps, 15:54, ~31,5 Mbps, ~3,5 GB, sin audio.
 
-### Recomendación: no crear un proyecto aparte; hacerlo dentro de Sin rastro
+### Recomendación: no crear un proyecto aparte; hacerlo dentro de Adentro
 Ya existen: compresor de un video (`modules/75-comprimir-video.js`), lectura de metadatos, comparador,
 SSIM/PSNR, PWA instalable y la regla de no subir nada.
 
@@ -172,12 +172,12 @@ Sin comprobar: en el teléfono con la carpeta real.
 
 ## Identidad
 
-- Nombre: Adentro (antes «Sin rastro»). Tema oscuro por defecto (#110F14, coral #FF6B4A), claro (#F4F1EA) y sistema: `src/core/02-tema.js` y `src/styles/95-adentro.css`. Iconos: `tools/make_icons.py`. Las claves de almacenamiento `sr-*` no se renombran.
+- Nombre: Adentro . Tema oscuro por defecto (#110F14, coral #FF6B4A), claro (#F4F1EA) y sistema: `src/core/02-tema.js` y `src/styles/95-adentro.css`. Iconos: `tools/make_icons.py`. Las claves anteriores se trasladan en `src/core/00-legado.js`.
 
 ## APK (Capacitor)
 
 - `apk/` envuelve `docs/` (ya compilado) y `.github/workflows/apk.yml` genera un APK de depuración en GitHub Actions.
-- `src/core/02-apk.js` solo actúa dentro del APK: guarda en `Documentos/Sin rastro` lo que en la web se descarga.
+- `src/core/02-apk.js` solo actúa dentro del APK: guarda en `Documentos/Adentro` lo que en la web se descarga.
 - Pendiente: probar en el teléfono; acceso persistente a carpetas (el botón «Carpeta» no está adaptado); borrar de la galería; firma fija para actualizar sin desinstalar.
 
 ## 14. APK en el teléfono (25 dic 2026)

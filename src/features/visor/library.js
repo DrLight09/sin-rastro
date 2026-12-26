@@ -9,14 +9,14 @@ import { findDuplicates, pairKey } from './analysis/duplicates.js';
 import { LEVELS } from './analysis/match.js';
 
 const V = window.Visor;
-const KEEP = 'sr-mm-keep';
+const KEEP = 'ad-mm-keep';
 const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
 export const flag = (key, fallback = false) => { const v = read(key); return v == null ? fallback : v === '1'; };
 export const setFlag = (key, on) => { try { localStorage.setItem(key, on ? '1' : '0'); } catch { /* sin almacenamiento */ } };
 
 async function idb(mode, fn) {
   const db = await new Promise((ok, no) => {
-    const r = indexedDB.open('sr-mm', 1);
+    const r = indexedDB.open('ad-mm', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('a');
     r.onsuccess = () => ok(r.result);
     r.onerror = () => no(r.error);
@@ -56,16 +56,16 @@ const rebuild = () => { state.items = mediaEntries().map(e => cache.get(e.id)).f
 
 const stored = (k, fallback) => { try { return JSON.parse(read(k)) ?? fallback; } catch { return fallback; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
-let level = stored('sr-dup-level', 'normal');
-const dismissed = new Set(stored('sr-dup-no', []));
+let level = stored('ad-dup-level', 'normal');
+const dismissed = new Set(stored('ad-dup-no', []));
 export const dupLevel = () => level;
-export function setDupLevel(value) { level = value; write('sr-dup-level', value); emit(); }
+export function setDupLevel(value) { level = value; write('ad-dup-level', value); emit(); }
 export const dismissedCount = () => dismissed.size;
-export function restoreDismissed() { dismissed.clear(); write('sr-dup-no', []); emit(); }
+export function restoreDismissed() { dismissed.clear(); write('ad-dup-no', []); emit(); }
 /* «no son duplicados»: se recuerda por nombre y tamaño */
 export function dismissGroup(g) {
   for (const a of g) for (const b of g) if (a !== b) dismissed.add(pairKey(a, b));
-  write('sr-dup-no', [...dismissed].slice(-2000));
+  write('ad-dup-no', [...dismissed].slice(-2000));
   state.groups = state.groups.filter(x => !x.g.some(i => g.includes(i)));
   emit();
 }
@@ -196,7 +196,7 @@ export async function removeItems(list, what) {
 
 /* «Recordar» pulsado a mitad de un análisis: guarda también lo que ya estaba hecho */
 export function remember() {
-  setFlag('sr-mm-keep', true);
+  setFlag('ad-mm-keep', true);
   for (const e of mediaEntries()) {
     const r = cache.get(e.id);
     if (!r || r.unreadable) continue;

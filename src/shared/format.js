@@ -1,5 +1,5 @@
 /* Formatos comunes a toda la app: un mismo archivo se muestra igual en todas las pantallas. */
-const KEY = 'sr-mm-fmt';
+const KEY = 'ad-mm-fmt';
 export const prefs = { dur: 'auto', size: 'auto', date: 'local', rate: 'kbps' };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* sin almacenamiento */ }
 

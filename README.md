@@ -1,8 +1,8 @@
-# Sin rastro
+# Adentro
 
 Archivos privados, sin conexión. Mira y borra los metadatos ocultos de tus archivos (autor, fechas, ubicación GPS, rastros de IA), usa herramientas PDF, mide y compara la calidad de imagen, video y audio, y limpia muchos archivos a la vez.
 
-**Abrir la app:** https://drlight09.github.io/sin-rastro/
+**Abrir la app:** https://drlight09.github.io/adentro/
 
 ## Qué puedes hacer
 
@@ -63,7 +63,7 @@ Ver [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Proyectos, renombrar y «creado desde»
 
-- **Proyectos** (botón «Proyectos» arriba): guarda tu bandeja (archivos, ediciones sin guardar de SVG, acción abierta y pestaña) para continuar después. Se guarda en el navegador (IndexedDB, nada se sube) y puedes descargarlo como archivo `.sinrastro` e importarlo (o soltarlo en la página) en otro equipo. Opción de autoguardado del proyecto actual.
+- **Proyectos** (botón «Proyectos» arriba): guarda tu bandeja (archivos, ediciones sin guardar de SVG, acción abierta y pestaña) para continuar después. Se guarda en el navegador (IndexedDB, nada se sube) y puedes descargarlo como archivo `.adentro` e importarlo (o soltarlo en la página) en otro equipo. Opción de autoguardado del proyecto actual.
 - **Renombrar**: ✎ o doble clic en el nombre de la bandeja.
 - **«Creado desde …»**: cuando una herramienta añade un archivo nuevo (p. ej. variante invertida, imagen→SVG), la bandeja lo indica y avisa; el original no cambia.
 - Límites: el navegador puede borrar datos del sitio; el historial de deshacer y ediciones sin aplicar del editor de imagen no se guardan; los archivos ≥100 MB no vienen marcados.
@@ -73,7 +73,7 @@ Ver [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 ## Entrada y atajos
 
 - **Pegar** (Ctrl+V): capturas o archivos copiados se añaden a la bandeja.
-- **Abrir con…** (app instalada en Chrome/Edge de escritorio): PDF, SVG, JPG, PNG, WebP, Markdown y `.sinrastro` se pueden abrir desde el explorador; no funciona en iPhone/Safari.
+- **Abrir con…** (app instalada en Chrome/Edge de escritorio): PDF, SVG, JPG, PNG, WebP, Markdown y `.adentro` se pueden abrir desde el explorador; no funciona en iPhone/Safari.
 - **Deshacer / Rehacer** en el editor SVG (botones, Ctrl+Z / Ctrl+Y fuera del cuadro de código).
 - **`?`** abre la lista de atajos. Los ajustes de la imagen de referencia se recuerdan por archivo mientras está abierto.
 

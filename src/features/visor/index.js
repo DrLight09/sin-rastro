@@ -33,7 +33,7 @@ const gallery = createGallery({
   onClose: () => closeGallery?.(),
   onCompare: compare,
   onOpen: openViewer,
-  onSettings: () => openSettings(() => { gallery.render(); viewer.refresh(); comparator.refresh(); arm(); if (flag('sr-mm-bg')) sync(); }),
+  onSettings: () => openSettings(() => { gallery.render(); viewer.refresh(); comparator.refresh(); arm(); if (flag('ad-mm-bg')) sync(); }),
 });
 dialog.append(gallery.root, viewer.root, comparator.root);
 document.body.append(dialog);
@@ -75,13 +75,13 @@ V.actions.register({
 
 /* al terminar el análisis sigue la búsqueda de duplicados, sin esperar */
 function findNow() {
-  if (flag('sr-mm-auto', true) && !state.busy && state.items.length > 1 && !duplicatesReady() && !closeCompare) computeDuplicates();
+  if (flag('ad-mm-auto', true) && !state.busy && state.items.length > 1 && !duplicatesReady() && !closeCompare) computeDuplicates();
   arm();
 }
 /* duplicados en segundo plano cuando la persona deja de tocar */
 function arm() {
   clearTimeout(idle);
-  if (!dialog.open || !flag('sr-mm-auto', true)) return;
+  if (!dialog.open || !flag('ad-mm-auto', true)) return;
   idle = setTimeout(() => {
     if (state.busy) return arm();
     if (state.items.length > 1 && !duplicatesReady() && !closeCompare) computeDuplicates();
@@ -106,7 +106,7 @@ dialog.addEventListener('close', () => { closeCompare?.(); closeViewer?.(); clos
 
 let painting = 0;   // repintar la cuadrícula en cada avance la hacía parpadear y frenaba el análisis
 subscribe(() => { painting ||= setTimeout(() => { painting = 0; if (dialog.open && !gallery.root.hidden) gallery.render(); }, 150); });
-V.on('change', () => { if (dialog.open || state.busy || flag('sr-mm-bg')) sync().then(findNow); });
+V.on('change', () => { if (dialog.open || state.busy || flag('ad-mm-bg')) sync().then(findNow); });
 V.on('rename', () => { if (dialog.open) gallery.render(); });
 
 /* al pasar a segundo plano no se sigue reproduciendo ni gastando batería */

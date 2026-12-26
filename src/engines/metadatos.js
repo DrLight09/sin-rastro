@@ -844,7 +844,7 @@ async function ooxmlTraces(zip, I, d) {
     if (im.other) F.push({ level: 'info', title: `${plural(im.other, 'imagen en otro formato', 'imágenes en otros formatos')} sin analizar`, text: 'Solo reviso JPG, PNG, WebP y GIF; EMF, TIFF y similares quedan como están.' });
   }
 
-  if (passed.length) F.push({ level: 'ok', title: 'Revisado y sin rastro', text: 'No encontré: ' + passed.join('; ') + '.' });
+  if (passed.length) F.push({ level: 'ok', title: 'Revisado y limpio', text: 'No encontré: ' + passed.join('; ') + '.' });
   F.push(NO_CLEAN);
   return { findings: F, toggles: T, infoRows: rows };
 }
@@ -2621,7 +2621,7 @@ async function sha256(bytes) {
   try { if (typeof Blob !== 'undefined' && bytes instanceof Blob) { if (bytes.size > 64e6) return ''; bytes = await bytes.arrayBuffer(); }
     const d = await crypto.subtle.digest('SHA-256', bytes); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join(''); } catch (e) { return ''; }
 }
-const LVL = { flag: 'DELATA', hint: 'POSIBLE PISTA', info: 'DATO', ok: 'SIN RASTRO' };
+const LVL = { flag: 'DELATA', hint: 'POSIBLE PISTA', info: 'DATO', ok: 'LIMPIO' };
 async function buildReport({ name, outName, changes, toggles, chk, inBytes, outBytes }) {
   const L = [];
   const when = new Date().toLocaleString('es');

@@ -1,7 +1,7 @@
 /* Tema: oscuro (predeterminado), claro o el del sistema. Los estilos oscuros van en
    @media(prefers-color-scheme:dark); aquí se fuerza esa condición según lo elegido. */
 (() => {
-  const KEY = 'sr-tema', META = { oscuro: '#110f14', claro: '#f4f1ea' };
+  const KEY = 'ad-tema', META = { oscuro: '#110f14', claro: '#f4f1ea' };
   const rules = [];
   for (const sheet of document.styleSheets) {
     try { for (const r of sheet.cssRules) if (r.media && /prefers-color-scheme:\s*dark/.test(r.media.mediaText)) rules.push([r, r.media.mediaText]); } catch (e) { /* hoja externa */ }
