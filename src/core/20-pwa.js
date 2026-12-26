@@ -12,6 +12,7 @@
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('Sin modo offline:', e && e.message)));
   }
   let ev = null; const btn = $('#pwa-install');
+  window.Visor.canInstall = () => !!ev && !window.Visor.native && !matchMedia('(display-mode: standalone)').matches;
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; if (btn) btn.hidden = false; });
   if (btn) btn.addEventListener('click', async () => { if (!ev) return; ev.prompt(); try { await ev.userChoice; } catch (e) { /* cerrado */ } ev = null; btn.hidden = true; });
   addEventListener('appinstalled', () => { if (btn) btn.hidden = true; toast('Instalada. Ya puedes abrirla como cualquier app.'); });

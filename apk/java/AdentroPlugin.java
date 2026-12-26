@@ -30,6 +30,8 @@ public class AdentroPlugin extends Plugin {
     private ActivityResultLauncher<Intent> tree;
     private ValueCallback<Uri[]> waiting;
     private final List<String> paths = new ArrayList<>();
+    private final List<String> docs = new ArrayList<>();
+    private final java.util.Set<String> picked = java.util.concurrent.ConcurrentHashMap.newKeySet();   // solo se borra lo elegido aquí
     private final List<Uri> shared = new ArrayList<>();
 
     @Override
@@ -54,6 +56,8 @@ public class AdentroPlugin extends Plugin {
                 getActivity().runOnUiThread(() -> {
                     paths.clear();
                     paths.addAll(found);
+                    docs.clear();
+                    for (Uri u : uris) { docs.add(u.toString()); picked.add(u.toString()); }
                     deliver(uris.toArray(new Uri[0]));
                 });
             }).start();
@@ -141,7 +145,45 @@ public class AdentroPlugin extends Plugin {
 
     @PluginMethod
     public void paths(PluginCall call) {
-        call.resolve(new JSObject().put("paths", new JSArray(paths)));
+        JSArray refs = new JSArray();
+        for (String s : docs) {
+            Uri u = Uri.parse(s);
+            refs.put(new JSObject().put("uri", s).put("provider", u.getAuthority()).put("doc", DocumentsContract.getDocumentId(u)));
+        }
+        call.resolve(new JSObject().put("paths", new JSArray(paths)).put("refs", refs));
+    }
+
+    /* Borra de verdad, y solo si el archivo y la copia que se conserva siguen siendo los que se vieron. */
+    @PluginMethod
+    public void remove(PluginCall call) {
+        String uri = call.getString("uri"), keep = call.getString("keepUri");
+        if (uri == null || keep == null || uri.equals(keep) || !picked.contains(uri) || !picked.contains(keep)) {
+            call.reject("Vuelve a elegir la carpeta");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                if (!same(Uri.parse(keep), call.getString("keepName"), call.getData().optLong("keepSize", -1))) {
+                    call.reject("La copia que se conservaba cambió o ya no está");
+                } else if (!same(Uri.parse(uri), call.getString("name"), call.getData().optLong("size", -1))) {
+                    call.reject("El archivo cambió o ya no está");
+                } else if (!DocumentsContract.deleteDocument(getContext().getContentResolver(), Uri.parse(uri))) {
+                    call.reject("Android no permitió borrarlo");
+                } else {
+                    picked.remove(uri);
+                    call.resolve();
+                }
+            } catch (Exception e) {
+                call.reject("Android no permitió borrarlo");
+            }
+        }).start();
+    }
+
+    private boolean same(Uri uri, String name, long size) {
+        String[] columns = { Document.COLUMN_DISPLAY_NAME, Document.COLUMN_SIZE };
+        try (Cursor c = getContext().getContentResolver().query(uri, columns, null, null, null)) {
+            return c != null && c.moveToFirst() && c.getString(0).equals(name) && c.getLong(1) == size;
+        }
     }
 
     @PluginMethod

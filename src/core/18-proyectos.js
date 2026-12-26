@@ -146,16 +146,17 @@
       if (!draftOn() || V.workspace.entries.length) return;
       const all = (await dbAll()).filter(r => r.auto && r.items && r.items.length), now = Date.now();
       for (const r of all) if (now - r.updated > 7 * 864e5) { await dbDel(r.id); r.stale = true; }                    // copias de más de una semana: se borran
-      const cand = all.filter(r => !r.stale && r.id !== DRAFT && !(r.owner && isAlive(r.owner))).sort((a, b) => b.updated - a.updated)[0];   // solo si esa pestaña ya no está abierta
+      const cand = all.filter(r => !r.stale && r.id !== DRAFT && !(!V.native && r.owner && isAlive(r.owner))).sort((a, b) => b.updated - a.updated)[0];   // solo si esa pestaña ya no está abierta
       if (!cand) return;
       const claim = (() => { try { return JSON.parse(localStorage.getItem('ad-rec') || 'null'); } catch (_) { return null; } })();
       if (claim && claim.rid === cand.id && claim.tab !== TAB && now - claim.t < 20000) return;                       // otra pestaña recién abierta ya lo está ofreciendo
       try { localStorage.setItem('ad-rec', JSON.stringify({ rid: cand.id, t: now, tab: TAB })); } catch (_) { /* nada */ }
       const names = cand.items.slice(0, 3).map(i => i.name).join(', ') + (cand.items.length > 3 ? '…' : '');
       const ok = await V.ui.confirm('Encontré trabajo que se quedó sin guardar (' + names + '), copiado automáticamente el ' + when(cand.updated) + '. ¿Quieres recuperarlo? Incluye tus ediciones y la imagen de referencia. Si eliges «Descartar», se borra.', { ok: 'Recuperar', cancel: 'Descartar' });
-      await dbDel(cand.id);
-      if (!ok) return;
-      await openProject(cand, 'replace'); hadFiles = true; lastDraft = '';
+      if (!ok) { await dbDel(cand.id); return; }
+      hadFiles = true; lastDraft = '';
+      /* la copia vieja se borra solo cuando ya existe la nueva: si la app muere aquí, no se pierde */
+      if (await openProject(cand, 'replace')) { await autoDraft(true); if (lastDraft) await dbDel(cand.id); }
     } catch (e) { console.warn('[Proyectos] recuperación', e); }
   }
   setTimeout(offerRecovery, 700);

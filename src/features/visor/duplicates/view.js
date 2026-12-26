@@ -5,6 +5,8 @@ import * as fmt from '../../../shared/format.js';
 import { best, why } from '../analysis/rank.js';
 import { liveGroups, dupView, groupCount, removeItems, dupLevel, setDupLevel, dismissGroup, dismissedCount, restoreDismissed, computeDuplicates, ORDER } from '../library.js';
 
+import { deletable } from './phone.js';
+
 const LEVEL_NAMES = [['strict', 'Estricto'], ['normal', 'Normal'], ['loose', 'Flexible']];
 const pathOf = it => it.file.webkitRelativePath || it.file.name;
 
@@ -42,6 +44,28 @@ export function createDuplicates({ onOpen, onCompare, onChange }) {
     const text = list.map(pathOf).join('\n');
     try { await navigator.clipboard.writeText(text); bar.firstChild.textContent = 'Lista copiada'; }
     catch { await window.Visor.ui.prompt('Copia esta lista:', { value: text, ok: 'Cerrar' }); }
+  }
+
+  let erasing = false;
+  async function erase(groups, total) {
+    const V = window.Visor;
+    const list = deletable(groups, i => marks.get(i), V.phone.ref).slice(0, 20);   // tandas que se puedan leer antes de confirmar
+    if (!list.length) return V.ui.alert('No puedo borrar estos archivos con seguridad. Vuelve a elegir su carpeta con «Subir carpeta», cárgala solo en «Mis archivos» y deja sin marcar una copia de esa carpeta en cada grupo.');
+    const names = list.map(x => `• ${pathOf(x.item)} (${fmt.size(x.item.file.size)})`).join('\n');
+    const rest = total > list.length ? `\n\nQuedan ${total - list.length} marcados que no entran en esta tanda.` : '';
+    if (!await V.ui.confirm(`¿Borrar para siempre del teléfono? No se puede deshacer.\n\n${names}${rest}`, { ok: `Borrar ${list.length}`, danger: true })) return;
+    erasing = true;
+    const failed = [];
+    for (const { item, ref, keep } of list) {
+      try {
+        await V.phone.remove({ uri: ref.uri, name: item.file.name, size: item.file.size, keepUri: keep.ref.uri, keepName: keep.item.file.name, keepSize: keep.item.file.size });
+        marks.delete(item);
+        V.workspace.remove(item.id);
+      } catch (e) { failed.push(`• ${pathOf(item)}: ${e.message || e}`); }
+    }
+    erasing = false;
+    changed();
+    await V.ui.alert(`Borrados: ${list.length - failed.length}.` + (failed.length ? `\n\nSin borrar:\n${failed.join('\n')}` : ''));
   }
 
   const ordered = group => { const pick = best(group.g); return [pick, ...group.g.filter(i => i !== pick)]; };
@@ -103,6 +127,7 @@ export function createDuplicates({ onOpen, onCompare, onChange }) {
       bar.replaceChildren(
         h('strong', { text: `${out.length} para quitar, ${fmt.size(size)}` }),
         btn(`Quitar ${out.length}`, async () => { if (await removeItems(out, out.length + ' duplicados marcados')) marks.clear(); changed(); }, 'primary'),
+        ...(window.Visor.phone ? [btn('Borrar del teléfono', () => { if (!erasing) erase(groups, out.length); }, 'danger')] : []),
         btn('Copiar lista', () => copy(out)));
       if (!groups.length) return [controls(), h('div', { class: 'vz-empty' }, h('p', { text: 'No encontré duplicados con esta exigencia y estos filtros.' }))];
       return [controls(),

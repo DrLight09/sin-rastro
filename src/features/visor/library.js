@@ -52,7 +52,43 @@ const keepAwake = on => V.awake('analisis', on);
 export const stopWork = () => { stop = true; };
 const stopped = () => stop;
 const mediaEntries = () => V.workspace.entries.filter(e => isMediaFile(e.file));
-const keyOf = e => e.key || `${e.name}|${e.file.size}|${e.file.lastModified}`;
+/* sin la ruta: un proyecto recuperado la pierde y el análisis guardado debe seguir sirviendo */
+const keyOf = e => `${e.name}|${e.file.size}|${e.file.lastModified}`;
+const persist = () => flag(KEEP) || V.prefs?.get('autoDraft') !== false;   // si se guarda la copia automática, también su análisis
+/* identidad de cada archivo entre sesiones; #n distingue a los que coinciden en todo */
+function prints() {
+  const count = new Map(), out = new Map(), byId = new Map(mediaEntries().map(e => [e.id, e]));
+  for (const i of state.items) {
+    const k = keyOf(byId.get(i.id)), n = count.get(k) || 0;
+    count.set(k, n + 1); out.set(i, `${k}#${n}`);
+  }
+  return out;
+}
+async function saveResult(value) {
+  const r = results.get(value);
+  if (!persist() || !fresh(r)) return;
+  const fp = prints();
+  const groups = r.groups.map(x => ({ exact: x.exact, sim: x.sim, trimmed: x.trimmed, g: x.g.filter(i => fp.has(i)).map(i => [fp.get(i), x.twins.get(i)]) }));
+  await idb('readwrite', s => s.put({ v: 1, no: dismissed.size, failed: r.failed, files: [...fp.values()], groups }, 'dups|' + value)).catch(e => console.warn('[análisis]', e));
+}
+/* lo que cambió, se movió o se borró no coincide: queda fuera y obliga a volver a comparar */
+async function restoreResults() {
+  if (!persist()) return;
+  const byFp = new Map([...prints()].map(([i, k]) => [k, i]));
+  for (const value of ORDER) {
+    if (results.has(value)) continue;
+    const rec = await idb('readonly', s => s.get('dups|' + value)).catch(() => null);
+    if (rec?.v !== 1 || rec.no !== dismissed.size) continue;
+    const checked = new Set(rec.files.map(k => byFp.get(k)).filter(Boolean));
+    if (!checked.size) continue;
+    const groups = rec.groups.map(x => {
+      const found = x.g.map(([k, twin]) => [byFp.get(k), twin]).filter(p => p[0]);
+      return { exact: x.exact, sim: x.sim, trimmed: x.trimmed, g: found.map(p => p[0]), twins: new Map(found) };
+    }).filter(x => x.g.length > 1);
+    results.set(value, { groups, checked, failed: rec.failed, version, serial: ++serial });
+    if (value === level || !recent) recent = value;
+  }
+}
 const rebuild = () => { state.items = mediaEntries().map(e => cache.get(e.id)).filter(Boolean); setRoot(state.items.map(i => i.file)); };
 
 const stored = (k, fallback) => { try { return JSON.parse(read(k)) ?? fallback; } catch { return fallback; } };
@@ -80,7 +116,6 @@ export const groupCount = value => fresh(results.get(value)) ? liveGroups(value)
 export function setDupLevel(value) {
   if (results.has(level)) recent = level;
   level = value; write('ad-dup-level', value);
-  if (state.busy === 'dups' && running !== value && duplicatesReady()) { rerun = false; stop = true; }   // ya no hace falta el otro
   emit();
 }
 export const dismissedCount = () => dismissed.size;
@@ -93,6 +128,7 @@ export function dismissGroup(g) {
   version++;
   for (const r of results.values()) { r.groups = r.groups.filter(x => !x.g.every(i => g.includes(i))); r.serial = ++serial; }
   if (ok) shown.version = version;   // en la que se ve, quitar el grupo ya es el resultado correcto
+  ORDER.forEach(saveResult);
   emit();
 }
 
@@ -110,7 +146,7 @@ export async function sync() {
   const todo = mediaEntries().filter(e => !cache.has(e.id));
   rebuild(); state.busy = todo.length ? 'scan' : ''; emit();
   if (todo.length) keepAwake(true);
-  const keep = flag(KEEP), add = (e, r) => cache.set(e.id, Object.assign(r, { file: e.file, id: e.id }));
+  const keep = persist(), add = (e, r) => cache.set(e.id, Object.assign(r, { file: e.file, id: e.id }));
   /* lo ya recordado entra primero: es instantáneo y falsearía el cálculo del tiempo */
   const pending = [];
   for (const e of todo) {
@@ -142,7 +178,7 @@ export async function sync() {
           return probe(e.file, stopped, say);
         });
         const record = { ...r };   // copia sin el archivo, que se añade después
-        if (flag(KEEP)) idb('readwrite', s => s.put(record, keyOf(e))).catch(() => {});
+        if (persist()) idb('readwrite', s => s.put(record, keyOf(e))).catch(() => {});
         add(e, r);
       } catch (err) {
         if (err.message !== 'stop') { add(e, Object.assign(blank(e.file), { unreadable: true })); }
@@ -155,7 +191,8 @@ export async function sync() {
   }
   keepAwake(false);
   state.missing = mediaEntries().filter(e => !cache.has(e.id)).length;
-  syncing = false; state.busy = ''; state.progress = ''; rebuild(); emit();
+  rebuild(); await restoreResults();
+  syncing = false; state.busy = ''; state.progress = ''; emit();
   if (again) { again = false; await sync(); }
 }
 
@@ -173,17 +210,18 @@ export async function retry() {
 let rerun = false, dupsRun = null, running = '';
 export function computeDuplicates() {
   if (state.busy === 'dups') {   // tocar la pestaña no reinicia; solo cambiar la exigencia
-    if (stop || running !== level) { rerun = !duplicatesReady(); stop = true; }
+    /* solo se interrumpe si la elegida aún no está lista; después se completan las demás */
+    if (!duplicatesReady() && (stop || running !== level)) { rerun = true; stop = true; }
     return dupsRun;
   }
   if (state.busy || syncing || duplicatesReady()) return Promise.resolve();
   return dupsRun = runDuplicates();
 }
 /* con «Recordar» activado, la evidencia de la segunda revisión también sobrevive a que se cierre la app */
-const pairId = (a, b) => 'deep|' + [a, b].map(f => keyOf({ name: f.name, file: f, key: f.webkitRelativePath && `${f.webkitRelativePath}|${f.size}|${f.lastModified}` })).join('|');
+const pairId = (a, b) => 'deep|' + [a, b].map(f => keyOf({ name: f.name, file: f })).join('|');
 const store = {
-  load: async (a, b) => flag(KEEP) ? idb('readonly', s => s.get(pairId(a, b))).catch(() => null) : null,
-  save: (a, b, e) => { if (flag(KEEP)) idb('readwrite', s => s.put(e, pairId(a, b))).catch(() => {}); },
+  load: async (a, b) => persist() ? idb('readonly', s => s.get(pairId(a, b))).catch(() => null) : null,
+  save: (a, b, e) => { if (persist()) idb('readwrite', s => s.put(e, pairId(a, b))).catch(() => {}); },
 };
 /* mientras se reproduce, el análisis espera: los videos en pantalla van primero */
 async function pause() {
@@ -200,15 +238,16 @@ async function compute(used, snapshot) {
     level: LEVELS[used], dismissed, stopped, verify: (a, b, l, s) => deepMatch(a, b, l, s, { pause, store }),
     /* solo se anuncia lo que la persona está esperando y si tarda: un aviso de una fracción de segundo es un parpadeo */
     progress: (exact, i, total) => {
-      if (used !== level || Date.now() - since <= 600) return;
+      if (Date.now() - since <= 600) return;
       state.ratio = exact ? .2 * i / total : .2 + .8 * i / total;
-      state.progress = `${name}: ${Math.floor(state.ratio * 100)} % · ${exact ? 'Buscando copias exactas' : 'Comparando imágenes'}…`;
+      state.progress = `${name}${used === level ? '' : ' (en segundo plano)'}: ${Math.floor(state.ratio * 100)} % · ${exact ? 'Buscando copias exactas' : 'Comparando imágenes'}…`;
       emit();
     },
   });
   if (!groups) return null;
   results.set(used, { groups, checked: new Set(snapshot), failed: groups.failed, version: at, serial: ++serial });
   if (used === level) recent = used;
+  await saveResult(used);
   state.progress = '';
   return groups;
 }

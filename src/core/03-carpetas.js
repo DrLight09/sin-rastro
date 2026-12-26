@@ -2,6 +2,8 @@
    ruta, como en el escritorio; lo mismo sirve para lo que otra app comparte con Adentro. */
 (() => {
   const V = window.Visor, cap = window.Capacitor, plugin = cap?.isNativePlatform?.() ? cap.Plugins.Adentro : null;
+  const refs = new WeakMap();   // File -> documento de Android; dura mientras la app siga abierta
+  if (plugin) V.phone = { ref: file => refs.get(file), remove: options => plugin.remove(options) };
   function picker(label, accept, onFiles) {
     const input = Object.assign(document.createElement('input'), { type: 'file', hidden: true, multiple: true });
     input.setAttribute('aria-label', label);
@@ -10,8 +12,9 @@
       const files = [...input.files];
       input.value = '';
       if (plugin && accept === 'application/x-carpeta') {
-        const { paths } = await plugin.paths();
+        const { paths, refs: found } = await plugin.paths();
         files.forEach((f, i) => Object.defineProperty(f, 'webkitRelativePath', { value: paths[i] || f.name }));
+        files.forEach((f, i) => { if (found?.[i] && paths[i]?.split('/').pop() === f.name) refs.set(f, found[i]); });
       }
       if (files.length) onFiles(files);
     });
