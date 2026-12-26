@@ -1,7 +1,38 @@
-/* En Android ni el APK ni el navegador dejan elegir una carpeta: se explica cómo tomar todos sus archivos
+/* Un solo camino para pedir una carpeta. En el APK la abre el selector nativo y los archivos llegan con su
+   ruta, como en el escritorio; lo mismo sirve para lo que otra app comparte con Adentro. */
+(() => {
+  const V = window.Visor, cap = window.Capacitor, plugin = cap?.isNativePlatform?.() ? cap.Plugins.Adentro : null;
+  function picker(label, accept, onFiles) {
+    const input = Object.assign(document.createElement('input'), { type: 'file', hidden: true, multiple: true });
+    input.setAttribute('aria-label', label);
+    if (plugin) input.accept = accept; else input.setAttribute('webkitdirectory', '');
+    input.addEventListener('change', async () => {
+      const files = [...input.files];
+      input.value = '';
+      if (plugin && accept === 'application/x-carpeta') {
+        const { paths } = await plugin.paths();
+        files.forEach((f, i) => Object.defineProperty(f, 'webkitRelativePath', { value: paths[i] || f.name }));
+      }
+      if (files.length) onFiles(files);
+    });
+    return { input, open: () => input.click() };
+  }
+  V.folderPicker = (label, onFiles) => picker(label, 'application/x-carpeta', onFiles);
+  if (!plugin) return;
+
+  /* otra app compartió archivos: Android solo deja recibirlos tras un toque */
+  const shared = picker('Archivos compartidos', 'application/x-compartido', files => V.shell.ingest(files));
+  const open = Object.assign(document.createElement('button'), { type: 'button', className: 'btn primary shared-files', hidden: true });
+  open.onclick = () => { open.hidden = true; shared.open(); };
+  const offer = ({ total }) => { open.hidden = !total; open.textContent = total === 1 ? 'Abrir el archivo compartido' : `Abrir los ${total} archivos compartidos`; };
+  document.body.append(shared.input, open);
+  plugin.addListener('compartido', offer);
+  plugin.pending().then(offer);
+})();
+/* En Android el navegador no deja elegir una carpeta: se explica cómo tomar todos sus archivos
    y se abre el selector en modo de varios, en vez de entregar uno solo. */
 (() => {
-  if (!/Android/i.test(navigator.userAgent)) return;
+  if (window.Capacitor?.isNativePlatform?.() || !/Android/i.test(navigator.userAgent)) return;
   const open = HTMLInputElement.prototype.click;
   function ask(input) {
     const dlg = document.createElement('dialog'), el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text, className: cls || '' });

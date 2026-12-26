@@ -5,7 +5,7 @@
 .vz-gallery,.vz-viewer{display:flex;flex-direction:column;height:100%;min-height:0}
 .vz .vz-icon{flex:none;position:relative;display:inline-flex;align-items:center;justify-content:center;width:var(--ctl-h,40px);padding:0}
 .vz-badge{position:absolute;top:-6px;right:-6px;min-width:18px;border-radius:9px;background:var(--accent);color:var(--on-accent);font-size:.7rem;line-height:18px}
-.vz-bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;position:static;margin:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 6px;background:none}
+.vz-bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;position:static;margin:0;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 10px) 16px 6px;background:none}
 .vz-title{display:flex;align-items:baseline;gap:8px;margin-right:auto;min-width:0}
 .vz-title h2{margin:0;font-size:1.25rem}
 .vz-count,.vz-meta{color:var(--muted,#667);font-size:.8125rem}
@@ -22,12 +22,12 @@
 .vz-label{display:grid;gap:4px;font-size:.8125rem;font-weight:600}
 .vz-status{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 16px;font-size:.875rem}
 .vz .vz-small{min-height:32px}
-.vz-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
+.vz-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 16px)}
 .vz-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,45%),1fr));gap:16px 12px}
-.vz-card{position:relative;min-width:0}
+.vz-card{position:relative;min-width:0;content-visibility:auto;contain-intrinsic-size:auto 220px}
 .vz-thumb{position:relative;display:block;width:100%;aspect-ratio:4/3;padding:0;overflow:hidden;background:#110f14;border:0;border-radius:12px;cursor:pointer;-webkit-touch-callout:none;user-select:none}
 .vz-thumb img{width:100%;height:100%;object-fit:contain;display:block}
-.vz-card.on .vz-thumb{outline:3px solid var(--accent);outline-offset:2px}
+.vz-card.on .vz-thumb{outline:3px solid var(--accent);outline-offset:-3px}
 .vz-dur{position:absolute;right:6px;bottom:6px;padding:1px 6px;border-radius:6px;background:#000b;color:#fff;font-size:.75rem}
 .vz-check{position:absolute;top:6px;left:6px;display:flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;color:#fff;background:#0008;border:2px solid #fff;border-radius:50%;cursor:pointer}
 .vz-check svg{opacity:0}
@@ -41,11 +41,11 @@
 .vz-group{margin-bottom:28px}
 .vz-grouphead h3{margin:0 auto 0 0;font-size:1rem}
 .vz-empty{display:grid;justify-items:center;gap:8px;padding:15vh 16px;text-align:center}
-.vz-selbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 10px);background:var(--surface);border-top:1px solid var(--line-strong)}
+.vz-selbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:10px 16px calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 10px);background:var(--surface);border-top:1px solid var(--line-strong)}
 .vz-selbar strong{margin-right:8px}
 /* un archivo */
 .vz-viewer{background:#110f14;color:#f2f4f3;color-scheme:dark}
-.vz-vbar{flex:none;display:flex;align-items:center;gap:8px;position:static;margin:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:none}
+.vz-vbar{flex:none;display:flex;align-items:center;gap:8px;position:static;margin:0;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 8px) 10px 8px;background:none}
 .vz-vtitle{flex:1;min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vz-dark{flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;color:#fff;background:#ffffff14;border:0;border-radius:50%;cursor:pointer}
 .vz-dark:hover,.vz-dark[aria-pressed=true]{background:#ffffff33}
@@ -53,7 +53,7 @@
 .vz-stagewrap{position:relative;flex:1;min-width:0;min-height:0}
 .vz-stage{position:absolute;inset:0;display:flex;overflow:auto}
 .vz-stage img,.vz-stage video{margin:auto;max-width:100%;max-height:100%;min-height:0}
-.vz-stage video{width:100%;height:100%}
+.vz-stage video{width:100%;height:100%;object-fit:contain}
 .vz-stage img{cursor:zoom-in}
 .vz-stage.actual img{max-width:none;max-height:none;cursor:zoom-out}
 .vz-prev,.vz-next{position:absolute;top:50%;translate:0 -50%;background:#000a}
@@ -65,7 +65,7 @@
 .vz-info dt{opacity:.7}.vz-info dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .vz-info .btn{width:100%;color:#fff;border-color:#ffffff55}
 .vz .vz-info .btn:hover{color:#110f14;background:#fff}
-@media(max-width:799px){.vz-vmain{flex-direction:column}.vz-info{width:auto;max-height:45%;border-left:0;border-top:1px solid #ffffff1f;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}}
+@media(max-width:799px){.vz-vmain{flex-direction:column}.vz-info{width:auto;max-height:45%;border-left:0;border-top:1px solid #ffffff1f;padding-bottom:calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 16px)}}
 @media(max-width:699px){.vz-tools{width:100%}.vz-search{flex:1;width:auto}.vz-title{margin-right:auto}.vz-tools>select{max-width:8rem}}
 @media(max-width:520px){.vz-tools{flex-wrap:wrap}.vz-search{flex-basis:100%}.vz-tools>select{flex:1;max-width:none}}
 /* opciones */
@@ -83,3 +83,14 @@
 .vz-body>.vz-status{padding:0 0 12px}
 .vz-status progress{order:1;width:100%;height:6px;accent-color:currentColor}
 .vz-status [hidden]{display:none}
+
+/* gestos y transiciones */
+.vz-stage{touch-action:pan-y pinch-zoom;overflow-x:hidden}
+.vz-stage.actual{touch-action:auto;overflow:auto}
+@media(pointer:coarse){.vz-prev,.vz-next{opacity:.55}}
+@media(prefers-reduced-motion:no-preference){
+  .vz>.vz-viewer:not([hidden]),.vz>.cmpv:not([hidden]){animation:vz-forward .22s ease-out}
+  .vz>.vz-gallery:not([hidden]){animation:vz-back .18s ease-out}
+}
+@keyframes vz-forward{from{opacity:0;translate:28px 0}}
+@keyframes vz-back{from{opacity:0}}

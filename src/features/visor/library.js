@@ -46,12 +46,8 @@ const emit = () => {
 };
 
 let stop = false, syncing = false, again = false;
-let lock = null;
-/* con la pantalla apagada el navegador frena o detiene el análisis */
-async function keepAwake(on) {
-  if (on) lock ||= await navigator.wakeLock?.request('screen').catch(() => null);
-  else { await lock?.release().catch(() => {}); lock = null; }
-}
+/* con la pantalla apagada el teléfono frena o detiene el análisis */
+const keepAwake = on => V.awake('analisis', on);
 export const stopWork = () => { stop = true; };
 const stopped = () => stop;
 const mediaEntries = () => V.workspace.entries.filter(e => isMediaFile(e.file));

@@ -142,7 +142,7 @@ dl.rows dd{margin:0;overflow-wrap:anywhere;font-family:var(--font-mono);font-siz
 pre.raw{margin:0;max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:.8125rem/1.5 var(--font-mono);background:var(--bg);padding:10px;border-radius:4px}
 .limits ul{margin:8px 0 0;padding-left:20px}
 
-.actionbar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line-strong);padding:12px 20px calc(12px + env(safe-area-inset-bottom))}
+.actionbar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line-strong);padding:12px 20px calc(12px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}
 .actionbar .in{max-width:840px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;justify-content:space-between}
 #status{margin:0;font-size:.9375rem;color:var(--muted);flex:1 1 220px}
 #status.bad{color:var(--err-ink)}
@@ -289,14 +289,22 @@ kbd{font:inherit;font-size:.8em;border:1px solid var(--line-strong);border-botto
 .brand-tag{flex:1;font-weight:600;color:var(--muted);letter-spacing:.01em}
 .brand .btn{min-height:40px;padding:0 14px;font-size:.9375rem}
 #toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;max-width:min(92vw,520px);padding:12px 16px;border-radius:8px;background:var(--ink);color:var(--bg);box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:.9375rem}
-@media (display-mode:standalone){body{padding-top:env(safe-area-inset-top)}}
+@media (display-mode:standalone){body{padding-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px))}}
+
+/* el APK no se anuncia como «standalone», pero también dibuja bajo la barra de estado */
+.apk body{padding-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px))}
+/* franja opaca: al desplazarse, el contenido no pasa por debajo de la barra de estado */
+.apk body::before,dialog.pj-dlg::before{content:"";position:fixed;z-index:39;inset:0 0 auto;height:var(--safe-area-inset-top,env(safe-area-inset-top,0px));background:var(--bg)}
+dialog.pj-dlg::before{background:inherit}
+.shared-files{position:fixed;z-index:50;left:16px;right:16px;bottom:calc(84px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}
+.shared-files[hidden]{display:none}
 /* ===== Capa «app»: se carga al final y reemplaza el aspecto de página por el de aplicación ===== */
 :root{
   --bg:#f4f6f4; --surface:#fff; --ink:#111815; --muted:#5f6b64; --line:#e3e8e4; --line-strong:#c5cec8;
   --accent:#1d5a47; --accent-hover:#144234; --tint:#e7f1ec;
   --r:16px; --r-sm:12px; --shadow:0 1px 2px rgba(16,24,20,.05),0 6px 20px rgba(16,24,20,.06);
   --font-serif:var(--font-ui); --tab-h:64px;
-  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --sat:var(--safe-area-inset-top,env(safe-area-inset-top,0px)); --sab:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));
 }
 @media(prefers-color-scheme:dark){:root{--bg:#0e1311;--surface:#161c19;--ink:#e9eeea;--muted:#98a59d;--line:#232d28;--line-strong:#3a4841;--tint:#1a2b23;--accent:#7fd4a8;--accent-hover:#a0e2bf;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35)}}
 html{height:100%;scroll-behavior:smooth;-webkit-tap-highlight-color:transparent}
@@ -889,11 +897,11 @@ body.hide-install #pwa-install{display:none!important}
 @media(max-width:600px){#sh-hide span{display:none}header .hd-btn{padding:0 9px}}
 .cfg-dlg{max-width:440px}
 .cfg-screen{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--bg);color:var(--ink);overflow-y:auto}
-.cfg-top{position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+.cfg-top{position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 10px) 16px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
 .cfg-top h2{margin:0;font-size:1.25rem}
 .cfg-top .cfg-back{flex:none;width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .cfg-back svg{flex:none}
-.cfg-body{max-width:640px;margin:0 auto;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 24px)}
+.cfg-body{max-width:640px;margin:0 auto;padding:12px 16px calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 24px)}
 .cfg-row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
 .cfg-row input{flex:none;width:22px;height:22px;margin-top:2px;accent-color:var(--accent)}
 .cfg-row label{display:grid;gap:2px;cursor:pointer}
@@ -1086,7 +1094,7 @@ dialog::backdrop{background:rgba(10,16,13,.5);backdrop-filter:blur(3px)}
 @media(max-width:600px){header .hd-btn#pj-open span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 .btns.md-tog{display:flex;flex-wrap:wrap;gap:4px;width:100%}
 .btns.md-tog .btn{flex:1 0 auto;min-width:0}
-.toasts{position:fixed;z-index:1000;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;gap:6px;max-width:min(26rem,calc(100% - 16px))}
+.toasts{position:fixed;z-index:1000;right:8px;bottom:calc(8px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));display:grid;gap:6px;max-width:min(26rem,calc(100% - 16px))}
 .toast{display:flex;gap:6px;padding:8px;border-radius:8px;border-left:6px solid #c62828;background:Canvas;color:CanvasText;box-shadow:0 4px 16px #0006}
 .toast.warn{border-color:#d68100}.toast.ok{border-color:#2e7d32}
 .toast button{background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
@@ -1118,12 +1126,12 @@ body:not(.has-files) #drop .drop-ico{width:48px;height:48px;margin-bottom:8px;ba
 #caps button:active{transform:scale(.96)}
 #caps button:focus-visible,.appnav button:focus-visible{outline:3px solid var(--accent)}
 @media(max-width:700px){
-  body:not(.has-files):not(.mode-host) .appnav{display:flex;position:fixed;z-index:40;inset:auto 0 0;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
+  body:not(.has-files):not(.mode-host) .appnav{display:flex;position:fixed;z-index:40;inset:auto 0 0;padding:6px 4px calc(6px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));background:var(--surface);border-top:1px solid var(--line)}
   .appnav button{flex:1;display:grid;justify-items:center;gap:2px;border:0;background:none;color:var(--muted);font:600 .75rem var(--font-ui);padding:4px 0;cursor:pointer}
   .appnav button[aria-current]{color:var(--accent)}
   .appnav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
   body:not(.has-files):not(.mode-host) header :is(#pj-open,#cfg-open,#vz-open){display:none}
-  body:not(.has-files) .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  body:not(.has-files) .wrap{padding-bottom:calc(84px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}
 }
 #caps li{margin:0;align-self:stretch}
 @media(max-width:700px){
@@ -1131,7 +1139,7 @@ body:not(.has-files) #drop .drop-ico{width:48px;height:48px;margin-bottom:8px;ba
   body.has-files .wrap>header .logo{display:none}
 }
 .appmore{display:none!important}
-.appmenu{position:fixed;inset:calc(env(safe-area-inset-top,0px) + 56px) 10px auto auto;margin:0;padding:6px;min-width:220px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);box-shadow:0 10px 30px #0004}
+.appmenu{position:fixed;inset:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 56px) 10px auto auto;margin:0;padding:6px;min-width:220px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);box-shadow:0 10px 30px #0004}
 .appmenu button{display:block;width:100%;min-height:48px;padding:0 14px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .appmenu button:active{background:var(--tint)}
 @media(max-width:700px){
@@ -1219,13 +1227,13 @@ body.mode-host #shell{animation:entra .22s ease}
 @keyframes entra{from{opacity:0;translate:24px 0}}
 @media(prefers-reduced-motion:reduce){dialog{transition:none;translate:none}body.mode-host #shell{animation:none}}
 @media(max-width:700px){
-  dialog .appnav,body.has-files:not(.mode-host)>.appnav{display:flex;position:fixed;z-index:40;inset:auto 0 0;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
+  dialog .appnav,body.has-files:not(.mode-host)>.appnav{display:flex;position:fixed;z-index:40;inset:auto 0 0;padding:6px 4px calc(6px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));background:var(--surface);border-top:1px solid var(--line)}
   body.has-files:not(.mode-host){padding-bottom:76px}
-  dialog.has-nav{box-sizing:border-box;padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))!important}
-  dialog.pj-dlg{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0}
+  dialog.has-nav{box-sizing:border-box;padding-bottom:calc(66px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))!important}
+  dialog.pj-dlg{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;padding-top:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 16px);scroll-padding-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px))}
 }
 .cmpv{display:flex;flex-direction:column;height:100%;min-height:0;background:#110f14;color:#f2f4f3;color-scheme:dark}
-.cmpv-bar{flex:none;display:flex;align-items:center;gap:8px;position:static;margin:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:none}
+.cmpv-bar{flex:none;display:flex;align-items:center;gap:8px;position:static;margin:0;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 8px) 10px 8px;background:none}
 .cmpv-space{flex:1}
 .cmpv-seg{display:flex;gap:2px;padding:3px;background:#ffffff14;border-radius:12px}
 .cmpv .cmpv-btn{min-height:38px;padding:0 12px;font:inherit;font-size:.875rem;font-weight:600;color:#f2f4f3;background:#ffffff14;border:0;border-radius:9px;cursor:pointer}
@@ -1256,7 +1264,7 @@ body.mode-host #shell{animation:entra .22s ease}
 .cmpv-status{margin:0;padding:4px 12px;min-height:1.6em;text-align:center;font-size:.8125rem;opacity:.8}
 .cmpv-offsets{display:grid;justify-items:center;gap:6px;padding:4px 10px}
 .cmpv-offset{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;font-size:.875rem}
-.cmpv-transport{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:6px 12px calc(env(safe-area-inset-bottom,0px) + 10px)}
+.cmpv-transport{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:6px 12px calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 10px)}
 .cmpv-time{flex:1;min-width:12rem;display:flex;align-items:center;gap:8px}
 .cmpv-seek{flex:1;min-width:0;accent-color:var(--accent)}
 .cmpv-clock{font-size:.8125rem;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1293,7 +1301,7 @@ body.mode-host #shell{animation:entra .22s ease}
 .cmpv-review{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 10px 8px}
 .cmpv .cmpv-review .cmpv-keep{background:var(--accent);color:var(--on-accent)}
 .cmpv .cmpv-btn:disabled{opacity:.35}
-@media(max-width:520px){.cmpv-review .cmpv-space{flex-basis:100%}.cmpv-seg .cmpv-btn{font-size:.8rem}.cmpv .cmpv-seg .cmpv-btn{padding:0 6px}}
+@media(max-width:520px){.cmpv-review .cmpv-space{flex-basis:100%}}
 .cmpv .cmpv-review .cmpv-keep{min-width:44px}
 .cmpv-nav{display:flex;align-items:center;gap:6px}
 @media(max-width:700px){
@@ -1305,8 +1313,13 @@ body.mode-host #shell{animation:entra .22s ease}
 }
 /* tres o cuatro archivos: cuadrícula de dos columnas, no tiras delgadas */
 .cmpv-stage[data-mode=side]:has(>.cmpv-layer:nth-child(3)):not(.portrait){grid-template-columns:repeat(2,minmax(0,1fr))}
-@media(max-width:480px){.cmpv-bar{gap:4px;padding-left:6px;padding-right:6px}.cmpv-bar .cmpv-seg{min-width:0;flex:1}.cmpv-bar .cmpv-seg button{padding-left:5px;padding-right:5px;flex:1;font-size:.75rem}}
-@media(max-width:480px){.cmpv-bar .cmpv-seg button{white-space:nowrap;font-size:.72rem;padding-left:3px;padding-right:3px}}
+/* en el teléfono los modos van en su propia fila, en cuatro columnas iguales */
+@media(max-width:799px){
+  .cmpv-bar{flex-wrap:wrap}
+  .cmpv-bar .cmpv-seg{order:1;flex:1 0 100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .cmpv .cmpv-bar .cmpv-seg .cmpv-btn{min-height:44px;padding:0 2px;font-size:.78rem;line-height:1.15}
+  .cmpv .cmpv-bar .cmpv-seg .cmpv-btn[aria-pressed=true]{background:#f2f4f3}
+}
 .vzd-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
 .vzd-seg{display:flex;padding:3px;border:1px solid var(--line-strong);border-radius:12px}
 .vzd-seg button{min-height:36px;padding:0 14px;font:inherit;font-size:.875rem;color:inherit;background:none;border:0;border-radius:9px;cursor:pointer}
@@ -1338,7 +1351,7 @@ body.mode-host #shell{animation:entra .22s ease}
 .vz-gallery,.vz-viewer{display:flex;flex-direction:column;height:100%;min-height:0}
 .vz .vz-icon{flex:none;position:relative;display:inline-flex;align-items:center;justify-content:center;width:var(--ctl-h,40px);padding:0}
 .vz-badge{position:absolute;top:-6px;right:-6px;min-width:18px;border-radius:9px;background:var(--accent);color:var(--on-accent);font-size:.7rem;line-height:18px}
-.vz-bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;position:static;margin:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 6px;background:none}
+.vz-bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;position:static;margin:0;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 10px) 16px 6px;background:none}
 .vz-title{display:flex;align-items:baseline;gap:8px;margin-right:auto;min-width:0}
 .vz-title h2{margin:0;font-size:1.25rem}
 .vz-count,.vz-meta{color:var(--muted,#667);font-size:.8125rem}
@@ -1355,12 +1368,12 @@ body.mode-host #shell{animation:entra .22s ease}
 .vz-label{display:grid;gap:4px;font-size:.8125rem;font-weight:600}
 .vz-status{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 16px;font-size:.875rem}
 .vz .vz-small{min-height:32px}
-.vz-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
+.vz-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 16px)}
 .vz-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,45%),1fr));gap:16px 12px}
-.vz-card{position:relative;min-width:0}
+.vz-card{position:relative;min-width:0;content-visibility:auto;contain-intrinsic-size:auto 220px}
 .vz-thumb{position:relative;display:block;width:100%;aspect-ratio:4/3;padding:0;overflow:hidden;background:#110f14;border:0;border-radius:12px;cursor:pointer;-webkit-touch-callout:none;user-select:none}
 .vz-thumb img{width:100%;height:100%;object-fit:contain;display:block}
-.vz-card.on .vz-thumb{outline:3px solid var(--accent);outline-offset:2px}
+.vz-card.on .vz-thumb{outline:3px solid var(--accent);outline-offset:-3px}
 .vz-dur{position:absolute;right:6px;bottom:6px;padding:1px 6px;border-radius:6px;background:#000b;color:#fff;font-size:.75rem}
 .vz-check{position:absolute;top:6px;left:6px;display:flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;color:#fff;background:#0008;border:2px solid #fff;border-radius:50%;cursor:pointer}
 .vz-check svg{opacity:0}
@@ -1374,11 +1387,11 @@ body.mode-host #shell{animation:entra .22s ease}
 .vz-group{margin-bottom:28px}
 .vz-grouphead h3{margin:0 auto 0 0;font-size:1rem}
 .vz-empty{display:grid;justify-items:center;gap:8px;padding:15vh 16px;text-align:center}
-.vz-selbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 10px);background:var(--surface);border-top:1px solid var(--line-strong)}
+.vz-selbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:10px 16px calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 10px);background:var(--surface);border-top:1px solid var(--line-strong)}
 .vz-selbar strong{margin-right:8px}
 /* un archivo */
 .vz-viewer{background:#110f14;color:#f2f4f3;color-scheme:dark}
-.vz-vbar{flex:none;display:flex;align-items:center;gap:8px;position:static;margin:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:none}
+.vz-vbar{flex:none;display:flex;align-items:center;gap:8px;position:static;margin:0;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 8px) 10px 8px;background:none}
 .vz-vtitle{flex:1;min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vz-dark{flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;color:#fff;background:#ffffff14;border:0;border-radius:50%;cursor:pointer}
 .vz-dark:hover,.vz-dark[aria-pressed=true]{background:#ffffff33}
@@ -1386,7 +1399,7 @@ body.mode-host #shell{animation:entra .22s ease}
 .vz-stagewrap{position:relative;flex:1;min-width:0;min-height:0}
 .vz-stage{position:absolute;inset:0;display:flex;overflow:auto}
 .vz-stage img,.vz-stage video{margin:auto;max-width:100%;max-height:100%;min-height:0}
-.vz-stage video{width:100%;height:100%}
+.vz-stage video{width:100%;height:100%;object-fit:contain}
 .vz-stage img{cursor:zoom-in}
 .vz-stage.actual img{max-width:none;max-height:none;cursor:zoom-out}
 .vz-prev,.vz-next{position:absolute;top:50%;translate:0 -50%;background:#000a}
@@ -1398,7 +1411,7 @@ body.mode-host #shell{animation:entra .22s ease}
 .vz-info dt{opacity:.7}.vz-info dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .vz-info .btn{width:100%;color:#fff;border-color:#ffffff55}
 .vz .vz-info .btn:hover{color:#110f14;background:#fff}
-@media(max-width:799px){.vz-vmain{flex-direction:column}.vz-info{width:auto;max-height:45%;border-left:0;border-top:1px solid #ffffff1f;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}}
+@media(max-width:799px){.vz-vmain{flex-direction:column}.vz-info{width:auto;max-height:45%;border-left:0;border-top:1px solid #ffffff1f;padding-bottom:calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 16px)}}
 @media(max-width:699px){.vz-tools{width:100%}.vz-search{flex:1;width:auto}.vz-title{margin-right:auto}.vz-tools>select{max-width:8rem}}
 @media(max-width:520px){.vz-tools{flex-wrap:wrap}.vz-search{flex-basis:100%}.vz-tools>select{flex:1;max-width:none}}
 /* opciones */
@@ -1416,6 +1429,17 @@ body.mode-host #shell{animation:entra .22s ease}
 .vz-body>.vz-status{padding:0 0 12px}
 .vz-status progress{order:1;width:100%;height:6px;accent-color:currentColor}
 .vz-status [hidden]{display:none}
+
+/* gestos y transiciones */
+.vz-stage{touch-action:pan-y pinch-zoom;overflow-x:hidden}
+.vz-stage.actual{touch-action:auto;overflow:auto}
+@media(pointer:coarse){.vz-prev,.vz-next{opacity:.55}}
+@media(prefers-reduced-motion:no-preference){
+  .vz>.vz-viewer:not([hidden]),.vz>.cmpv:not([hidden]){animation:vz-forward .22s ease-out}
+  .vz>.vz-gallery:not([hidden]){animation:vz-back .18s ease-out}
+}
+@keyframes vz-forward{from{opacity:0;translate:28px 0}}
+@keyframes vz-back{from{opacity:0}}
 </style>
 </head>
 <body>
@@ -7727,7 +7751,24 @@ draw();
    ===================================================================== */
 window.Visor = (() => {
   'use strict';
+  const native = !!window.Capacitor?.isNativePlatform?.(), here = native ? 'este teléfono' : 'este navegador';
   const ext = n => (String(n).split('.').pop() || '').toLowerCase();
+
+  /* ---- pantalla encendida mientras alguien la necesite ---- */
+  const reasons = new Set();
+  let lock = null;
+  async function screen() {
+    const on = reasons.size > 0, plugin = native && window.Capacitor.Plugins.Adentro;
+    if (plugin) return plugin.keepAwake({ on });
+    if (!on) { lock?.release().catch(() => {}); lock = null; }
+    else if (!lock || lock.released) lock = await navigator.wakeLock?.request('screen').catch(() => null);
+  }
+  function awake(reason, on) {
+    if (on === reasons.has(reason)) return;
+    if (on) reasons.add(reason); else reasons.delete(reason);
+    screen();
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && reasons.size) screen(); });
 
   /* ---- eventos mínimos ---- */
   const subs = {};
@@ -7816,7 +7857,7 @@ window.Visor = (() => {
   const is = (e, ...k) => k.includes(e.kind);
   const all = (es, ...k) => es.length > 0 && es.every(e => k.includes(e.kind));
 
-  return { ext, on, emit, kinds, workspace, actions, is, all, shell: { ingest() { throw new Error('Visor.shell aún no está listo'); } } };
+  return { native, here, awake, ext, on, emit, kinds, workspace, actions, is, all, shell: { ingest() { throw new Error('Visor.shell aún no está listo'); } } };
 })();
 </script>
 <script>(() => {
@@ -8063,6 +8104,8 @@ window.Visor = (() => {
 (() => {
   const cap = window.Capacitor;
   if (!cap?.isNativePlatform?.()) return;
+  document.documentElement.classList.add('apk');
+  navigator.storage?.persist?.();   // que Android no borre los proyectos si falta espacio
   // la app ya va instalada: sin service worker, para no servir una versión vieja tras actualizar
   if (navigator.serviceWorker) navigator.serviceWorker.register = () => Promise.resolve();
   window.showSaveFilePicker = undefined;   // un solo camino de guardado dentro del APK
@@ -8124,10 +8167,41 @@ window.Visor = (() => {
   window.Tema = { get: () => tema, set(v) { tema = v; try { localStorage.setItem(KEY, v); } catch (e) { /* solo esta visita */ } apply(); } };
 })();
 </script>
-<script>/* En Android ni el APK ni el navegador dejan elegir una carpeta: se explica cómo tomar todos sus archivos
+<script>/* Un solo camino para pedir una carpeta. En el APK la abre el selector nativo y los archivos llegan con su
+   ruta, como en el escritorio; lo mismo sirve para lo que otra app comparte con Adentro. */
+(() => {
+  const V = window.Visor, cap = window.Capacitor, plugin = cap?.isNativePlatform?.() ? cap.Plugins.Adentro : null;
+  function picker(label, accept, onFiles) {
+    const input = Object.assign(document.createElement('input'), { type: 'file', hidden: true, multiple: true });
+    input.setAttribute('aria-label', label);
+    if (plugin) input.accept = accept; else input.setAttribute('webkitdirectory', '');
+    input.addEventListener('change', async () => {
+      const files = [...input.files];
+      input.value = '';
+      if (plugin && accept === 'application/x-carpeta') {
+        const { paths } = await plugin.paths();
+        files.forEach((f, i) => Object.defineProperty(f, 'webkitRelativePath', { value: paths[i] || f.name }));
+      }
+      if (files.length) onFiles(files);
+    });
+    return { input, open: () => input.click() };
+  }
+  V.folderPicker = (label, onFiles) => picker(label, 'application/x-carpeta', onFiles);
+  if (!plugin) return;
+
+  /* otra app compartió archivos: Android solo deja recibirlos tras un toque */
+  const shared = picker('Archivos compartidos', 'application/x-compartido', files => V.shell.ingest(files));
+  const open = Object.assign(document.createElement('button'), { type: 'button', className: 'btn primary shared-files', hidden: true });
+  open.onclick = () => { open.hidden = true; shared.open(); };
+  const offer = ({ total }) => { open.hidden = !total; open.textContent = total === 1 ? 'Abrir el archivo compartido' : `Abrir los ${total} archivos compartidos`; };
+  document.body.append(shared.input, open);
+  plugin.addListener('compartido', offer);
+  plugin.pending().then(offer);
+})();
+/* En Android el navegador no deja elegir una carpeta: se explica cómo tomar todos sus archivos
    y se abre el selector en modo de varios, en vez de entregar uno solo. */
 (() => {
-  if (!/Android/i.test(navigator.userAgent)) return;
+  if (window.Capacitor?.isNativePlatform?.() || !/Android/i.test(navigator.userAgent)) return;
   const open = HTMLInputElement.prototype.click;
   function ask(input) {
     const dlg = document.createElement('dialog'), el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text, className: cls || '' });
@@ -8607,10 +8681,10 @@ window.Visor = (() => {
     if (!window.indexedDB) { no(new Error('Este navegador no permite guardar proyectos aquí.')); return; }
     const r = indexedDB.open(DBN, 1);
     r.onupgradeneeded = () => r.result.createObjectStore(ST, { keyPath: 'id' });
-    const to = setTimeout(() => no(new Error('El navegador tarda demasiado en abrir el almacenamiento de proyectos. Cierra otras pestañas de esta app o reinicia el navegador e inténtalo otra vez.')), 15000);
+    const to = setTimeout(() => no(new Error(window.Visor.native ? 'El almacenamiento de proyectos tarda demasiado. Cierra la app del todo y vuelve a abrirla.' : 'El navegador tarda demasiado en abrir el almacenamiento de proyectos. Cierra otras pestañas de esta app o reinicia el navegador e inténtalo otra vez.')), 15000);
     r.onblocked = () => { clearTimeout(to); no(new Error('El almacenamiento está bloqueado por otra pestaña de esta app. Ciérrala e inténtalo de nuevo.')); };
     r.onsuccess = () => { clearTimeout(to); r.result.onversionchange = () => { r.result.close(); dbp = null; }; ok(r.result); };
-    r.onerror = () => { clearTimeout(to); no(r.error || new Error('No pude abrir el almacenamiento del navegador.')); };
+    r.onerror = () => { clearTimeout(to); no(r.error || new Error('No pude abrir el almacenamiento de proyectos.')); };
   }), dbp.catch(() => { dbp = null; }), dbp);
   const tx = async (mode, fn) => { const d = await db(); return new Promise((ok, no) => { const q = d.transaction(ST, mode).objectStore(ST), r = fn(q); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); };
   const dbAll = () => tx('readonly', q => q.getAll()), dbGet = id => tx('readonly', q => q.get(id)), dbPut = rec => tx('readwrite', q => q.put(rec)), dbDel = id => tx('readwrite', q => q.delete(id));
@@ -8757,7 +8831,7 @@ window.Visor = (() => {
   async function createFolderProjects(list) {
     list = list.filter(x => !/(^|\/)\./.test(x.path));   // papelera de Android y demás ocultos
     try {
-      if (await V.ui.confirm('Cargaste una carpeta con ' + list.length + ' archivos. ¿La cargo solo en «Mis archivos» (rápido, sin límite de tamaño) o la guardo además como proyecto (queda guardada en el navegador, con límites de tamaño)?', { ok: 'Solo cargar', cancel: 'Crear proyecto' })) {
+      if (await V.ui.confirm('Cargaste una carpeta con ' + list.length + ' archivos. ¿La cargo solo en «Mis archivos» (rápido, sin límite de tamaño) o la guardo además como proyecto (queda guardada en ' + (window.Visor.native ? 'el teléfono' : 'el navegador') + ', con límites de tamaño)?', { ok: 'Solo cargar', cancel: 'Crear proyecto' })) {
         const fl = list.filter(x => { const seg = x.path.split('/'); return !seg.some((q, i) => q.startsWith('.') || (i === seg.length - 1 && JUNK.test(q))); }).map(x => x.file);
         await prog.show('Cargando ' + fl.length + ' archivos…'); await V.shell.ingest(fl); toast(fl.length + ' archivos cargados en «Mis archivos». No se guardó ningún proyecto.'); return;
       }
@@ -8795,9 +8869,9 @@ window.Visor = (() => {
     if (made.length === 1) { toast('Proyecto «' + made[0].name + '» creado con ' + made[0].items.length + (made[0].items.length === 1 ? ' archivo.' : ' archivos.') + note); await openProject(made[0], 'replace'); addExtras(); }
     else { toast('Creé ' + made.length + ' proyectos: ' + made.map(r => '«' + r.name + '»').join(', ') + '.' + note); addExtras(); openDialog(); }
   }
-  const folderIn = t('input', { type: 'file', hidden: true, multiple: true, 'aria-label': 'Subir carpeta' }); folderIn.setAttribute('webkitdirectory', ''); document.body.append(folderIn);
-  folderIn.addEventListener('change', () => { const l = [...folderIn.files].map(f => ({ file: f, path: f.webkitRelativePath || f.name })); folderIn.value = ''; if (l.length) createFolderProjects(l).catch(e => toast(e.message || String(e), true)); });
-  const pickFolder = () => folderIn.click();
+  const folder = V.folderPicker('Subir carpeta', files => createFolderProjects(files.map(f => ({ file: f, path: f.webkitRelativePath || f.name }))).catch(err => toast(err.message || String(err), true)));
+  document.body.append(folder.input);
+  const pickFolder = folder.open;
   /* soltar una o varias carpetas en cualquier parte de la página */
   addEventListener('drop', e => {
     const items = e.dataTransfer && e.dataTransfer.items; if (!items || !items.length) return;
@@ -8829,15 +8903,15 @@ window.Visor = (() => {
     const fileList = t('div', { class: 'pj-files' }, es.map(e => { const c = t('input', { type: 'checkbox', checked: e.size < BIG, id: 'pjf' + e.id }); checks.set(e.id, c); return t('label', { class: 'svg-check', htmlFor: 'pjf' + e.id }, c, ' ' + e.name + ' · ' + size(e.size) + (e.size >= BIG ? ' (grande: no se marca solo)' : '')); }));
     const inc = () => new Set([...checks].filter(([, c]) => c.checked).map(([id]) => id));
     const act = (b, fn) => async () => { b.disabled = true; try { await fn(); } catch (e) { say(e.message || String(e), true); } finally { b.disabled = false; } };
-    const bSave = t('button', { type: 'button', class: 'btn primary', text: activeRec ? 'Actualizar «' + activeRec.name + '»' : 'Guardar en este navegador' });
+    const bSave = t('button', { type: 'button', class: 'btn primary', text: activeRec ? 'Actualizar «' + activeRec.name + '»' : 'Guardar en ' + window.Visor.here + '' });
     bSave.onclick = act(bSave, async () => { const r = await saveProject(nameIn.value.trim(), inc(), activeRec && nameIn.value.trim() === activeRec.name ? activeRec.id : activeRec ? activeRec.id : null); lastSig = signature(); say('Guardado «' + r.name + '» (' + r.items.length + ' archivos, ' + size(r.bytes) + ').'); refreshBtn(); await fill(); });
     const bNew = t('button', { type: 'button', class: 'btn', text: 'Guardar como proyecto nuevo', hidden: true });
     if (active.id) {   // se lee sin bloquear el diálogo; mientras tanto no se puede guardar para no crear un duplicado por error
       bSave.disabled = true; bSave.textContent = 'Leyendo el proyecto activo…';
-      dbGet(active.id).then(r => { if (r) { activeRec = r; if (!nameIn.dataset.touched) nameIn.value = r.name; bNew.hidden = false; } }).catch(() => {}).finally(() => { bSave.disabled = false; bSave.textContent = activeRec ? 'Actualizar «' + activeRec.name + '»' : 'Guardar en este navegador'; });
+      dbGet(active.id).then(r => { if (r) { activeRec = r; if (!nameIn.dataset.touched) nameIn.value = r.name; bNew.hidden = false; } }).catch(() => {}).finally(() => { bSave.disabled = false; bSave.textContent = activeRec ? 'Actualizar «' + activeRec.name + '»' : 'Guardar en ' + window.Visor.here + ''; });
     }
     bNew.onclick = act(bNew, async () => { const r = await saveProject(nameIn.value.trim() || 'Proyecto', inc(), null); lastSig = signature(); say('Guardado como proyecto nuevo «' + r.name + '».'); refreshBtn(); await fill(); });
-    const bExp = t('button', { type: 'button', class: 'btn', text: 'Descargar como archivo .sinrastro' });
+    const bExp = t('button', { type: 'button', class: 'btn', text: (V.native ? 'Guardar' : 'Descargar') + ' como archivo .sinrastro' });
     bExp.onclick = act(bExp, async () => { const s = snapshot(inc()); if (!s.items.length) throw new Error('Marca al menos un archivo.'); await exportRecord({ name: nameIn.value.trim() || 'Proyecto', created: Date.now(), updated: Date.now(), items: s.items, open: s.open, tab: s.tab }); say('Descargado. Guárdalo donde quieras y ábrelo después con «Importar».'); });
     const auto = t('input', { type: 'checkbox', id: 'pj-auto', checked: !!(V.prefs && V.prefs.get('autoSave')), onchange: () => { V.prefs.set('autoSave', auto.checked); refreshBtn(); if (auto.checked && !active.id) say('El guardado automático empieza cuando guardes el proyecto una vez.', false); } });
     const draft = t('input', { type: 'checkbox', id: 'pj-draft', checked: draftOn(), onchange: async () => { V.prefs.set('autoDraft', draft.checked); if (!draft.checked) { try { await dbDel(DRAFT); } catch (_) { /* nada */ } } else autoDraft(true); } });
@@ -8848,7 +8922,7 @@ window.Visor = (() => {
       listBox.replaceChildren(t('p', { class: 'md-info', text: 'Leyendo proyectos guardados…' }));
       const loadP = dbAll(), slow = setTimeout(() => listBox.append(t('p', { class: 'md-info', text: 'Está tardando. Es normal si tienes proyectos muy pesados: espera un momento, no se ha perdido nada.' })), 3000);
       loadP.then(() => clearTimeout(slow), () => clearTimeout(slow));
-      let recs = [], allRecs = []; try { allRecs = await loadP; recs = allRecs.filter(r => !r.auto).sort((a, b) => b.updated - a.updated); } catch (e) { listBox.replaceChildren(t('p', { class: 'alert warn', text: (e.message || 'No puedo guardar en este navegador.') + ' Puedes usar «Descargar como archivo .sinrastro».' })); bSave.disabled = bNew.disabled = true; return; }
+      let recs = [], allRecs = []; try { allRecs = await loadP; recs = allRecs.filter(r => !r.auto).sort((a, b) => b.updated - a.updated); } catch (e) { listBox.replaceChildren(t('p', { class: 'alert warn', text: (e.message || 'No puedo guardar en ' + window.Visor.here + '.') + ' Puedes usar «Descargar como archivo .sinrastro».' })); bSave.disabled = bNew.disabled = true; return; }
       if (!recs.length) listBox.replaceChildren(t('p', { class: 'md-info', text: 'Todavía no guardaste ningún proyecto.' }));
       else listBox.replaceChildren(...recs.map(r => {
         const nm = t('input', { type: 'text', class: 'pj-name', value: r.name, 'aria-label': 'Nombre del proyecto' });
@@ -8861,17 +8935,17 @@ window.Visor = (() => {
         });
         const eb = t('button', { type: 'button', class: 'btn', text: 'Exportar' }); eb.onclick = act(eb, async () => { await exportRecord(r); say('Descargado «' + r.name + '.sinrastro».'); });
         const db_ = t('button', { type: 'button', class: 'btn', text: 'Borrar' });
-        db_.onclick = act(db_, async () => { if (!(await V.ui.confirm('¿Borrar el proyecto «' + r.name + '» de este navegador? No se puede deshacer.', { ok: 'Borrar', danger: true }))) return; await dbDel(r.id); if (active.id === r.id) { active.id = ''; refreshBtn(); } say('Proyecto borrado.'); await fill(); });
+        db_.onclick = act(db_, async () => { if (!(await V.ui.confirm('¿Borrar el proyecto «' + r.name + '» de ' + window.Visor.here + '? No se puede deshacer.', { ok: 'Borrar', danger: true }))) return; await dbDel(r.id); if (active.id === r.id) { active.id = ''; refreshBtn(); } say('Proyecto borrado.'); await fill(); });
         return t('div', { class: 'pj-row' + (r.id === active.id ? ' on' : '') }, nm, t('small', { text: r.items.length + (r.items.length === 1 ? ' archivo · ' : ' archivos · ') + size(r.bytes) + ' · guardado ' + when(r.updated) + (r.id === active.id ? ' · proyecto actual' : '') }), t('div', { class: 'btns' }, ob, eb, db_));
       }));
       if (navigator.storage && navigator.storage.estimate) { try { const q = await navigator.storage.estimate(); const aut = allRecs.filter(r => r.auto), au = aut.reduce((a, r) => a + (r.bytes || 0), 0), pj = recs.reduce((a, r) => a + (r.bytes || 0), 0), other = Math.max(0, (q.usage || 0) - au - pj);
-          usage.textContent = 'Espacio del navegador usado: ' + size(q.usage || 0) + (q.quota ? ' de unos ' + size(q.quota) : '') + '. Proyectos guardados: ' + size(pj) + ' · copias automáticas de recuperación: ' + size(au) + ' · otros (la propia aplicación y los análisis del visor): ' + size(other) + '.' + (q.quota && q.usage / q.quota > .85 ? ' ⚠ Queda poco espacio: puede que no se puedan guardar ni abrir proyectos pesados. Borra los que no necesites.' : '');
+          usage.textContent = (V.native ? 'Espacio de la app usado: ' : 'Espacio del navegador usado: ') + size(q.usage || 0) + (q.quota ? ' de unos ' + size(q.quota) : '') + '. Proyectos guardados: ' + size(pj) + ' · copias automáticas de recuperación: ' + size(au) + ' · otros (la propia aplicación y los análisis del visor): ' + size(other) + '.' + (q.quota && q.usage / q.quota > .85 ? ' ⚠ Queda poco espacio: puede que no se puedan guardar ni abrir proyectos pesados. Borra los que no necesites.' : '');
           if (aut.length) usage.append(' ', t('button', { type: 'button', class: 'btn sm', text: 'Borrar copias automáticas', onclick: async () => { if (!await window.Visor.ui.confirm('Se borrarán las copias automáticas de recuperación (no tus proyectos). Si luego se cierra una pestaña por error, no podrás recuperar ese trabajo. ¿Continuar?')) return; for (const r of aut) await dbDel(r.id).catch(() => {}); say('Copias automáticas borradas.'); fill(); } })); } catch (_) { /* sin dato */ } }
     }
     const autoRows = t('details', { class: 'pj-adv' }, t('summary', { text: 'Copias de seguridad automáticas' }),
-      t('div', { class: 'cfg-row' }, draft, t('label', { htmlFor: 'pj-draft' }, t('b', { text: 'Copia automática de seguridad' }), t('small', { text: 'Guarda sola, en este navegador, lo que tienes abierto (con tus ediciones y la referencia) por si el PC se reinicia o se cierra la pestaña. Al volver a abrir la app te ofrece recuperarlo.' }))),
+      t('div', { class: 'cfg-row' }, draft, t('label', { htmlFor: 'pj-draft' }, t('b', { text: 'Copia automática de seguridad' }), t('small', { text: 'Guarda sola, en ' + window.Visor.here + ', lo que tienes abierto (con tus ediciones y la referencia) por si el PC se reinicia o se cierra la pestaña. Al volver a abrir la app te ofrece recuperarlo.' }))),
       t('div', { class: 'cfg-row' }, auto, t('label', { htmlFor: 'pj-auto' }, t('b', { text: 'Guardado automático de este proyecto' }), t('small', { text: 'Mientras lo tengas activo, los cambios se guardan solos cada pocos segundos y al cerrar la pestaña.' }))));
-    dlg.append(t('div', { class: 'pj-head' }, t('h2', { text: 'Proyectos' }), t('p', { class: 'md-info', text: 'Todo se guarda solo en este navegador; no se sube nada. Tú decides qué guardar y puedes borrarlo cuando quieras.' })),
+    dlg.append(t('div', { class: 'pj-head' }, t('h2', { text: 'Proyectos' }), t('p', { class: 'md-info', text: 'Todo se guarda solo en ' + window.Visor.here + '; no se sube nada. Tú decides qué guardar y puedes borrarlo cuando quieras.' })),
       t('section', { class: 'pj-sec' }, t('div', { class: 'pj-sech' }, t('h3', { text: 'Mis proyectos', class: 'pj-h' }), t('div', { class: 'pj-tools' },
         t('button', { type: 'button', class: 'btn sm', text: 'Subir carpeta…', title: 'Cada carpeta se guarda como un proyecto (también puedes arrastrar una o varias carpetas a la página)', onclick: () => { dlg.close(); pickFolder(); } }),
         t('button', { type: 'button', class: 'btn sm', text: 'Importar…', title: 'Abrir un archivo .sinrastro', onclick: () => imp.click() }), imp)), listBox),
@@ -9247,7 +9321,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     total = times2.size + 6;
     for (const t of [...times2].sort((a, b) => a - b)) {
       it.s.push({ t, f: await at(t) });
-      if (t === 0) it.thumb = thumbnail(el, it.w, it.h);
+      if (t <= 1) it.thumb = thumbnail(el, it.w, it.h);
     }
     for (let k = 0; k < 6; k++) {
       let t = D - 0.5 - k, f = null, tries = 0;
@@ -9757,15 +9831,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   var stop = false;
   var syncing = false;
   var again = false;
-  var lock = null;
-  async function keepAwake(on) {
-    if (on) lock ||= await navigator.wakeLock?.request("screen").catch(() => null);
-    else {
-      await lock?.release().catch(() => {
-      });
-      lock = null;
-    }
-  }
+  var keepAwake = (on) => V.awake("analisis", on);
   var stopWork = () => {
     stop = true;
   };
@@ -10289,14 +10355,13 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       render();
     }));
     const dups = createDuplicates({ onOpen, onCompare: (list, review) => onCompare(list, { review }), onChange: () => render() });
-    const folder = h("input", { type: "file", hidden: true, multiple: true, webkitdirectory: true, "aria-label": "Elegir carpeta para analizar", onchange: () => {
-      const media = [...folder.files].filter(isMediaFile);
-      folder.value = "";
+    const folder = V2.folderPicker("Elegir carpeta para analizar", (files) => {
+      const media = files.filter(isMediaFile);
       ui.note = media.length ? "" : "Esa carpeta no tiene fotos, videos ni audios.";
       V2.workspace.add(media, { quiet: true });
       render();
-    } });
-    const openFolder = () => folder.click();
+    });
+    const openFolder = folder.open;
     const keepBar = h(
       "div",
       { class: "vz-status" },
@@ -10315,7 +10380,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         button("btn vz-icon", "Cerrar el visor", onClose, icon("back")),
         h("div", { class: "vz-title" }, h("h2", { text: "Visor" }), count),
         textBtn("Carpeta", openFolder),
-        folder
+        folder.input
       ),
       h("nav", { class: "vz-tabs", "aria-label": "Qué mostrar" }, tabs, marked),
       statusBar,
@@ -10374,12 +10439,13 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
             if (!finger.moved && !finger.stopping) {
               held = true;
               finger.held = true;
+              navigator.vibrate?.(15);
               toggle(it);
             }
           }, 550);
         },
         oncontextmenu: (e) => e.preventDefault()
-      }, it.thumb ? h("img", { src: it.thumb, alt: "", loading: "lazy" }) : h("span", { class: "vz-noimg", text: it.audio ? "♪" : (it.file.name.split(".").pop() || "?").toUpperCase() }), it.timed && it.duration ? h("span", { class: "vz-dur", text: duration(it.duration) }) : null);
+      }, it.thumb ? h("img", { src: it.thumb, alt: "", loading: "lazy", decoding: "async" }) : h("span", { class: "vz-noimg", text: it.audio ? "♪" : (it.file.name.split(".").pop() || "?").toUpperCase() }), it.timed && it.duration ? h("span", { class: "vz-dur", text: duration(it.duration) }) : null);
       for (const ev of ["pointerup", "pointerleave", "pointercancel"]) open3.addEventListener(ev, () => clearTimeout(timer));
       const check2 = button("vz-check", (on ? "Quitar de la selección " : "Seleccionar ") + it.file.name, (e) => toggle(it, e.shiftKey), icon("check"));
       check2.setAttribute("aria-pressed", String(on));
@@ -10495,6 +10561,102 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         return true;
       }
     };
+  }
+
+  // src/features/visor/swipe.js
+  function onSwipe(el, { enabled, go }) {
+    let start = null;
+    const target = () => el.firstElementChild;
+    const reset = () => {
+      const m = target();
+      start = null;
+      if (m) m.style.translate = "";
+    };
+    el.addEventListener("pointerdown", (e) => {
+      const bottom = el.getBoundingClientRect().bottom;
+      start = e.pointerType === "touch" && e.isPrimary && enabled() && !(e.target.tagName === "VIDEO" && e.clientY > bottom - 90) ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!start || !e.isPrimary) return;
+      const dx = e.clientX - start.x;
+      if (Math.abs(dx) > Math.abs(e.clientY - start.y) && target()) target().style.translate = dx + "px 0";
+    });
+    el.addEventListener("pointerup", (e) => {
+      if (!start || !e.isPrimary) return;
+      const dx = e.clientX - start.x, dy = e.clientY - start.y, fast = e.timeStamp - start.t < 250;
+      reset();
+      if (Math.abs(dx) > Math.abs(dy) * 1.5 && Math.abs(dx) > (fast ? 40 : el.clientWidth / 4)) go(dx < 0 ? 1 : -1);
+    });
+    el.addEventListener("pointercancel", reset);
+    el.addEventListener("touchstart", (e) => {
+      if (e.touches.length > 1) reset();
+    }, { passive: true });
+  }
+
+  // src/features/visor/media.js
+  var LIMIT = 4;
+  var pool = /* @__PURE__ */ new Map();
+  var BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAAAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
+  function sharpen(v) {
+    if (!v.videoWidth) return;
+    const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
+    const c = h("canvas", { width: Math.round(v.videoWidth * k), height: Math.round(v.videoHeight * k) });
+    c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+    v.poster = c.toDataURL("image/jpeg", 0.85);
+  }
+  function drop2(it) {
+    const { el, url } = pool.get(it);
+    pool.delete(it);
+    if (el.pause) {
+      el.pause();
+      el.removeAttribute("src");
+      el.load();
+    }
+    el.remove();
+    URL.revokeObjectURL(url);
+  }
+  function acquire(it) {
+    if (pool.get(it)?.el.error) drop2(it);
+    let entry = pool.get(it);
+    if (entry) pool.delete(it);
+    else {
+      const url = URL.createObjectURL(it.file);
+      const el = h(!it.timed && !it.video ? "img" : it.audio ? "audio" : "video", { preload: "auto", playsInline: true });
+      if (el.tagName === "VIDEO") {
+        el.poster = it.thumb || BLANK;
+        el.addEventListener("loadeddata", () => {
+          if (!el.currentTime) sharpen(el);
+        }, { once: true });
+      } else if (el.tagName === "IMG") {
+        el.alt = it.file.name;
+        el.draggable = false;
+      }
+      if (el.play) watch(el);
+      el.src = url;
+      entry = { el, url };
+    }
+    pool.set(it, entry);
+    while (pool.size > LIMIT) drop2(pool.keys().next().value);
+    return entry;
+  }
+  var playing = /* @__PURE__ */ new Set();
+  function watch(el) {
+    const update = () => {
+      if (el.paused) playing.delete(el);
+      else playing.add(el);
+      window.Visor.awake("video", playing.size > 0);
+    };
+    for (const type of ["play", "pause", "ended", "emptied"]) el.addEventListener(type, update);
+  }
+  function park(el) {
+    if (el.pause) {
+      el.pause();
+      el.playbackRate = 1;
+    }
+    el.remove();
+  }
+  function clearMedia() {
+    for (const it of [...pool.keys()]) drop2(it);
   }
 
   // src/features/visor/analysis/quality/text.js
@@ -10943,7 +11105,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   // src/features/visor/viewer/viewer.js
   var wide = () => matchMedia("(min-width: 800px)").matches;
   function createViewer({ onBack, onCompare }) {
-    let list = [], at = 0, url = "", infoOpen = null;
+    let list = [], at = 0, shown = null, infoOpen = null;
     const button = (name, label, onclick, cls = "") => h("button", { type: "button", class: "vz-dark " + cls, "aria-label": label, title: label, onclick }, icon(name));
     const title = h("p", { class: "vz-vtitle" });
     const stage = h("div", { class: "vz-stage" });
@@ -10964,21 +11126,25 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       ),
       h("div", { class: "vz-vmain" }, h("div", { class: "vz-stagewrap" }, stage, prev, next), info)
     );
+    onSwipe(stage, {
+      enabled: () => list.length > 1 && !stage.classList.contains("actual"),
+      go: (step) => {
+        go(at + step);
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) stage.firstElementChild?.animate([{ translate: `${step * 35}% 0`, opacity: 0 }, { translate: "0 0", opacity: 1 }], { duration: 180, easing: "ease-out" });
+      }
+    });
     function setInfo(open3) {
       infoOpen = open3;
       info.hidden = !open3;
       infoBtn.setAttribute("aria-pressed", String(open3));
     }
     function release() {
-      const video = stage.querySelector("video,audio");
-      if (video) {
-        video.pause();
-        video.removeAttribute("src");
-        video.load();
+      if (shown) {
+        shown.gone.abort();
+        park(shown.el);
+        shown = null;
       }
       stage.replaceChildren();
-      if (url) URL.revokeObjectURL(url);
-      url = "";
     }
     function fill(it) {
       const rows = [
@@ -11022,11 +11188,16 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       release();
       at = (i + list.length) % list.length;
       const it = list[at];
-      url = URL.createObjectURL(it.file);
-      const media = it.timed || it.video ? h(it.audio ? "audio" : "video", { src: url, controls: true, playsInline: true, preload: "metadata" }) : h("img", { src: url, alt: it.file.name, onclick: () => stage.classList.toggle("actual") });
+      const { el: media } = acquire(it), gone = new AbortController();
+      shown = { el: media, gone };
+      if (media.tagName === "IMG") media.onclick = () => stage.classList.toggle("actual");
+      else {
+        media.controls = true;
+        media.muted = false;
+      }
       media.addEventListener("error", () => {
-        if (media.isConnected) media.replaceWith(h("p", { class: "vz-nopreview", text: "Este navegador no puede mostrar este archivo. Aun así puedes ver sus datos y medir su contenedor." }));
-      }, { once: true });
+        if (media.isConnected) media.replaceWith(h("p", { class: "vz-nopreview", text: "No se puede mostrar este archivo aquí. Aun así puedes ver sus datos y medir su contenedor." }));
+      }, { once: true, signal: gone.signal });
       stage.classList.remove("actual");
       stage.append(media);
       stage.querySelector(".vz-again")?.remove();
@@ -11042,6 +11213,10 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       title.textContent = `${at + 1} de ${list.length}: ${it.file.name}`;
       prev.hidden = next.hidden = list.length < 2;
       fill(it);
+      if (list.length > 1) {
+        for (const d of [1, -1]) acquire(list[(at + d + list.length) % list.length]);
+        acquire(it);
+      }
       if (it.video && it.fps == null) measureFps(it.file).then((f) => {
         it.fps = f;
         if (list[at] === it && !root2.hidden) fill(it);
@@ -11062,6 +11237,9 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         setInfo(!!options.measure || (infoOpen ?? wide()));
         go(i);
         if (options.measure) list[at].run();
+      },
+      pause() {
+        shown?.el.pause?.();
       },
       close() {
         release();
@@ -11188,14 +11366,19 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
 
   // src/features/visor/compare/stage.js
   var letter = (k) => String.fromCharCode(65 + k);
-  function createStage(items, urls) {
-    const media = items.map((it, k) => it.timed ? h(it.audio ? "audio" : "video", { src: urls[k], muted: true, playsInline: true, preload: "auto" }) : h("img", { src: urls[k], alt: it.file.name, draggable: false }));
+  function createStage(items) {
+    const held = items.map(acquire), media = held.map((x) => x.el), gone = new AbortController();
+    for (const m of media) if (m.play) {
+      m.muted = true;
+      m.controls = false;
+      if (m.currentTime) m.currentTime = 0;
+    }
     const layers = media.map((m, k) => {
       const layer = h("div", { class: "cmpv-layer" }, m, h("span", { class: "cmpv-tag", text: `${letter(k)} · ${items[k].file.name}` }));
       if (items[k].audio) layer.append(h("p", { class: "cmpv-fail", text: "♪ Audio: elige su sonido abajo para escucharlo." }));
       m.addEventListener("error", () => {
-        if (m.getAttribute("src")) layer.append(h("p", { class: "cmpv-fail", text: "Este navegador no puede mostrar este archivo." }));
-      });
+        if (m.getAttribute("src")) layer.append(h("p", { class: "cmpv-fail", text: "No se puede mostrar este archivo aquí." }));
+      }, { signal: gone.signal });
       return layer;
     });
     const handle = h("div", { class: "cmpv-handle", role: "slider", tabindex: "0", "aria-label": "Divisor de la cortina", "aria-valuemin": "0", "aria-valuemax": "100" });
@@ -11266,13 +11449,11 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       media,
       view,
       set,
+      urls: held.map((x) => x.url),
       onZoom: (z) => set({ zoom: z }),
       destroy() {
-        media.forEach((m) => {
-          if (m.pause) m.pause();
-          m.removeAttribute("src");
-          m.load?.();
-        });
+        gone.abort();
+        media.forEach(park);
       }
     };
     paint();
@@ -11297,7 +11478,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   // src/features/visor/compare/player.js
   function createPlayer(items, media, onTick) {
     const offsets = items.map(() => 0);
-    let waited = 0, t = 0, playing = false, frame = 0, previous = 0, audible = -1;
+    let waited = 0, t = 0, playing2 = false, frame = 0, previous = 0, audible = -1;
     const videos = () => items.map((it, k) => [it, media[k], k]).filter(([it]) => it.timed);
     const start = () => range(items, offsets)[0], end = () => range(items, offsets)[1];
     const fit = (v) => Math.max(start(), Math.min(v, end()));
@@ -11305,7 +11486,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       for (const [it, v, k] of videos()) v.currentTime = localTime(it, offsets[k], t);
     }
     function loop(now) {
-      if (!playing) return;
+      if (!playing2) return;
       const active = videos().filter(([it, v, k]) => !v.error && covers(it, offsets[k], t));
       const busy = ([, v]) => v.seeking || v.readyState < 3;
       waited = active.some(busy) ? waited || now : 0;
@@ -11343,10 +11524,10 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         t = end();
       }
       onTick();
-      if (playing) frame = requestAnimationFrame(loop);
+      if (playing2) frame = requestAnimationFrame(loop);
     }
     function pause() {
-      playing = false;
+      playing2 = false;
       cancelAnimationFrame(frame);
       for (const [, v] of videos()) {
         v.pause();
@@ -11358,7 +11539,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       if (!videos().length) return;
       if (t >= end() - 0.1) t = start();
       t = fit(t);
-      playing = true;
+      playing2 = true;
       previous = performance.now();
       place();
       for (const [it, v, k] of videos()) if (covers(it, offsets[k], t)) v.play().catch(() => {
@@ -11374,7 +11555,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         return t;
       },
       get playing() {
-        return playing;
+        return playing2;
       },
       get audible() {
         return audible;
@@ -11385,7 +11566,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       get start() {
         return start();
       },
-      toggle: () => playing ? pause() : play(),
+      toggle: () => playing2 ? pause() : play(),
       seek(value) {
         t = fit(value);
         place();
@@ -11503,9 +11684,9 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     let session = null;
     function open3(items, options = {}) {
       close();
-      const L = items.slice(0, 4), urls = L.map((i) => URL.createObjectURL(i.file));
-      const stage = createStage(L, urls), videos = L.some((i) => i.timed);
-      const s = session = { L, urls, stage, alive: true, search: 0 };
+      const L = items.slice(0, 4);
+      const stage = createStage(L), urls = stage.urls, videos = L.some((i) => i.timed);
+      const s = session = { L, stage, alive: true, search: 0 };
       const player = s.player = createPlayer(L, stage.media, () => tick2());
       const btn = (text, onclick, cls = "") => h("button", { type: "button", class: "cmpv-btn " + cls, text, onclick });
       const iconBtn = (name, label, onclick) => h("button", { type: "button", class: "vz-dark", "aria-label": label, title: label, onclick }, icon(name));
@@ -11797,7 +11978,6 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       session.alive = false;
       session.player.pause();
       session.stage.destroy();
-      session.urls.forEach((u) => URL.revokeObjectURL(u));
       session = null;
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {
       });
@@ -11810,6 +11990,9 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       close,
       refresh() {
         session?.refill();
+      },
+      pause() {
+        session?.player.pause();
       },
       key(e) {
         const s = session;
@@ -11896,6 +12079,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     closeGallery = openLayer(() => {
       places = [...gallery.root.querySelectorAll("*"), gallery.root].filter((el) => el.scrollTop).map((el) => [el, el.scrollTop]);
       dialog.close();
+      clearMedia();
       closeGallery = null;
       clearTimeout(idle);
     });
@@ -11973,6 +12157,12 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   });
   V3.on("rename", () => {
     if (dialog.open) gallery.render();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      viewer.pause();
+      comparator2.pause();
+    }
   });
   startNotices();
   var visorNav = V3.nav.add({ id: "visor", domId: "vz-open", order: 20, label: "Visor", bar: true, icon: "M8 5l11 7-11 7z", run: open2 });

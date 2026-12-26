@@ -36,10 +36,10 @@
     if (!window.indexedDB) { no(new Error('Este navegador no permite guardar proyectos aquí.')); return; }
     const r = indexedDB.open(DBN, 1);
     r.onupgradeneeded = () => r.result.createObjectStore(ST, { keyPath: 'id' });
-    const to = setTimeout(() => no(new Error('El navegador tarda demasiado en abrir el almacenamiento de proyectos. Cierra otras pestañas de esta app o reinicia el navegador e inténtalo otra vez.')), 15000);
+    const to = setTimeout(() => no(new Error(window.Visor.native ? 'El almacenamiento de proyectos tarda demasiado. Cierra la app del todo y vuelve a abrirla.' : 'El navegador tarda demasiado en abrir el almacenamiento de proyectos. Cierra otras pestañas de esta app o reinicia el navegador e inténtalo otra vez.')), 15000);
     r.onblocked = () => { clearTimeout(to); no(new Error('El almacenamiento está bloqueado por otra pestaña de esta app. Ciérrala e inténtalo de nuevo.')); };
     r.onsuccess = () => { clearTimeout(to); r.result.onversionchange = () => { r.result.close(); dbp = null; }; ok(r.result); };
-    r.onerror = () => { clearTimeout(to); no(r.error || new Error('No pude abrir el almacenamiento del navegador.')); };
+    r.onerror = () => { clearTimeout(to); no(r.error || new Error('No pude abrir el almacenamiento de proyectos.')); };
   }), dbp.catch(() => { dbp = null; }), dbp);
   const tx = async (mode, fn) => { const d = await db(); return new Promise((ok, no) => { const q = d.transaction(ST, mode).objectStore(ST), r = fn(q); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); };
   const dbAll = () => tx('readonly', q => q.getAll()), dbGet = id => tx('readonly', q => q.get(id)), dbPut = rec => tx('readwrite', q => q.put(rec)), dbDel = id => tx('readwrite', q => q.delete(id));
@@ -186,7 +186,7 @@
   async function createFolderProjects(list) {
     list = list.filter(x => !/(^|\/)\./.test(x.path));   // papelera de Android y demás ocultos
     try {
-      if (await V.ui.confirm('Cargaste una carpeta con ' + list.length + ' archivos. ¿La cargo solo en «Mis archivos» (rápido, sin límite de tamaño) o la guardo además como proyecto (queda guardada en el navegador, con límites de tamaño)?', { ok: 'Solo cargar', cancel: 'Crear proyecto' })) {
+      if (await V.ui.confirm('Cargaste una carpeta con ' + list.length + ' archivos. ¿La cargo solo en «Mis archivos» (rápido, sin límite de tamaño) o la guardo además como proyecto (queda guardada en ' + (window.Visor.native ? 'el teléfono' : 'el navegador') + ', con límites de tamaño)?', { ok: 'Solo cargar', cancel: 'Crear proyecto' })) {
         const fl = list.filter(x => { const seg = x.path.split('/'); return !seg.some((q, i) => q.startsWith('.') || (i === seg.length - 1 && JUNK.test(q))); }).map(x => x.file);
         await prog.show('Cargando ' + fl.length + ' archivos…'); await V.shell.ingest(fl); toast(fl.length + ' archivos cargados en «Mis archivos». No se guardó ningún proyecto.'); return;
       }
@@ -224,9 +224,9 @@
     if (made.length === 1) { toast('Proyecto «' + made[0].name + '» creado con ' + made[0].items.length + (made[0].items.length === 1 ? ' archivo.' : ' archivos.') + note); await openProject(made[0], 'replace'); addExtras(); }
     else { toast('Creé ' + made.length + ' proyectos: ' + made.map(r => '«' + r.name + '»').join(', ') + '.' + note); addExtras(); openDialog(); }
   }
-  const folderIn = t('input', { type: 'file', hidden: true, multiple: true, 'aria-label': 'Subir carpeta' }); folderIn.setAttribute('webkitdirectory', ''); document.body.append(folderIn);
-  folderIn.addEventListener('change', () => { const l = [...folderIn.files].map(f => ({ file: f, path: f.webkitRelativePath || f.name })); folderIn.value = ''; if (l.length) createFolderProjects(l).catch(e => toast(e.message || String(e), true)); });
-  const pickFolder = () => folderIn.click();
+  const folder = V.folderPicker('Subir carpeta', files => createFolderProjects(files.map(f => ({ file: f, path: f.webkitRelativePath || f.name }))).catch(err => toast(err.message || String(err), true)));
+  document.body.append(folder.input);
+  const pickFolder = folder.open;
   /* soltar una o varias carpetas en cualquier parte de la página */
   addEventListener('drop', e => {
     const items = e.dataTransfer && e.dataTransfer.items; if (!items || !items.length) return;
@@ -258,15 +258,15 @@
     const fileList = t('div', { class: 'pj-files' }, es.map(e => { const c = t('input', { type: 'checkbox', checked: e.size < BIG, id: 'pjf' + e.id }); checks.set(e.id, c); return t('label', { class: 'svg-check', htmlFor: 'pjf' + e.id }, c, ' ' + e.name + ' · ' + size(e.size) + (e.size >= BIG ? ' (grande: no se marca solo)' : '')); }));
     const inc = () => new Set([...checks].filter(([, c]) => c.checked).map(([id]) => id));
     const act = (b, fn) => async () => { b.disabled = true; try { await fn(); } catch (e) { say(e.message || String(e), true); } finally { b.disabled = false; } };
-    const bSave = t('button', { type: 'button', class: 'btn primary', text: activeRec ? 'Actualizar «' + activeRec.name + '»' : 'Guardar en este navegador' });
+    const bSave = t('button', { type: 'button', class: 'btn primary', text: activeRec ? 'Actualizar «' + activeRec.name + '»' : 'Guardar en ' + window.Visor.here + '' });
     bSave.onclick = act(bSave, async () => { const r = await saveProject(nameIn.value.trim(), inc(), activeRec && nameIn.value.trim() === activeRec.name ? activeRec.id : activeRec ? activeRec.id : null); lastSig = signature(); say('Guardado «' + r.name + '» (' + r.items.length + ' archivos, ' + size(r.bytes) + ').'); refreshBtn(); await fill(); });
     const bNew = t('button', { type: 'button', class: 'btn', text: 'Guardar como proyecto nuevo', hidden: true });
     if (active.id) {   // se lee sin bloquear el diálogo; mientras tanto no se puede guardar para no crear un duplicado por error
       bSave.disabled = true; bSave.textContent = 'Leyendo el proyecto activo…';
-      dbGet(active.id).then(r => { if (r) { activeRec = r; if (!nameIn.dataset.touched) nameIn.value = r.name; bNew.hidden = false; } }).catch(() => {}).finally(() => { bSave.disabled = false; bSave.textContent = activeRec ? 'Actualizar «' + activeRec.name + '»' : 'Guardar en este navegador'; });
+      dbGet(active.id).then(r => { if (r) { activeRec = r; if (!nameIn.dataset.touched) nameIn.value = r.name; bNew.hidden = false; } }).catch(() => {}).finally(() => { bSave.disabled = false; bSave.textContent = activeRec ? 'Actualizar «' + activeRec.name + '»' : 'Guardar en ' + window.Visor.here + ''; });
     }
     bNew.onclick = act(bNew, async () => { const r = await saveProject(nameIn.value.trim() || 'Proyecto', inc(), null); lastSig = signature(); say('Guardado como proyecto nuevo «' + r.name + '».'); refreshBtn(); await fill(); });
-    const bExp = t('button', { type: 'button', class: 'btn', text: 'Descargar como archivo .sinrastro' });
+    const bExp = t('button', { type: 'button', class: 'btn', text: (V.native ? 'Guardar' : 'Descargar') + ' como archivo .sinrastro' });
     bExp.onclick = act(bExp, async () => { const s = snapshot(inc()); if (!s.items.length) throw new Error('Marca al menos un archivo.'); await exportRecord({ name: nameIn.value.trim() || 'Proyecto', created: Date.now(), updated: Date.now(), items: s.items, open: s.open, tab: s.tab }); say('Descargado. Guárdalo donde quieras y ábrelo después con «Importar».'); });
     const auto = t('input', { type: 'checkbox', id: 'pj-auto', checked: !!(V.prefs && V.prefs.get('autoSave')), onchange: () => { V.prefs.set('autoSave', auto.checked); refreshBtn(); if (auto.checked && !active.id) say('El guardado automático empieza cuando guardes el proyecto una vez.', false); } });
     const draft = t('input', { type: 'checkbox', id: 'pj-draft', checked: draftOn(), onchange: async () => { V.prefs.set('autoDraft', draft.checked); if (!draft.checked) { try { await dbDel(DRAFT); } catch (_) { /* nada */ } } else autoDraft(true); } });
@@ -277,7 +277,7 @@
       listBox.replaceChildren(t('p', { class: 'md-info', text: 'Leyendo proyectos guardados…' }));
       const loadP = dbAll(), slow = setTimeout(() => listBox.append(t('p', { class: 'md-info', text: 'Está tardando. Es normal si tienes proyectos muy pesados: espera un momento, no se ha perdido nada.' })), 3000);
       loadP.then(() => clearTimeout(slow), () => clearTimeout(slow));
-      let recs = [], allRecs = []; try { allRecs = await loadP; recs = allRecs.filter(r => !r.auto).sort((a, b) => b.updated - a.updated); } catch (e) { listBox.replaceChildren(t('p', { class: 'alert warn', text: (e.message || 'No puedo guardar en este navegador.') + ' Puedes usar «Descargar como archivo .sinrastro».' })); bSave.disabled = bNew.disabled = true; return; }
+      let recs = [], allRecs = []; try { allRecs = await loadP; recs = allRecs.filter(r => !r.auto).sort((a, b) => b.updated - a.updated); } catch (e) { listBox.replaceChildren(t('p', { class: 'alert warn', text: (e.message || 'No puedo guardar en ' + window.Visor.here + '.') + ' Puedes usar «Descargar como archivo .sinrastro».' })); bSave.disabled = bNew.disabled = true; return; }
       if (!recs.length) listBox.replaceChildren(t('p', { class: 'md-info', text: 'Todavía no guardaste ningún proyecto.' }));
       else listBox.replaceChildren(...recs.map(r => {
         const nm = t('input', { type: 'text', class: 'pj-name', value: r.name, 'aria-label': 'Nombre del proyecto' });
@@ -290,17 +290,17 @@
         });
         const eb = t('button', { type: 'button', class: 'btn', text: 'Exportar' }); eb.onclick = act(eb, async () => { await exportRecord(r); say('Descargado «' + r.name + '.sinrastro».'); });
         const db_ = t('button', { type: 'button', class: 'btn', text: 'Borrar' });
-        db_.onclick = act(db_, async () => { if (!(await V.ui.confirm('¿Borrar el proyecto «' + r.name + '» de este navegador? No se puede deshacer.', { ok: 'Borrar', danger: true }))) return; await dbDel(r.id); if (active.id === r.id) { active.id = ''; refreshBtn(); } say('Proyecto borrado.'); await fill(); });
+        db_.onclick = act(db_, async () => { if (!(await V.ui.confirm('¿Borrar el proyecto «' + r.name + '» de ' + window.Visor.here + '? No se puede deshacer.', { ok: 'Borrar', danger: true }))) return; await dbDel(r.id); if (active.id === r.id) { active.id = ''; refreshBtn(); } say('Proyecto borrado.'); await fill(); });
         return t('div', { class: 'pj-row' + (r.id === active.id ? ' on' : '') }, nm, t('small', { text: r.items.length + (r.items.length === 1 ? ' archivo · ' : ' archivos · ') + size(r.bytes) + ' · guardado ' + when(r.updated) + (r.id === active.id ? ' · proyecto actual' : '') }), t('div', { class: 'btns' }, ob, eb, db_));
       }));
       if (navigator.storage && navigator.storage.estimate) { try { const q = await navigator.storage.estimate(); const aut = allRecs.filter(r => r.auto), au = aut.reduce((a, r) => a + (r.bytes || 0), 0), pj = recs.reduce((a, r) => a + (r.bytes || 0), 0), other = Math.max(0, (q.usage || 0) - au - pj);
-          usage.textContent = 'Espacio del navegador usado: ' + size(q.usage || 0) + (q.quota ? ' de unos ' + size(q.quota) : '') + '. Proyectos guardados: ' + size(pj) + ' · copias automáticas de recuperación: ' + size(au) + ' · otros (la propia aplicación y los análisis del visor): ' + size(other) + '.' + (q.quota && q.usage / q.quota > .85 ? ' ⚠ Queda poco espacio: puede que no se puedan guardar ni abrir proyectos pesados. Borra los que no necesites.' : '');
+          usage.textContent = (V.native ? 'Espacio de la app usado: ' : 'Espacio del navegador usado: ') + size(q.usage || 0) + (q.quota ? ' de unos ' + size(q.quota) : '') + '. Proyectos guardados: ' + size(pj) + ' · copias automáticas de recuperación: ' + size(au) + ' · otros (la propia aplicación y los análisis del visor): ' + size(other) + '.' + (q.quota && q.usage / q.quota > .85 ? ' ⚠ Queda poco espacio: puede que no se puedan guardar ni abrir proyectos pesados. Borra los que no necesites.' : '');
           if (aut.length) usage.append(' ', t('button', { type: 'button', class: 'btn sm', text: 'Borrar copias automáticas', onclick: async () => { if (!await window.Visor.ui.confirm('Se borrarán las copias automáticas de recuperación (no tus proyectos). Si luego se cierra una pestaña por error, no podrás recuperar ese trabajo. ¿Continuar?')) return; for (const r of aut) await dbDel(r.id).catch(() => {}); say('Copias automáticas borradas.'); fill(); } })); } catch (_) { /* sin dato */ } }
     }
     const autoRows = t('details', { class: 'pj-adv' }, t('summary', { text: 'Copias de seguridad automáticas' }),
-      t('div', { class: 'cfg-row' }, draft, t('label', { htmlFor: 'pj-draft' }, t('b', { text: 'Copia automática de seguridad' }), t('small', { text: 'Guarda sola, en este navegador, lo que tienes abierto (con tus ediciones y la referencia) por si el PC se reinicia o se cierra la pestaña. Al volver a abrir la app te ofrece recuperarlo.' }))),
+      t('div', { class: 'cfg-row' }, draft, t('label', { htmlFor: 'pj-draft' }, t('b', { text: 'Copia automática de seguridad' }), t('small', { text: 'Guarda sola, en ' + window.Visor.here + ', lo que tienes abierto (con tus ediciones y la referencia) por si el PC se reinicia o se cierra la pestaña. Al volver a abrir la app te ofrece recuperarlo.' }))),
       t('div', { class: 'cfg-row' }, auto, t('label', { htmlFor: 'pj-auto' }, t('b', { text: 'Guardado automático de este proyecto' }), t('small', { text: 'Mientras lo tengas activo, los cambios se guardan solos cada pocos segundos y al cerrar la pestaña.' }))));
-    dlg.append(t('div', { class: 'pj-head' }, t('h2', { text: 'Proyectos' }), t('p', { class: 'md-info', text: 'Todo se guarda solo en este navegador; no se sube nada. Tú decides qué guardar y puedes borrarlo cuando quieras.' })),
+    dlg.append(t('div', { class: 'pj-head' }, t('h2', { text: 'Proyectos' }), t('p', { class: 'md-info', text: 'Todo se guarda solo en ' + window.Visor.here + '; no se sube nada. Tú decides qué guardar y puedes borrarlo cuando quieras.' })),
       t('section', { class: 'pj-sec' }, t('div', { class: 'pj-sech' }, t('h3', { text: 'Mis proyectos', class: 'pj-h' }), t('div', { class: 'pj-tools' },
         t('button', { type: 'button', class: 'btn sm', text: 'Subir carpeta…', title: 'Cada carpeta se guarda como un proyecto (también puedes arrastrar una o varias carpetas a la página)', onclick: () => { dlg.close(); pickFolder(); } }),
         t('button', { type: 'button', class: 'btn sm', text: 'Importar…', title: 'Abrir un archivo .sinrastro', onclick: () => imp.click() }), imp)), listBox),

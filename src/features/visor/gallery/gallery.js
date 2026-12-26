@@ -83,21 +83,20 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
 
   const dups = createDuplicates({ onOpen, onCompare: (list, review) => onCompare(list, { review }), onChange: () => render() });
   /* la carpeta solo se lee: nada se copia ni se guarda */
-  const folder = h('input', { type: 'file', hidden: true, multiple: true, webkitdirectory: true, 'aria-label': 'Elegir carpeta para analizar', onchange: () => {
-    const media = [...folder.files].filter(isMediaFile);
-    folder.value = '';
+  const folder = V.folderPicker('Elegir carpeta para analizar', files => {
+    const media = files.filter(isMediaFile);
     ui.note = media.length ? '' : 'Esa carpeta no tiene fotos, videos ni audios.';
     V.workspace.add(media, { quiet: true });
     render();
-  } });
-  const openFolder = () => folder.click();
+  });
+  const openFolder = folder.open;
   const keepBar = h('div', { class: 'vz-status' }, h('span', { text: '¿Recordar el análisis para no repetirlo la próxima vez? Si el teléfono cierra la app, al volver a elegir la carpeta no empieza de cero. Guarda miniaturas, no tus archivos.' }),
     textBtn('Recordar', () => { remember(); render(); }, 'vz-small'));
   const root = h('section', { class: 'vz-gallery' },
     h('header', { class: 'vz-bar' },
       button('btn vz-icon', 'Cerrar el visor', onClose, icon('back')),
       h('div', { class: 'vz-title' }, h('h2', { text: 'Visor' }), count),
-      textBtn('Carpeta', openFolder), folder),
+      textBtn('Carpeta', openFolder), folder.input),
     h('nav', { class: 'vz-tabs', 'aria-label': 'Qué mostrar' }, tabs, marked),
     statusBar, body, selBar, dups.bar);
   body.append(h('div', { class: 'vz-tools' }, search, sort, dir, filterBtn,
@@ -128,10 +127,10 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
         const x = e.clientX, y = e.clientY;
         finger.cancel = () => clearTimeout(timer);
         finger.move = m => { if (Math.hypot(m.clientX - x, m.clientY - y) > 8) clearTimeout(timer); };
-        timer = setTimeout(() => { if (!finger.moved && !finger.stopping) { held = true; finger.held = true; toggle(it); } }, 550);
+        timer = setTimeout(() => { if (!finger.moved && !finger.stopping) { held = true; finger.held = true; navigator.vibrate?.(15); toggle(it); } }, 550);
       },
       oncontextmenu: e => e.preventDefault(),
-    }, it.thumb ? h('img', { src: it.thumb, alt: '', loading: 'lazy' }) : h('span', { class: 'vz-noimg', text: it.audio ? '♪' : (it.file.name.split('.').pop() || '?').toUpperCase() }), it.timed && it.duration ? h('span', { class: 'vz-dur', text: fmt.duration(it.duration) }) : null);
+    }, it.thumb ? h('img', { src: it.thumb, alt: '', loading: 'lazy', decoding: 'async' }) : h('span', { class: 'vz-noimg', text: it.audio ? '♪' : (it.file.name.split('.').pop() || '?').toUpperCase() }), it.timed && it.duration ? h('span', { class: 'vz-dur', text: fmt.duration(it.duration) }) : null);
     for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) open.addEventListener(ev, () => clearTimeout(timer));
     const check = button('vz-check', (on ? 'Quitar de la selección ' : 'Seleccionar ') + it.file.name, e => toggle(it, e.shiftKey), icon('check'));
     check.setAttribute('aria-pressed', String(on));

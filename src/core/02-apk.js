@@ -2,6 +2,8 @@
 (() => {
   const cap = window.Capacitor;
   if (!cap?.isNativePlatform?.()) return;
+  document.documentElement.classList.add('apk');
+  navigator.storage?.persist?.();   // que Android no borre los proyectos si falta espacio
   // la app ya va instalada: sin service worker, para no servir una versión vieja tras actualizar
   if (navigator.serviceWorker) navigator.serviceWorker.register = () => Promise.resolve();
   window.showSaveFilePicker = undefined;   // un solo camino de guardado dentro del APK

@@ -179,3 +179,14 @@ Sin comprobar: en el teléfono con la carpeta real.
 - `apk/` envuelve `docs/` (ya compilado) y `.github/workflows/apk.yml` genera un APK de depuración en GitHub Actions.
 - `src/core/02-apk.js` solo actúa dentro del APK: guarda en `Documentos/Sin rastro` lo que en la web se descarga.
 - Pendiente: probar en el teléfono; acceso persistente a carpetas (el botón «Carpeta» no está adaptado); borrar de la galería; firma fija para actualizar sin desinstalar.
+
+## 14. APK en el teléfono (25 dic 2026)
+- `features/visor/media.js`: reserva de 4 reproductores compartida por visor y comparador; pone `poster` (sin él Android dibuja su ▶ estirado). Se libera al cerrar el Visor.
+- Modos del comparador en fila propia en móvil. Proyectos respeta áreas seguras (`--safe-area-inset-*` de Capacitor 8 con `env()` de respaldo).
+- `Visor.native` / `Visor.here` para textos según APK o web. Vibración al mantener pulsado; pausa en segundo plano.
+- Comprobado: `npm test` (19) y Chromium 360 px simulando el APK. Falta en el teléfono.
+
+## 15. Funciones nativas (25 dic 2026)
+- `apk/java/AdentroPlugin.java`: selector de carpetas, recibir «Compartir», pantalla encendida. Entrega archivos por el selector del WebView (File reales, sin copiar). Sin compilar ni probar en Android.
+- `Visor.folderPicker` es el único camino para carpetas; `Visor.awake(motivo, sí/no)` el único para la pantalla.
+- `features/visor/swipe.js`: deslizar en el visor; transiciones en `visor.css`.

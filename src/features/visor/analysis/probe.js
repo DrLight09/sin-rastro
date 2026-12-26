@@ -51,7 +51,7 @@ async function sampleVideo(el, it, stopped, progress) {
   total = times.size + 6;
   for (const t of [...times].sort((a, b) => a - b)) {
     it.s.push({ t, f: await at(t) });
-    if (t === 0) it.thumb = thumbnail(el, it.w, it.h);
+    if (t <= 1) it.thumb = thumbnail(el, it.w, it.h);
   }
   for (let k = 0; k < 6; k++) {
     let t = D - .5 - k, f = null, tries = 0;

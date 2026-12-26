@@ -22,9 +22,9 @@ export function createCompare({ onClose }) {
 
   function open(items, options = {}) {
     close();
-    const L = items.slice(0, 4), urls = L.map(i => URL.createObjectURL(i.file));
-    const stage = createStage(L, urls), videos = L.some(i => i.timed);
-    const s = session = { L, urls, stage, alive: true, search: 0 };
+    const L = items.slice(0, 4);
+    const stage = createStage(L), urls = stage.urls, videos = L.some(i => i.timed);
+    const s = session = { L, stage, alive: true, search: 0 };
     const player = s.player = createPlayer(L, stage.media, () => tick());
 
     const btn = (text, onclick, cls = '') => h('button', { type: 'button', class: 'cmpv-btn ' + cls, text, onclick });
@@ -229,7 +229,6 @@ export function createCompare({ onClose }) {
     session.alive = false;
     session.player.pause();
     session.stage.destroy();
-    session.urls.forEach(u => URL.revokeObjectURL(u));
     session = null;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     root.replaceChildren();
@@ -239,6 +238,7 @@ export function createCompare({ onClose }) {
   return {
     root, open, close,
     refresh() { session?.refill(); },
+    pause() { session?.player.pause(); },
     key(e) {
       const s = session;
       if (!s || e.target.matches('input,select,textarea,.cmpv-handle') || e.ctrlKey || e.metaKey || e.altKey) return;

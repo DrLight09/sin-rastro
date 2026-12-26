@@ -1,16 +1,17 @@
 /* El escenario: los mismos elementos de imagen/video en los tres modos; solo cambia cómo se colocan. */
 import { h } from '../../../shared/dom.js';
 
+import { acquire, park } from '../media.js';
+
 export const letter = k => String.fromCharCode(65 + k);
 
-export function createStage(items, urls) {
-  const media = items.map((it, k) => it.timed
-    ? h(it.audio ? 'audio' : 'video', { src: urls[k], muted: true, playsInline: true, preload: 'auto' })
-    : h('img', { src: urls[k], alt: it.file.name, draggable: false }));
+export function createStage(items) {
+  const held = items.map(acquire), media = held.map(x => x.el), gone = new AbortController();
+  for (const m of media) if (m.play) { m.muted = true; m.controls = false; if (m.currentTime) m.currentTime = 0; }
   const layers = media.map((m, k) => {
     const layer = h('div', { class: 'cmpv-layer' }, m, h('span', { class: 'cmpv-tag', text: `${letter(k)} · ${items[k].file.name}` }));
     if (items[k].audio) layer.append(h('p', { class: 'cmpv-fail', text: '♪ Audio: elige su sonido abajo para escucharlo.' }));
-    m.addEventListener('error', () => { if (m.getAttribute('src')) layer.append(h('p', { class: 'cmpv-fail', text: 'Este navegador no puede mostrar este archivo.' })); });
+    m.addEventListener('error', () => { if (m.getAttribute('src')) layer.append(h('p', { class: 'cmpv-fail', text: 'No se puede mostrar este archivo aquí.' })); }, { signal: gone.signal });
     return layer;
   });
   const handle = h('div', { class: 'cmpv-handle', role: 'slider', tabindex: '0', 'aria-label': 'Divisor de la cortina', 'aria-valuemin': '0', 'aria-valuemax': '100' });
@@ -75,9 +76,9 @@ export function createStage(items, urls) {
   });
 
   const api = {
-    root, media, view, set,
+    root, media, view, set, urls: held.map(x => x.url),
     onZoom: z => set({ zoom: z }),
-    destroy() { media.forEach(m => { if (m.pause) m.pause(); m.removeAttribute('src'); m.load?.(); }); },
+    destroy() { gone.abort(); media.forEach(park); },
   };
   paint();
   return api;

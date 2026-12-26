@@ -122,7 +122,7 @@ dl.rows dd{margin:0;overflow-wrap:anywhere;font-family:var(--font-mono);font-siz
 pre.raw{margin:0;max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:.8125rem/1.5 var(--font-mono);background:var(--bg);padding:10px;border-radius:4px}
 .limits ul{margin:8px 0 0;padding-left:20px}
 
-.actionbar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line-strong);padding:12px 20px calc(12px + env(safe-area-inset-bottom))}
+.actionbar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line-strong);padding:12px 20px calc(12px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}
 .actionbar .in{max-width:840px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;justify-content:space-between}
 #status{margin:0;font-size:.9375rem;color:var(--muted);flex:1 1 220px}
 #status.bad{color:var(--err-ink)}

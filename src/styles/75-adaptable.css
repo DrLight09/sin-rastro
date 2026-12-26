@@ -6,7 +6,7 @@
 @media(max-width:600px){header .hd-btn#pj-open span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 .btns.md-tog{display:flex;flex-wrap:wrap;gap:4px;width:100%}
 .btns.md-tog .btn{flex:1 0 auto;min-width:0}
-.toasts{position:fixed;z-index:1000;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;gap:6px;max-width:min(26rem,calc(100% - 16px))}
+.toasts{position:fixed;z-index:1000;right:8px;bottom:calc(8px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));display:grid;gap:6px;max-width:min(26rem,calc(100% - 16px))}
 .toast{display:flex;gap:6px;padding:8px;border-radius:8px;border-left:6px solid #c62828;background:Canvas;color:CanvasText;box-shadow:0 4px 16px #0006}
 .toast.warn{border-color:#d68100}.toast.ok{border-color:#2e7d32}
 .toast button{background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}

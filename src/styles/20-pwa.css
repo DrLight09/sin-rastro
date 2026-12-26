@@ -5,4 +5,12 @@
 .brand-tag{flex:1;font-weight:600;color:var(--muted);letter-spacing:.01em}
 .brand .btn{min-height:40px;padding:0 14px;font-size:.9375rem}
 #toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;max-width:min(92vw,520px);padding:12px 16px;border-radius:8px;background:var(--ink);color:var(--bg);box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:.9375rem}
-@media (display-mode:standalone){body{padding-top:env(safe-area-inset-top)}}
+@media (display-mode:standalone){body{padding-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px))}}
+
+/* el APK no se anuncia como «standalone», pero también dibuja bajo la barra de estado */
+.apk body{padding-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px))}
+/* franja opaca: al desplazarse, el contenido no pasa por debajo de la barra de estado */
+.apk body::before,dialog.pj-dlg::before{content:"";position:fixed;z-index:39;inset:0 0 auto;height:var(--safe-area-inset-top,env(safe-area-inset-top,0px));background:var(--bg)}
+dialog.pj-dlg::before{background:inherit}
+.shared-files{position:fixed;z-index:50;left:16px;right:16px;bottom:calc(84px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}
+.shared-files[hidden]{display:none}

@@ -1,5 +1,5 @@
 .cmpv{display:flex;flex-direction:column;height:100%;min-height:0;background:#110f14;color:#f2f4f3;color-scheme:dark}
-.cmpv-bar{flex:none;display:flex;align-items:center;gap:8px;position:static;margin:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:none}
+.cmpv-bar{flex:none;display:flex;align-items:center;gap:8px;position:static;margin:0;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 8px) 10px 8px;background:none}
 .cmpv-space{flex:1}
 .cmpv-seg{display:flex;gap:2px;padding:3px;background:#ffffff14;border-radius:12px}
 .cmpv .cmpv-btn{min-height:38px;padding:0 12px;font:inherit;font-size:.875rem;font-weight:600;color:#f2f4f3;background:#ffffff14;border:0;border-radius:9px;cursor:pointer}
@@ -30,7 +30,7 @@
 .cmpv-status{margin:0;padding:4px 12px;min-height:1.6em;text-align:center;font-size:.8125rem;opacity:.8}
 .cmpv-offsets{display:grid;justify-items:center;gap:6px;padding:4px 10px}
 .cmpv-offset{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;font-size:.875rem}
-.cmpv-transport{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:6px 12px calc(env(safe-area-inset-bottom,0px) + 10px)}
+.cmpv-transport{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:6px 12px calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 10px)}
 .cmpv-time{flex:1;min-width:12rem;display:flex;align-items:center;gap:8px}
 .cmpv-seek{flex:1;min-width:0;accent-color:var(--accent)}
 .cmpv-clock{font-size:.8125rem;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -67,7 +67,7 @@
 .cmpv-review{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 10px 8px}
 .cmpv .cmpv-review .cmpv-keep{background:var(--accent);color:var(--on-accent)}
 .cmpv .cmpv-btn:disabled{opacity:.35}
-@media(max-width:520px){.cmpv-review .cmpv-space{flex-basis:100%}.cmpv-seg .cmpv-btn{font-size:.8rem}.cmpv .cmpv-seg .cmpv-btn{padding:0 6px}}
+@media(max-width:520px){.cmpv-review .cmpv-space{flex-basis:100%}}
 .cmpv .cmpv-review .cmpv-keep{min-width:44px}
 .cmpv-nav{display:flex;align-items:center;gap:6px}
 @media(max-width:700px){
@@ -79,5 +79,10 @@
 }
 /* tres o cuatro archivos: cuadrícula de dos columnas, no tiras delgadas */
 .cmpv-stage[data-mode=side]:has(>.cmpv-layer:nth-child(3)):not(.portrait){grid-template-columns:repeat(2,minmax(0,1fr))}
-@media(max-width:480px){.cmpv-bar{gap:4px;padding-left:6px;padding-right:6px}.cmpv-bar .cmpv-seg{min-width:0;flex:1}.cmpv-bar .cmpv-seg button{padding-left:5px;padding-right:5px;flex:1;font-size:.75rem}}
-@media(max-width:480px){.cmpv-bar .cmpv-seg button{white-space:nowrap;font-size:.72rem;padding-left:3px;padding-right:3px}}
+/* en el teléfono los modos van en su propia fila, en cuatro columnas iguales */
+@media(max-width:799px){
+  .cmpv-bar{flex-wrap:wrap}
+  .cmpv-bar .cmpv-seg{order:1;flex:1 0 100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .cmpv .cmpv-bar .cmpv-seg .cmpv-btn{min-height:44px;padding:0 2px;font-size:.78rem;line-height:1.15}
+  .cmpv .cmpv-bar .cmpv-seg .cmpv-btn[aria-pressed=true]{background:#f2f4f3}
+}

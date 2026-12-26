@@ -14,12 +14,12 @@ body:not(.has-files) #drop .drop-ico{width:48px;height:48px;margin-bottom:8px;ba
 #caps button:active{transform:scale(.96)}
 #caps button:focus-visible,.appnav button:focus-visible{outline:3px solid var(--accent)}
 @media(max-width:700px){
-  body:not(.has-files):not(.mode-host) .appnav{display:flex;position:fixed;z-index:40;inset:auto 0 0;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
+  body:not(.has-files):not(.mode-host) .appnav{display:flex;position:fixed;z-index:40;inset:auto 0 0;padding:6px 4px calc(6px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));background:var(--surface);border-top:1px solid var(--line)}
   .appnav button{flex:1;display:grid;justify-items:center;gap:2px;border:0;background:none;color:var(--muted);font:600 .75rem var(--font-ui);padding:4px 0;cursor:pointer}
   .appnav button[aria-current]{color:var(--accent)}
   .appnav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
   body:not(.has-files):not(.mode-host) header :is(#pj-open,#cfg-open,#vz-open){display:none}
-  body:not(.has-files) .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  body:not(.has-files) .wrap{padding-bottom:calc(84px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}
 }
 #caps li{margin:0;align-self:stretch}
 @media(max-width:700px){
@@ -27,7 +27,7 @@ body:not(.has-files) #drop .drop-ico{width:48px;height:48px;margin-bottom:8px;ba
   body.has-files .wrap>header .logo{display:none}
 }
 .appmore{display:none!important}
-.appmenu{position:fixed;inset:calc(env(safe-area-inset-top,0px) + 56px) 10px auto auto;margin:0;padding:6px;min-width:220px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);box-shadow:0 10px 30px #0004}
+.appmenu{position:fixed;inset:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 56px) 10px auto auto;margin:0;padding:6px;min-width:220px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);box-shadow:0 10px 30px #0004}
 .appmenu button{display:block;width:100%;min-height:48px;padding:0 14px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .appmenu button:active{background:var(--tint)}
 @media(max-width:700px){

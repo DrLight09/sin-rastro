@@ -5,7 +5,24 @@
    ===================================================================== */
 window.Visor = (() => {
   'use strict';
+  const native = !!window.Capacitor?.isNativePlatform?.(), here = native ? 'este teléfono' : 'este navegador';
   const ext = n => (String(n).split('.').pop() || '').toLowerCase();
+
+  /* ---- pantalla encendida mientras alguien la necesite ---- */
+  const reasons = new Set();
+  let lock = null;
+  async function screen() {
+    const on = reasons.size > 0, plugin = native && window.Capacitor.Plugins.Adentro;
+    if (plugin) return plugin.keepAwake({ on });
+    if (!on) { lock?.release().catch(() => {}); lock = null; }
+    else if (!lock || lock.released) lock = await navigator.wakeLock?.request('screen').catch(() => null);
+  }
+  function awake(reason, on) {
+    if (on === reasons.has(reason)) return;
+    if (on) reasons.add(reason); else reasons.delete(reason);
+    screen();
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && reasons.size) screen(); });
 
   /* ---- eventos mínimos ---- */
   const subs = {};
@@ -94,5 +111,5 @@ window.Visor = (() => {
   const is = (e, ...k) => k.includes(e.kind);
   const all = (es, ...k) => es.length > 0 && es.every(e => k.includes(e.kind));
 
-  return { ext, on, emit, kinds, workspace, actions, is, all, shell: { ingest() { throw new Error('Visor.shell aún no está listo'); } } };
+  return { native, here, awake, ext, on, emit, kinds, workspace, actions, is, all, shell: { ingest() { throw new Error('Visor.shell aún no está listo'); } } };
 })();

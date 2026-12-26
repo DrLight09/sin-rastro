@@ -1,0 +1,154 @@
+package io.github.drlight09.adentro;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.DocumentsContract;
+import android.provider.DocumentsContract.Document;
+import android.view.WindowManager;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebView;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult;
+import com.getcapacitor.BridgeWebChromeClient;
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import java.util.ArrayList;
+import java.util.List;
+
+/* Carpetas y archivos compartidos llegan a la página por su propio selector de archivos:
+   son File reales que se leen bajo demanda, sin copiar nada a memoria ni al almacenamiento. */
+@CapacitorPlugin(name = "Adentro")
+public class AdentroPlugin extends Plugin {
+    private static final int LIMIT = 20000;
+    private ActivityResultLauncher<Intent> tree;
+    private ValueCallback<Uri[]> waiting;
+    private final List<String> paths = new ArrayList<>();
+    private final List<Uri> shared = new ArrayList<>();
+
+    @Override
+    public void load() {
+        tree = getActivity().registerForActivityResult(new StartActivityForResult(), result -> {
+            Intent data = result.getData();
+            if (result.getResultCode() != Activity.RESULT_OK || data == null || data.getData() == null) {
+                deliver(null);
+                return;
+            }
+            Uri root = data.getData();
+            new Thread(() -> {
+                List<Uri> uris = new ArrayList<>();
+                List<String> found = new ArrayList<>();
+                try {
+                    String id = DocumentsContract.getTreeDocumentId(root);
+                    String name = id.substring(Math.max(id.lastIndexOf('/'), id.lastIndexOf(':')) + 1);
+                    walk(root, id, name.isEmpty() ? "Carpeta" : name, uris, found);
+                } catch (Exception e) {
+                    android.util.Log.e("Adentro", "No pude leer la carpeta", e);
+                }
+                getActivity().runOnUiThread(() -> {
+                    paths.clear();
+                    paths.addAll(found);
+                    deliver(uris.toArray(new Uri[0]));
+                });
+            }).start();
+        });
+
+        getBridge().getWebView().setWebChromeClient(new BridgeWebChromeClient(getBridge()) {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, WebChromeClient.FileChooserParams params) {
+                String accept = String.join(",", params.getAcceptTypes());
+                if (accept.contains("application/x-carpeta")) {
+                    deliver(null);
+                    waiting = callback;
+                    tree.launch(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE));
+                    return true;
+                }
+                if (accept.contains("application/x-compartido")) {
+                    callback.onReceiveValue(shared.toArray(new Uri[0]));
+                    shared.clear();
+                    return true;
+                }
+                return super.onShowFileChooser(view, callback, params);
+            }
+        });
+        take(getActivity().getIntent());
+    }
+
+    private void deliver(Uri[] uris) {
+        if (waiting != null) waiting.onReceiveValue(uris);
+        waiting = null;
+    }
+
+    private void walk(Uri root, String id, String path, List<Uri> uris, List<String> found) {
+        String[] columns = { Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE };
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(root, id);
+        try (Cursor c = getContext().getContentResolver().query(children, columns, null, null, null)) {
+            while (c != null && c.moveToNext() && uris.size() < LIMIT) {
+                String name = c.getString(1);
+                if (name == null || name.startsWith(".")) continue;
+                if (Document.MIME_TYPE_DIR.equals(c.getString(2))) {
+                    walk(root, c.getString(0), path + "/" + name, uris, found);
+                } else {
+                    uris.add(DocumentsContract.buildDocumentUriUsingTree(root, c.getString(0)));
+                    found.add(path + "/" + name);
+                }
+            }
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void take(Intent intent) {
+        if (intent == null || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        List<Uri> in = new ArrayList<>();
+        if (Intent.ACTION_SEND.equals(intent.getAction())) {
+            Uri one = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (one != null) in.add(one);
+        } else if (Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())) {
+            ArrayList<Uri> many = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            if (many != null) in.addAll(many);
+        }
+        // solo contenido de otras apps: nunca rutas que apunten a los datos propios
+        in.removeIf(u -> !"content".equals(u.getScheme()) || String.valueOf(u.getAuthority()).startsWith(getContext().getPackageName()));
+        if (in.isEmpty()) return;
+        shared.clear();
+        shared.addAll(in);
+        intent.setAction(null);
+        notifyListeners("compartido", count(), true);
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        take(intent);
+    }
+
+    private JSObject count() {
+        return new JSObject().put("total", shared.size());
+    }
+
+    @PluginMethod
+    public void paths(PluginCall call) {
+        call.resolve(new JSObject().put("paths", new JSArray(paths)));
+    }
+
+    @PluginMethod
+    public void pending(PluginCall call) {
+        call.resolve(count());
+    }
+
+    @PluginMethod
+    public void keepAwake(PluginCall call) {
+        boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        getActivity().runOnUiThread(() -> {
+            if (on) getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            call.resolve();
+        });
+    }
+}

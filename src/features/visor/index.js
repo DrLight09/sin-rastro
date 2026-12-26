@@ -2,6 +2,7 @@
 import { h } from '../../shared/dom.js';
 import { createGallery } from './gallery/gallery.js';
 import { createViewer } from './viewer/viewer.js';
+import { clearMedia } from './media.js';
 import { openSettings } from './settings.js';
 import { startNotices } from './notify.js';
 import { createCompare } from './compare/compare.js';
@@ -45,7 +46,7 @@ function open() {
   dialog.showModal();
   requestAnimationFrame(() => places.forEach(([el, y]) => { el.scrollTop = y; }));
   closeGallery = openLayer(() => { places = [...gallery.root.querySelectorAll('*'), gallery.root].filter(el => el.scrollTop).map(el => [el, el.scrollTop]);
-    dialog.close(); closeGallery = null; clearTimeout(idle); });   // el análisis sigue: solo «Detener» lo para
+    dialog.close(); clearMedia(); closeGallery = null; clearTimeout(idle); });   // el análisis sigue: solo «Detener» lo para
   gallery.render();
   sync().then(findNow);
 }
@@ -107,6 +108,9 @@ let painting = 0;   // repintar la cuadrícula en cada avance la hacía parpadea
 subscribe(() => { painting ||= setTimeout(() => { painting = 0; if (dialog.open && !gallery.root.hidden) gallery.render(); }, 150); });
 V.on('change', () => { if (dialog.open || state.busy || flag('sr-mm-bg')) sync().then(findNow); });
 V.on('rename', () => { if (dialog.open) gallery.render(); });
+
+/* al pasar a segundo plano no se sigue reproduciendo ni gastando batería */
+document.addEventListener('visibilitychange', () => { if (document.hidden) { viewer.pause(); comparator.pause(); } });
 
 /* navegación principal */
 startNotices();
