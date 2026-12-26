@@ -66,7 +66,7 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
 
   const status = h('span', { role: 'status' });
   const stop = textBtn('Detener', stopWork, 'vz-small');
-  const again = textBtn('Reintentar', retry, 'vz-small');
+  const again = textBtn('Continuar', retry, 'vz-small');
   const meter = h('progress', { max: 1, 'aria-label': 'Progreso del análisis' });
   const statusBar = h('div', { class: 'vz-status' }, status, stop, again, meter);
   const grid = h('div', { class: 'vz-grid' });

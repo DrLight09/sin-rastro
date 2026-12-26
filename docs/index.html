@@ -1121,6 +1121,14 @@ dialog::backdrop{background:rgba(10,16,13,.5);backdrop-filter:blur(3px)}
 header{flex-wrap:wrap;row-gap:6px}
 @media(min-width:700px){header{margin-inline:calc(50% - 50vw);padding-inline:max(20px,calc(50vw - 600px))}html{overflow-x:clip}}
 @media(max-width:760px){header .hd-t{display:none}header .hd-btn{padding:0 10px;min-width:40px;justify-content:center}#pwa-install{padding:0 10px}}
+
+/* aviso de carpeta: a todo lo ancho y con un botón que se vea en ambos temas */
+#toast.scan-toast{left:12px;right:12px;transform:none;max-width:none;display:flex;align-items:center;gap:12px}
+#toast.scan-toast span{flex:1}
+#toast.scan-toast .btn{flex:none;background:var(--accent);border-color:var(--accent);color:#fff}
+/* con la barra abajo son pantallas, no ventanas: sobran «Cerrar» y la flecha */
+.pj-dlg.has-nav{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0}
+.has-nav .pj-foot,.vz.has-nav [aria-label="Cerrar el visor"]{display:none}
 /* Inicio tipo app */
 .appnav{display:none}
 body:not(.has-files):not(.mode-host) :is(.intro-links,#intro details,.drop-types){display:none}
@@ -8297,6 +8305,7 @@ window.Visor = (() => {
     if (!box) {
       box = Object.assign(document.createElement('div'), { id: 'toast' });
       box.setAttribute('role', 'status');
+      box.className = 'scan-toast';
       const stop = Object.assign(document.createElement('button'), { type: 'button', className: 'btn sm', textContent: 'Cancelar', onclick: () => plugin.cancelScan() });
       box.append(document.createElement('span'), ' ', stop);
     }
@@ -8304,7 +8313,7 @@ window.Visor = (() => {
     const host = [...document.querySelectorAll('dialog[open]')].pop() || document.body;
     if (box.parentNode !== host) host.append(box);
     full = e.full;
-    box.firstChild.textContent = e.done ? `Abriendo ${e.total} archivos…` : `Leyendo la carpeta: ${e.total} archivos`;
+    box.firstChild.textContent = e.done ? `Abriendo ${e.total} archivos, un momento…` : `Leyendo la carpeta: ${e.total} archivos`;
     if (e.done) box.lastChild.remove();
   }
   plugin.addListener('carpeta', scanning);
@@ -8658,7 +8667,7 @@ window.Visor = (() => {
         V.canInstall?.() ? opt('showInstall', 'Botón «Instalar app»', 'En la barra superior.') : null),
       group('Almacenamiento',
         row('Espacio usado por la app', total),
-        row('Proyectos', proj, t('button', { type: 'button', class: 'btn', text: 'Administrar', onclick: () => { close(); setTimeout(() => V.projects.openDialog(), 100); } })),
+        row('Proyectos', proj, t('button', { type: 'button', class: 'btn', text: 'Administrar', onclick: () => document.querySelector('.appnav [data-id="projects"]').click() })),
         row('Copia automática', t('small', { text: 'Permite recuperar el trabajo y sus análisis.' }), toggle('cfg-draft', P.autoDraft !== false, async v => {
           prefs.set('autoDraft', v);
           if (!v) for (const r of await autos()) await V.projects.remove(r.id);
@@ -9121,7 +9130,8 @@ window.Visor = (() => {
         : t('p', { class: 'md-info', text: 'La bandeja está vacía: sube archivos para poder guardarlos.' }),
       msg, es.length ? autoRows : '', usage,
       t('div', { class: 'btns pj-foot' }, t('button', { type: 'button', class: 'btn primary', text: 'Cerrar', onclick: () => dlg.close() })));
-    dlg.addEventListener('close', () => dlg.remove());
+    const close = V.router.openLayer(() => dlg.close(), 5);   // «atrás» del teléfono vuelve a Inicio
+    dlg.addEventListener('close', () => { close(); dlg.remove(); });
     document.body.append(dlg); dlg.showModal(); fill();
   }
   /* pregunta con dos opciones y «Cancelar» dentro de la misma ventana */
@@ -10109,6 +10119,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   var keepAwake = (on) => V.awake("analisis", on);
   var stopWork = () => {
     stop = true;
+    state.halted = true;
   };
   var stopped = () => stop;
   var mediaEntries = () => V.workspace.entries.filter((e) => isMediaFile(e.file));
@@ -10216,7 +10227,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     }
     syncing = true;
     if (state.busy === "dups") {
-      if (mediaEntries().every((e) => cache.has(e.id))) {
+      if (mediaEntries().length && mediaEntries().every((e) => cache.has(e.id))) {
         syncing = false;
         rebuild();
         emit();
@@ -10251,6 +10262,11 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       const work = async () => {
         while (next < list.length && !stop) {
           const n = next++, e = list[n];
+          const gone = () => !V.workspace.entries.some((x) => x.id === e.id);
+          if (gone()) {
+            done += weight(e);
+            continue;
+          }
           const say = (part) => {
             const left = timeLeft(Date.now() - since, n + part, list.length);
             state.ratio = (done + part * weight(e)) / total;
@@ -10260,10 +10276,10 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
           say(0);
           await pause();
           try {
-            const r = await probe(e.file, stopped, say).catch(async (err) => {
+            const r = await probe(e.file, () => stop || gone(), say).catch(async (err) => {
               if (err.message === "stop") throw err;
               await visible();
-              return probe(e.file, stopped, say);
+              return probe(e.file, () => stop || gone(), say);
             });
             const record = { ...r };
             if (persist()) idb("readwrite", (s) => s.put(record, keyOf(e))).catch(() => {
@@ -10297,6 +10313,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   var visible = () => document.hidden ? new Promise((ok) => document.addEventListener("visibilitychange", ok, { once: true })) : null;
   async function retry() {
     if (state.busy || syncing) return;
+    state.halted = false;
     for (const [id, r] of cache) if (r.unreadable) cache.delete(id);
     version++;
     await sync();
@@ -10769,7 +10786,7 @@ ${failed.join("\n")}` : ""));
     const filterPanel = h("div", { class: "vz-filters", hidden: true }, Object.values(fields).map((f) => f.node), textBtn("Limpiar filtros", clearFilters));
     const status = h("span", { role: "status" });
     const stop2 = textBtn("Detener", stopWork, "vz-small");
-    const again2 = textBtn("Reintentar", retry, "vz-small");
+    const again2 = textBtn("Continuar", retry, "vz-small");
     const meter = h("progress", { max: 1, "aria-label": "Progreso del análisis" });
     const statusBar = h("div", { class: "vz-status" }, status, stop2, again2, meter);
     const grid = h("div", { class: "vz-grid" });
@@ -29777,7 +29794,7 @@ ${failed.join("\n")}` : ""));
     }
   });
   function findNow() {
-    if (flag("ad-mm-auto", true) && !state.busy && state.items.length > 1 && !duplicatesReady() && !closeCompare) computeDuplicates();
+    if (flag("ad-mm-auto", true) && !state.halted && !state.missing && !state.busy && state.items.length > 1 && !duplicatesReady() && !closeCompare) computeDuplicates();
     arm();
   }
   function arm() {
@@ -29785,7 +29802,7 @@ ${failed.join("\n")}` : ""));
     if (!dialog.open || !flag("ad-mm-auto", true)) return;
     idle = setTimeout(() => {
       if (state.busy) return arm();
-      if (state.items.length > 1 && !duplicatesReady() && !closeCompare) computeDuplicates();
+      if (!state.halted && !state.missing && state.items.length > 1 && !duplicatesReady() && !closeCompare) computeDuplicates();
     }, 5e3);
   }
   for (const ev of ["pointerdown", "keydown", "input", "wheel", "touchstart"]) dialog.addEventListener(ev, arm, { capture: true, passive: true });
@@ -29824,6 +29841,7 @@ ${failed.join("\n")}` : ""));
     }, 150);
   });
   V3.on("change", () => {
+    state.halted = false;
     if (dialog.open || state.busy || flag("ad-mm-bg")) sync().then(findNow);
   });
   V3.on("rename", () => {

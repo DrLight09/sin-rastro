@@ -22,3 +22,11 @@
 header{flex-wrap:wrap;row-gap:6px}
 @media(min-width:700px){header{margin-inline:calc(50% - 50vw);padding-inline:max(20px,calc(50vw - 600px))}html{overflow-x:clip}}
 @media(max-width:760px){header .hd-t{display:none}header .hd-btn{padding:0 10px;min-width:40px;justify-content:center}#pwa-install{padding:0 10px}}
+
+/* aviso de carpeta: a todo lo ancho y con un botón que se vea en ambos temas */
+#toast.scan-toast{left:12px;right:12px;transform:none;max-width:none;display:flex;align-items:center;gap:12px}
+#toast.scan-toast span{flex:1}
+#toast.scan-toast .btn{flex:none;background:var(--accent);border-color:var(--accent);color:#fff}
+/* con la barra abajo son pantallas, no ventanas: sobran «Cerrar» y la flecha */
+.pj-dlg.has-nav{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0}
+.has-nav .pj-foot,.vz.has-nav [aria-label="Cerrar el visor"]{display:none}

@@ -323,7 +323,8 @@
         : t('p', { class: 'md-info', text: 'La bandeja está vacía: sube archivos para poder guardarlos.' }),
       msg, es.length ? autoRows : '', usage,
       t('div', { class: 'btns pj-foot' }, t('button', { type: 'button', class: 'btn primary', text: 'Cerrar', onclick: () => dlg.close() })));
-    dlg.addEventListener('close', () => dlg.remove());
+    const close = V.router.openLayer(() => dlg.close(), 5);   // «atrás» del teléfono vuelve a Inicio
+    dlg.addEventListener('close', () => { close(); dlg.remove(); });
     document.body.append(dlg); dlg.showModal(); fill();
   }
   /* pregunta con dos opciones y «Cancelar» dentro de la misma ventana */

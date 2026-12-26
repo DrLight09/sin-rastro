@@ -46,6 +46,7 @@
     if (!box) {
       box = Object.assign(document.createElement('div'), { id: 'toast' });
       box.setAttribute('role', 'status');
+      box.className = 'scan-toast';
       const stop = Object.assign(document.createElement('button'), { type: 'button', className: 'btn sm', textContent: 'Cancelar', onclick: () => plugin.cancelScan() });
       box.append(document.createElement('span'), ' ', stop);
     }
@@ -53,7 +54,7 @@
     const host = [...document.querySelectorAll('dialog[open]')].pop() || document.body;
     if (box.parentNode !== host) host.append(box);
     full = e.full;
-    box.firstChild.textContent = e.done ? `Abriendo ${e.total} archivos…` : `Leyendo la carpeta: ${e.total} archivos`;
+    box.firstChild.textContent = e.done ? `Abriendo ${e.total} archivos, un momento…` : `Leyendo la carpeta: ${e.total} archivos`;
     if (e.done) box.lastChild.remove();
   }
   plugin.addListener('carpeta', scanning);

@@ -76,7 +76,7 @@ V.actions.register({
 
 /* al terminar el análisis sigue la búsqueda de duplicados, sin esperar */
 function findNow() {
-  if (flag('ad-mm-auto', true) && !state.busy && state.items.length > 1 && !duplicatesReady() && !closeCompare) computeDuplicates();
+  if (flag('ad-mm-auto', true) && !state.halted && !state.missing && !state.busy && state.items.length > 1 && !duplicatesReady() && !closeCompare) computeDuplicates();
   arm();
 }
 /* duplicados en segundo plano cuando la persona deja de tocar */
@@ -85,7 +85,7 @@ function arm() {
   if (!dialog.open || !flag('ad-mm-auto', true)) return;
   idle = setTimeout(() => {
     if (state.busy) return arm();
-    if (state.items.length > 1 && !duplicatesReady() && !closeCompare) computeDuplicates();
+    if (!state.halted && !state.missing && state.items.length > 1 && !duplicatesReady() && !closeCompare) computeDuplicates();
   }, 5000);
 }
 for (const ev of ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart']) dialog.addEventListener(ev, arm, { capture: true, passive: true });
@@ -113,7 +113,7 @@ subscribe(() => {
   viewer.update();
 });
 subscribe(() => { painting ||= setTimeout(() => { painting = 0; if (dialog.open && !gallery.root.hidden) gallery.render(); }, 150); });
-V.on('change', () => { if (dialog.open || state.busy || flag('ad-mm-bg')) sync().then(findNow); });
+V.on('change', () => { state.halted = false; if (dialog.open || state.busy || flag('ad-mm-bg')) sync().then(findNow); });
 V.on('rename', () => { if (dialog.open) gallery.render(); });
 
 /* al pasar a segundo plano no se sigue reproduciendo ni gastando batería */

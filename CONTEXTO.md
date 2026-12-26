@@ -22,6 +22,8 @@ Fecha: 23 de diciembre de 2026. Idioma de trabajo: español.
 5. Ajustes: probar la pantalla nueva; valorar limpiar la caché del conversor de video.
 6. Al recuperar sin nada nuevo, evitar que aparezca «Analizando» mientras solo se lee lo guardado.
 
+**26 de diciembre, por probar en el APK:** aviso de carpeta ancho y visible; «Detener» ya no reanuda solo (botón «Continuar»); vaciar la bandeja detiene el análisis; Proyectos a pantalla completa sin «Cerrar»; Visor sin flecha; Ajustes → Administrar va directo.
+
 **Forma de probar para el usuario:** explicar los pasos del teléfono sin jerga.
 
 ---

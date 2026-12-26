@@ -50,7 +50,7 @@ const emit = () => {
 let stop = false, syncing = false, again = false;
 /* con la pantalla apagada el teléfono frena o detiene el análisis */
 const keepAwake = on => V.awake('analisis', on);
-export const stopWork = () => { stop = true; };
+export const stopWork = () => { stop = true; state.halted = true; };   // lo detenido no se reanuda solo
 const stopped = () => stop;
 const mediaEntries = () => V.workspace.entries.filter(e => isMediaFile(e.file));
 /* sin la ruta: un proyecto recuperado la pierde y el análisis guardado debe seguir sirviendo */
@@ -137,7 +137,7 @@ export async function sync() {
   if (syncing) { again = true; return; }
   syncing = true;
   if (state.busy === 'dups') {   // nunca dos trabajos a la vez: solo se interrumpe si hay archivos nuevos
-    if (mediaEntries().every(e => cache.has(e.id))) { syncing = false; rebuild(); emit(); return; }
+    if (mediaEntries().length && mediaEntries().every(e => cache.has(e.id))) { syncing = false; rebuild(); emit(); return; }
     rerun = false; stop = true;
     await dupsRun;
   }
@@ -165,6 +165,9 @@ export async function sync() {
     let next = 0;
     const work = async () => { while (next < list.length && !stop) {
       const n = next++, e = list[n];
+      /* si lo quitaron de «Mis archivos», no se sigue analizando */
+      const gone = () => !V.workspace.entries.some(x => x.id === e.id);
+      if (gone()) { done += weight(e); continue; }
       const say = part => {
         const left = timeLeft(Date.now() - since, n + part, list.length);
         state.ratio = (done + part * weight(e)) / total;
@@ -173,10 +176,10 @@ export async function sync() {
       say(0);
       await pause();
       try {
-        const r = await probe(e.file, stopped, say).catch(async err => {
+        const r = await probe(e.file, () => stop || gone(), say).catch(async err => {
           if (err.message === 'stop') throw err;
           await visible();   // en segundo plano el navegador frena el video: se reintenta al volver
-          return probe(e.file, stopped, say);
+          return probe(e.file, () => stop || gone(), say);
         });
         const record = { ...r };   // copia sin el archivo, que se añade después
         if (persist()) idb('readwrite', s => s.put(record, keyOf(e))).catch(() => {});
@@ -202,6 +205,7 @@ const visible = () => document.hidden ? new Promise(ok => document.addEventListe
 /* vuelve a intentar lo que no se pudo leer o comparar */
 export async function retry() {
   if (state.busy || syncing) return;
+  state.halted = false;
   for (const [id, r] of cache) if (r.unreadable) cache.delete(id);
   version++;
   await sync();

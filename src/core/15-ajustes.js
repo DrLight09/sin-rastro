@@ -83,7 +83,7 @@
         V.canInstall?.() ? opt('showInstall', 'Botón «Instalar app»', 'En la barra superior.') : null),
       group('Almacenamiento',
         row('Espacio usado por la app', total),
-        row('Proyectos', proj, t('button', { type: 'button', class: 'btn', text: 'Administrar', onclick: () => { close(); setTimeout(() => V.projects.openDialog(), 100); } })),
+        row('Proyectos', proj, t('button', { type: 'button', class: 'btn', text: 'Administrar', onclick: () => document.querySelector('.appnav [data-id="projects"]').click() })),
         row('Copia automática', t('small', { text: 'Permite recuperar el trabajo y sus análisis.' }), toggle('cfg-draft', P.autoDraft !== false, async v => {
           prefs.set('autoDraft', v);
           if (!v) for (const r of await autos()) await V.projects.remove(r.id);
