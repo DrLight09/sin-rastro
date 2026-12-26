@@ -1,6 +1,6 @@
-/* Cortina, Alternar y Diferencia se dibujan en un solo lienzo: los dos cuadros aparecen en el mismo
+/* Los cuatro modos se dibujan en un solo lienzo: todos los cuadros aparecen en el mismo
    repintado, y mover el divisor o cambiar de archivo no toca los reproductores.
-   En pausa se dibuja solo cuando todos terminaron de buscar. Al reproducir, cada cuadro se guarda con su
+   En pausa se dibuja solo cuando el reproductor avisa que todos terminaron de buscar. Al reproducir, cada cuadro se guarda con su
    instante y se muestra la pareja que corresponde al mismo momento, aunque un decodificador vaya detrás. */
 import { h } from '../../../shared/dom.js';
 import { atTime } from './sync-math.js';
@@ -8,15 +8,14 @@ import { atTime } from './sync-math.js';
 /* cuadros recientes por video: 0,4 s, más que la diferencia a partir de la cual el reproductor salta (0,3 s) */
 const KEEP_S = .4, KEEP_MAX = 24;
 
-export function createScreen(items, media, view, { offsets, playing }) {
+export function createScreen(items, media, view, { offsets, playing, busy = playing, tiles }) {
   const canvas = h('canvas', { class: 'cmpv-screen', 'aria-hidden': 'true' }), ctx = canvas.getContext('2d');
   const gone = new AbortController(), shown = [], stills = [], rings = items.map(() => []), handles = [];
   let dpr = 1, queued = 0;
 
   const isVideo = k => items[k].video;
   const size = m => [m.videoWidth || m.naturalWidth || 0, m.videoHeight || m.naturalHeight || 0];
-  const active = () => view.mode !== 'side';
-  const used = () => view.mode === 'side' ? [] : [view.a, view.b];
+  const used = () => view.mode === 'side' ? items.map((_, k) => k) : [view.a, view.b];
   /* «listo»: no está buscando y tiene cuadro; lo que no se puede mostrar no retiene a los demás */
   const ready = k => !isVideo(k) || media[k].error || (!media[k].seeking && media[k].readyState >= 2);
 
@@ -31,11 +30,11 @@ export function createScreen(items, media, view, { offsets, playing }) {
     return c;
   }
   /* foto fija de la pareja: todo o nada */
-  function present() {
-    if (!active() || playing() || !used().every(ready)) return;
+  function present(settled) {   // true: lo pide el reproductor, que ya sabe que todos llegaron
+    if ((settled !== true && busy()) || !used().every(ready)) return;
     for (const k of used()) {
       if (!isVideo(k)) continue;
-      shown[k] = capture(k, stills[k] ||= {}, 1920) || shown[k];
+      shown[k] = capture(k, stills[k] ||= {}, 2560) || shown[k];
       rings[k].length = 0;
     }
     draw();
@@ -74,20 +73,26 @@ export function createScreen(items, media, view, { offsets, playing }) {
 
   function draw() {
     const W = canvas.width, H = canvas.height;
-    if (!active() || !W || !H) return;
+    if (!W || !H) return;
     ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, W, H);
-    const paint = k => {
-      const src = isVideo(k) ? shown[k] : media[k];
+    /* «box» es el hueco de ese archivo dentro del lienzo */
+    const paint = (k, box = { x: 0, y: 0, w: W, h: H }) => {
+      const src = isVideo(k) ? shown[k] : items[k].audio ? null : media[k];
       const [w, ht] = src ? (isVideo(k) ? [src.width, src.height] : size(src)) : [0, 0];
       if (!w) return;
-      const s = Math.min(W / w, H / ht), ox = view.x / 100 * W, oy = view.y / 100 * H;
+      const s = Math.min(box.w / w, box.h / ht), ox = box.x + view.x / 100 * box.w, oy = box.y + view.y / 100 * box.h;
       ctx.save();
+      ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
       ctx.translate(ox, oy); ctx.scale(view.zoom, view.zoom); ctx.translate(-ox, -oy);
-      ctx.drawImage(src, (W - w * s) / 2, (H - ht * s) / 2, w * s, ht * s);
+      ctx.drawImage(src, box.x + (box.w - w * s) / 2, box.y + (box.h - ht * s) / 2, w * s, ht * s);
       ctx.restore();
     };
+    if (view.mode === 'side') {
+      const origin = canvas.getBoundingClientRect();
+      return tiles().forEach((el, k) => { const r = el.getBoundingClientRect(); paint(k, { x: (r.left - origin.left) * dpr, y: (r.top - origin.top) * dpr, w: r.width * dpr, h: r.height * dpr }); });
+    }
     if (view.mode === 'flip') return paint(view.held ? view.b : view.a);
     paint(view.a);
     ctx.save();
@@ -113,12 +118,11 @@ export function createScreen(items, media, view, { offsets, playing }) {
     canvas,
     /* tras cambiar modo, pareja, divisor o zoom */
     update() {
-      if (!active()) return;
       fit();
-      for (const k of used()) if (isVideo(k) && !shown[k] && ready(k)) shown[k] = capture(k, stills[k] ||= {}, 1920);
+      for (const k of used()) if (isVideo(k) && !shown[k] && ready(k) && !busy()) shown[k] = capture(k, stills[k] ||= {}, 2560);
       draw();
     },
-    refresh() { if (!active()) return; fit(); if (playing()) draw(); else present(); },
+    refresh() { fit(); if (playing()) draw(); else present(); },
     present,
     destroy() {
       gone.abort(); sizes.disconnect(); cancelAnimationFrame(queued);

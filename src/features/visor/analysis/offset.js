@@ -55,6 +55,8 @@ export async function findOffset({ sampleA, sampleB, at, durationA, durationB, r
   for (const [i, c] of candidates.entries()) {
     if (!await scan(c - .5, c + .5, .05, .6 + i * .4 / candidates.length, .4 / candidates.length)) return { error: 'cancelado' };
   }
+  const near = pick(.0002).shift;
+  if (!await scan(near - .04, near + .04, .01, 1, 0)) return { error: 'cancelado' };   // afinado para videos de 50–60 cuadros
   const best = pick(.0002);   // al final solo cuentan como empate los casi idénticos (imagen fija)
   return { offset: best.shift, quality: best.q };
 }

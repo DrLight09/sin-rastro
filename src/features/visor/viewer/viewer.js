@@ -114,8 +114,8 @@ export function createViewer({ onBack, onCompare }) {
     media.addEventListener('error', fail, { once: true, signal: gone.signal });
     if (!playable) media.onclick = () => stage.classList.toggle('actual');
     else {
-      media.controls = false; media.muted = false;
-      transport.bind(media, it.duration);
+      media.controls = false;
+      transport.bind(media, it.duration, it.file);
       media.addEventListener('click', transport.toggle, { signal: gone.signal });
       if (media.tagName === 'AUDIO') stage.append(h('p', { class: 'vz-note', text: '♪' }));
     }

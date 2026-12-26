@@ -70,10 +70,8 @@
 .vz-seek::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6.5px;border-radius:50%;background:var(--accent)}
 .vz-btnrow{display:flex;justify-content:center;gap:16px}
 .vz-tbtn{width:48px;height:44px;padding:0;font:600 .9rem var(--font-ui);color:#f2f4f3;background:#ffffff14;border:0;border-radius:12px;cursor:pointer}
-.vz-play::before{content:'▶\FE0E'}
-.vz-play.playing::before{content:'❚❚'}
-.vz-mute::before{content:'🔊\FE0E'}
-.vz-mute.muted::before{content:'🔇\FE0E'}
+.vz-tbtn{display:inline-grid;place-items:center}
+.vz-tbtn:disabled{opacity:.35;cursor:default}
 .vz-stage img{cursor:zoom-in}
 .vz-stage.actual img{max-width:none;max-height:none;cursor:zoom-out}
 .vz-prev,.vz-next{position:absolute;top:50%;translate:0 -50%;background:#000a}

@@ -22,3 +22,15 @@ export function atTime(frames, t) {
   for (let i = frames.length - 1; i >= 0; i--) if (frames[i].t <= t + .004) return frames[i];
   return frames[0];
 }
+
+/* Cuadros reales: el que se ve en el instante «t» es el último que ya empezó. */
+export function frameIndex(times, t) {
+  let lo = 0, hi = times.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (times[mid] <= t + 1e-4) lo = mid; else hi = mid - 1; }
+  return lo;
+}
+/* se busca siempre al centro del cuadro: en el borde, el navegador puede mostrar el anterior */
+export function frameCenter(times, i, duration) {
+  const next = i + 1 < times.length ? times[i + 1] : Math.max(duration, times[i] + (times[i] - times[i - 1] || .033));
+  return (times[i] + next) / 2;
+}

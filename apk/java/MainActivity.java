@@ -8,5 +8,6 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle state) {
         registerPlugin(AdentroPlugin.class);
         super.onCreate(state);
+        ((AdentroPlugin) getBridge().getPlugin("Adentro").getInstance()).attach();
     }
 }

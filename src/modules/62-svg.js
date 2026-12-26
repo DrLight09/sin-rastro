@@ -807,7 +807,7 @@
       function codeCheck(first) {
         const p = parsed();
         errLine.replaceChildren();
-        if (p.err) { errLine.append(t('span', { text: (p.err.line ? 'Línea ' + p.err.line + ': ' : '') + p.err.msg }), p.err.line ? t('button', { type: 'button', class: 'btn', text: 'Ir al error', onclick: () => jump(p.err.line, p.err.col) }) : null); errLine.classList.add('bad'); }
+        if (p.err) { errLine.append(t('span', { text: (p.err.line ? 'Línea ' + p.err.line + ': ' : '') + p.err.msg }), p.err.line ? t('button', { type: 'button', class: 'btn', text: 'Ir al error', onclick: () => jump(p.err.line, p.err.col) }) : ''); errLine.classList.add('bad'); }
         else errLine.classList.remove('bad');
         if (!p.err) {
           const r0 = p.doc.documentElement, cl = inlineClone(p.doc); codeCl = { cl, els: [r0, ...r0.querySelectorAll('*')] };

@@ -1,11 +1,11 @@
 /* Galería: barra superior, cuadrícula (lo único que se desplaza) y barra de selección. */
-import { h, icon } from '../../../shared/dom.js';
+import { h, mount, icon } from '../../../shared/dom.js';
 import * as fmt from '../../../shared/format.js';
 import { isMediaFile } from '../analysis/probe.js';
 import { flag, setFlag } from '../library.js';
 import { createDuplicates } from '../duplicates/view.js';
 import { emptyFilters, matches, comparator, SORTS } from '../query.js';
-import { state, duplicatesReady, liveGroups, computeDuplicates, stopWork, removeItems, retry, remember } from '../library.js';
+import { state, duplicatesReady, liveGroups, dupView, dupLevel, computeDuplicates, stopWork, removeItems, retry, remember } from '../library.js';
 
 const V = window.Visor;
 const resName = it => it.audio ? 'Audio' : !it.w ? 'Sin vista previa' : Math.min(it.w, it.h) >= 2160 ? '4K' : `${Math.min(it.w, it.h)}p`;
@@ -141,6 +141,8 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
 
   const emptyState = (text, action) => h('div', { class: 'vz-empty' }, h('p', { text }), action);
 
+  let lastKey = null;
+
   function render() {
     const all = state.items, ids = new Set(all.map(i => i.id));
     for (const id of [...selected]) if (!ids.has(id)) selected.delete(id);
@@ -162,11 +164,11 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
     dir.textContent = ui.sort === 'name' ? (ui.desc ? 'Z a A' : 'A a Z') : ui.desc ? 'Mayor primero' : 'Menor primero';
     count.textContent = all.length === 1 ? '1 archivo' : all.length + ' archivos';
 
-    const groupCount = duplicatesReady() ? liveGroups().length : null;
+    const found = dupView(), total = found ? liveGroups().length : null, working = state.busy === 'dups' && !duplicatesReady();
     for (const b of tabs) {
       b.setAttribute('aria-pressed', String(b.dataset.value === ui.tab));
       if (b.dataset.value === 'a') b.hidden = !all.some(i => i.audio);
-      if (b.dataset.value === 'dups') { b.textContent = state.busy === 'dups' ? 'Duplicados…' : groupCount == null ? 'Duplicados' : `Duplicados (${groupCount})`; b.disabled = all.length < 2; }
+      if (b.dataset.value === 'dups') { b.textContent = (total == null ? 'Duplicados' : `Duplicados (${total})`) + (working ? '…' : ''); b.disabled = all.length < 2; }
     }
     marked.hidden = !canFilterMarked;
     marked.textContent = `Solo los marcados (${markedCount})`;
@@ -175,12 +177,14 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
     live = () => state.items.filter(pass).sort(order);
     let nodes = [];
     shown = [];
-    dups.hide();
+    const key = ui.tab === 'dups' && found && all.length ? dups.key(pass, order) : null, same = key !== null && key === lastKey;
+    lastKey = key;
+    if (!same) dups.hide();
     if (!all.length) {
       if (!state.busy) nodes = [emptyState('Elige una carpeta para buscar duplicados, o añade archivos sueltos.', h('div', { class: 'vz-actions' }, textBtn('Analizar una carpeta', openFolder, 'primary'), textBtn('Añadir archivos', () => document.querySelector('#file').click())))];
     } else if (ui.tab === 'dups') {
-      if (duplicatesReady()) {
-        nodes = dups.render(pass, order);
+      if (found) {
+        if (!same) nodes = dups.render(pass, order);
       } else if (state.busy) {
         nodes = [emptyState(state.busy === 'dups' ? 'Buscando duplicados… Aparecerán aquí al terminar.' : 'Primero termino de analizar los archivos; después busco los duplicados.')];
       } else nodes = [emptyState('La búsqueda no ha terminado.', textBtn('Buscar duplicados', computeDuplicates, 'primary'))];
@@ -188,21 +192,28 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
       shown = all.filter(pass).sort(order);
       nodes = shown.length ? [h('div', { class: 'vz-cards' }, shown.map(i => card(i, shown)))] : [emptyState('Ningún archivo coincide.', textBtn('Limpiar filtros', () => { search.value = ''; ui.filters.text = ''; clearFilters(); }))];
     }
-    const scroll = body.scrollTop;
-    grid.replaceChildren(...nodes);
-    body.scrollTop = scroll;
+    if (!same) {
+      const scroll = body.scrollTop;
+      mount(grid, nodes);
+      body.scrollTop = scroll;
+    }
 
     const unread = all.filter(i => i.unreadable).length;
-    const problems = state.busy ? '' : [
+    const stale = !!found && !found.fresh;
+    const names = { strict: 'Estricto', normal: 'Normal', loose: 'Flexible' };
+    const meanwhile = ui.tab === 'dups' && stale && found.from !== dupLevel() ? `Mientras tanto ves los resultados de ${names[found.from]}.` : '';
+    const busy = !!state.busy && !(state.busy === 'dups' && duplicatesReady());
+    const problems = busy ? '' : [
       state.error,
       state.missing && `Faltan ${state.missing} por analizar: los duplicados están incompletos.`,
       unread && `${unread} no se pudieron leer.`,
-      state.failed && `${state.failed} comparaciones fallaron.`,
+      found?.failed && `${found.failed} comparaciones fallaron.`,
+      stale && !working && 'La lista no incluye los últimos cambios.',
     ].filter(Boolean).join(' ');
-    status.textContent = state.progress || (state.busy === 'dups' ? 'Buscando duplicados…' : problems || ui.note);
+    status.textContent = [state.progress || (working ? `Buscando duplicados (${names[dupLevel()]})…` : problems || ui.note), meanwhile].filter(Boolean).join(' ');
     statusBar.hidden = !status.textContent;
-    stop.hidden = meter.hidden = !state.busy;
-    again.hidden = !problems || !!state.busy;
+    stop.hidden = meter.hidden = !busy;
+    again.hidden = !problems || busy;
     meter.value = state.ratio;
     keepBar.hidden = flag('ad-mm-keep') || all.length < 8;
     selBar.hidden = !selected.size;

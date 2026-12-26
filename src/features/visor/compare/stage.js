@@ -41,7 +41,7 @@ export function createStage(items, sync) {
     root.style.setProperty('--oy', view.y + '%');
     root.style.setProperty('--cols', items.length > 2 ? 2 : items.length);
   }
-  const screen = createScreen(items, media, view, sync);
+  const screen = createScreen(items, media, view, { ...sync, tiles: () => layers });
   root.prepend(screen.canvas);
   const set = changes => { Object.assign(view, changes); paint(); screen.update(); };
 

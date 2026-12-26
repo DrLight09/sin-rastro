@@ -7,6 +7,7 @@ import { needsMoment, prepareMoments } from './analysis/moment.js';
 import { probe, blank, isMediaFile, isVideoFile } from './analysis/probe.js';
 import { findDuplicates, pairKey } from './analysis/duplicates.js';
 import { LEVELS } from './analysis/match.js';
+import { isPlaying } from './media.js';
 
 const V = window.Visor;
 const KEEP = 'ad-mm-keep';
@@ -34,7 +35,7 @@ export const savedStats = async () => {
 export const clearSaved = () => idb('readwrite', s => s.clear());
 
 const cache = new Map();
-export const state = { items: [], busy: '', progress: '', ratio: 0, missing: 0, failed: 0, level: '', error: '', groups: null, checked: new Set() };
+export const state = { items: [], busy: '', progress: '', ratio: 0, missing: 0, failed: 0, error: '' };
 const listeners = new Set();
 export const subscribe = fn => listeners.add(fn);
 /* durante un análisis la pantalla se repinta como mucho 4 veces por segundo, no una por archivo */
@@ -59,32 +60,40 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 let level = stored('ad-dup-level', 'normal');
 const dismissed = new Set(stored('ad-dup-no', []));
 export const dupLevel = () => level;
-/* un resultado por exigencia: volver a una ya calculada no repite el análisis */
+/* Cada exigencia conserva su resultado. Nada se borra al cambiar: si la elegida aún no tiene el suyo, se sigue
+   mostrando el último que había. «version» sube cuando cambia algo que obliga a volver a agrupar. */
+export const ORDER = ['strict', 'normal', 'loose'];   // de menos a más resultados
 const results = new Map();
-const show = (value, r) => Object.assign(state, { groups: r.groups, level: value, checked: r.checked, failed: r.failed });
+let version = 0, serial = 0, recent = '';
+const fresh = r => !!r && r.version === version && state.items.every(i => r.checked.has(i));
+export const duplicatesReady = () => fresh(results.get(level));
+/* qué se enseña ahora: { from: exigencia de la que viene, fresh: si es la elegida y está completa } */
+export function dupView() {
+  const from = results.has(level) ? level : recent, r = results.get(from);
+  return r ? { ...r, from, fresh: from === level && fresh(r) } : null;
+}
+export function liveGroups(value = dupView()?.from) {
+  const here = new Set(state.items);
+  return (results.get(value)?.groups || []).map(x => ({ ...x, g: x.g.filter(i => here.has(i)) })).filter(x => x.g.length > 1);
+}
+export const groupCount = value => fresh(results.get(value)) ? liveGroups(value).length : null;
 export function setDupLevel(value) {
+  if (results.has(level)) recent = level;
   level = value; write('ad-dup-level', value);
-  const r = results.get(value);
-  if (r) show(value, r);
   if (state.busy === 'dups' && running !== value && duplicatesReady()) { rerun = false; stop = true; }   // ya no hace falta el otro
   emit();
 }
 export const dismissedCount = () => dismissed.size;
-export function restoreDismissed() { dismissed.clear(); write('ad-dup-no', []); results.clear(); state.groups = null; emit(); }
-/* «no son duplicados»: se recuerda por nombre y tamaño */
+export function restoreDismissed() { dismissed.clear(); write('ad-dup-no', []); version++; emit(); }
+/* «no son duplicados»: se recuerda por nombre y tamaño. Sale de todas las exigencias sin dejar la lista vacía. */
 export function dismissGroup(g) {
   for (const a of g) for (const b of g) if (a !== b) dismissed.add(pairKey(a, b));
   write('ad-dup-no', [...dismissed].slice(-2000));
-  state.groups = state.groups.filter(x => !x.g.some(i => g.includes(i)));
-  results.clear();   // las otras exigencias se calcularon sin saber de este descarte
-  results.set(state.level, { groups: state.groups, checked: state.checked, failed: state.failed });
+  const shown = results.get(dupView()?.from), ok = fresh(shown);
+  version++;
+  for (const r of results.values()) { r.groups = r.groups.filter(x => !x.g.every(i => g.includes(i))); r.serial = ++serial; }
+  if (ok) shown.version = version;   // en la que se ve, quitar el grupo ya es el resultado correcto
   emit();
-}
-
-export const duplicatesReady = () => !!state.groups && state.level === level && state.items.every(i => state.checked.has(i));
-export function liveGroups() {
-  const here = new Set(state.items);
-  return (state.groups || []).map(x => ({ ...x, g: x.g.filter(i => here.has(i)) })).filter(x => x.g.length > 1);
 }
 
 export async function sync() {
@@ -125,6 +134,7 @@ export async function sync() {
         state.progress = `${Math.floor(state.ratio * 100)} % · Analizando ${label}: ${n + 1} de ${list.length}${left ? ', ' + left : ''}`; emit();
       };
       say(0);
+      await pause();
       try {
         const r = await probe(e.file, stopped, say).catch(async err => {
           if (err.message === 'stop') throw err;
@@ -155,7 +165,7 @@ const visible = () => document.hidden ? new Promise(ok => document.addEventListe
 export async function retry() {
   if (state.busy || syncing) return;
   for (const [id, r] of cache) if (r.unreadable) cache.delete(id);
-  results.clear(); state.groups = null;
+  version++;
   await sync();
   await computeDuplicates();
 }
@@ -169,26 +179,56 @@ export function computeDuplicates() {
   if (state.busy || syncing || duplicatesReady()) return Promise.resolve();
   return dupsRun = runDuplicates();
 }
+/* con «Recordar» activado, la evidencia de la segunda revisión también sobrevive a que se cierre la app */
+const pairId = (a, b) => 'deep|' + [a, b].map(f => keyOf({ name: f.name, file: f, key: f.webkitRelativePath && `${f.webkitRelativePath}|${f.size}|${f.lastModified}` })).join('|');
+const store = {
+  load: async (a, b) => flag(KEEP) ? idb('readonly', s => s.get(pairId(a, b))).catch(() => null) : null,
+  save: (a, b, e) => { if (flag(KEEP)) idb('readwrite', s => s.put(e, pairId(a, b))).catch(() => {}); },
+};
+/* mientras se reproduce, el análisis espera: los videos en pantalla van primero */
+async function pause() {
+  if (!isPlaying()) return;
+  const before = state.progress;
+  if (before) { state.progress = 'Análisis en pausa mientras reproduces.'; emit(); }
+  while (isPlaying() && !stop) await new Promise(r => setTimeout(r, 400));
+  state.progress = before;
+}
+async function compute(used, snapshot) {
+  const since = Date.now(), at = version, name = { strict: 'Estricto', normal: 'Normal', loose: 'Flexible' }[used];
+  running = used;
+  const groups = await findDuplicates(snapshot, {
+    level: LEVELS[used], dismissed, stopped, verify: (a, b, l, s) => deepMatch(a, b, l, s, { pause, store }),
+    /* solo se anuncia lo que la persona está esperando y si tarda: un aviso de una fracción de segundo es un parpadeo */
+    progress: (exact, i, total) => {
+      if (used !== level || Date.now() - since <= 600) return;
+      state.ratio = exact ? .2 * i / total : .2 + .8 * i / total;
+      state.progress = `${name}: ${Math.floor(state.ratio * 100)} % · ${exact ? 'Buscando copias exactas' : 'Comparando imágenes'}…`;
+      emit();
+    },
+  });
+  if (!groups) return null;
+  results.set(used, { groups, checked: new Set(snapshot), failed: groups.failed, version: at, serial: ++serial });
+  if (used === level) recent = used;
+  state.progress = '';
+  return groups;
+}
 async function runDuplicates() {
-  const used = level, snapshot = state.items.slice(), since = Date.now();
-  running = used; state.error = ''; state.busy = 'dups'; stop = false; state.ratio = 0; keepAwake(true); emit();
+  const used = level, snapshot = state.items.slice();
+  state.error = ''; state.busy = 'dups'; stop = false; state.ratio = 0; keepAwake(true); emit();
   try {
-    const groups = await findDuplicates(snapshot, {
-      level: LEVELS[used], dismissed, stopped, verify: deepMatch,
-      /* solo se anuncia si tarda: un aviso de una fracción de segundo es un parpadeo */
-      progress: (exact, i, total) => {
-        if (Date.now() - since <= 600) return;
-        state.ratio = exact ? .2 * i / total : .2 + .8 * i / total;
-        state.progress = `${Math.floor(state.ratio * 100)} % · ${exact ? 'Buscando copias exactas' : 'Comparando imágenes'}…`;
-        emit();
-      },
-    });
-    if (groups) { const r = { groups, checked: new Set(snapshot), failed: groups.failed }; results.set(used, r); show(used, r);
-      prepareMoments(groups.flatMap(({ g }) => { const a = best(g); return g.filter(b => b !== a).slice(0, 3).filter(b => needsMoment(a, b)).map(b => [a, b]); }), () => !!state.busy);
+    const groups = await compute(used, snapshot);
+    if (groups) {
+      emit(); paintNow();
+      /* las exigencias más estrictas salen de lo ya calculado: quedan listas sin esperar */
+      for (const other of ORDER.slice(0, ORDER.indexOf(used)).reverse()) {
+        if (stop) break;
+        if (!fresh(results.get(other))) await compute(other, snapshot);
+      }
+      prepareMoments(groups.flatMap(({ g }) => { const a = best(g); return g.filter(b => b !== a).slice(0, 3).filter(b => needsMoment(a, b)).map(b => [a, b]); }), () => !!state.busy || isPlaying());
     }
   } catch (e) { console.error('[Visor] duplicados', e); state.error = 'La búsqueda de duplicados falló: ' + (e.message || e);
   } finally { keepAwake(false); state.busy = ''; state.progress = ''; emit(); }
-  if (rerun) { rerun = false; if (!duplicatesReady()) await runDuplicates(); }
+  if (rerun) { rerun = false; if (!duplicatesReady()) await computeDuplicates(); }
 }
 
 /* Quita de «Mis archivos» (nunca borra del disco). Devuelve true si quitó algo. */

@@ -198,3 +198,11 @@ Sin comprobar: en el teléfono con la carpeta real.
 - Duplicados: un resultado por exigencia en memoria (`library.js`); se anulan al descartar, recuperar o reintentar.
 - Cambio de sección: `router.closeFrom(5)` y apertura en el mismo instante; las secciones no se animan enteras.
 - Comprobado: `npm test` y Chromium móvil (también con CPU x4). Sin comprobar: en el APK ni en el teléfono.
+
+## 17. Carpetas, sonido, duplicados y comparador (25 dic 2026)
+- Carpetas en APK: el fallo era que Capacitor pisa el WebChromeClient en `loadWebView()`. Ahora `MainActivity` llama `attach()` después de `super.onCreate`. Sin compilar ni probar en Android.
+- `analysis/tracks.js` (Mediabunny): pista de audio y tiempo real de cada cuadro. El visor silencia con `volume`, no con `muted` (el tirón está sin confirmar en el teléfono).
+- Duplicados: resultado por exigencia que no se oculta (`dupView`); `deep.js` guarda evidencia y la juzga por nivel; el análisis pausa mientras se reproduce.
+- Comparador: los 4 modos en un lienzo; en pausa todos buscan y se repinta una vez; paso por cuadros del video de más fps.
+- `shared/dom.js` `mount()`: usarlo en vez de `replaceChildren` cuando haya hijos opcionales (origen del texto «null»).
+- Comprobado: `npm test` (23) y Chromium a 390 px con WebM de prueba.

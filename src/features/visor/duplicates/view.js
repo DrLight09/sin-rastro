@@ -3,18 +3,25 @@
 import { h } from '../../../shared/dom.js';
 import * as fmt from '../../../shared/format.js';
 import { best, why } from '../analysis/rank.js';
-import { liveGroups, removeItems, dupLevel, setDupLevel, dismissGroup, dismissedCount, restoreDismissed, computeDuplicates } from '../library.js';
+import { liveGroups, dupView, groupCount, removeItems, dupLevel, setDupLevel, dismissGroup, dismissedCount, restoreDismissed, computeDuplicates, ORDER } from '../library.js';
 
 const LEVEL_NAMES = [['strict', 'Estricto'], ['normal', 'Normal'], ['loose', 'Flexible']];
 const pathOf = it => it.file.webkitRelativePath || it.file.name;
 
 export function createDuplicates({ onOpen, onCompare, onChange }) {
-  const marks = new Map();   // item -> ¿quitar?
+  /* lo marcado se guarda por exigencia: los grupos de una no son los de otra */
+  const byLevel = new Map();
+  let marks = new Map(), edits = 0;   // item -> ¿quitar?
+  const use = from => { marks = byLevel.get(from) || byLevel.set(from, new Map()).get(from); };
+  const changed = () => { edits++; onChange(); };
   const btn = (text, onclick, cls = '') => h('button', { type: 'button', class: 'btn ' + cls, text, onclick });
   const bar = h('div', { class: 'vz-selbar', hidden: true });
 
   /* nada sale marcado: quitar es siempre una decisión de la persona */
-  function prepare({ g }) { for (const it of g) if (!marks.has(it)) marks.set(it, false); }
+  function prepare({ g }) {
+    for (const it of g) if (!marks.has(it)) marks.set(it, false);
+    if (g.every(i => marks.get(i))) marks.set(best(g), false);   // si los grupos cambiaron, nunca quedan todos marcados
+  }
   /* las copias idénticas byte por byte, dejando la mejor de cada familia */
   const copies = ({ g, twins }) => g.filter(it => {
     const twin = twins.get(it), family = g.filter(x => twin >= 0 && twins.get(x) === twin);
@@ -22,14 +29,14 @@ export function createDuplicates({ onOpen, onCompare, onChange }) {
   });
   function markCopies(groups) {
     for (const x of groups) { copies(x).forEach(i => marks.set(i, true)); if (x.g.every(i => marks.get(i))) marks.set(best(x.g), false); }
-    onChange();
+    changed();
   }
   function toggle(group, it) {
     if (!marks.get(it) && group.g.filter(i => !marks.get(i)).length === 1) return;
     marks.set(it, !marks.get(it));
-    onChange();
+    changed();
   }
-  function keepOnly(group, keep) { group.g.forEach(i => marks.set(i, i !== keep)); onChange(); }
+  function keepOnly(group, keep) { group.g.forEach(i => marks.set(i, i !== keep)); changed(); }
 
   async function copy(list) {
     const text = list.map(pathOf).join('\n');
@@ -47,7 +54,7 @@ export function createDuplicates({ onOpen, onCompare, onChange }) {
       title: `Grupo ${at + 1} de ${groups.length}`, total: group.g.length, hasPrev: at > 0, hasNext: at < groups.length - 1,
       removed: it => !!marks.get(it),
       keep: it => { keepOnly(group, it); return go(at + 1); },
-      keepAll: () => { group.g.forEach(i => marks.set(i, false)); onChange(); return go(at + 1); },
+      keepAll: () => { group.g.forEach(i => marks.set(i, false)); changed(); return go(at + 1); },
       prev: () => go(at - 1), next: () => go(at + 1),
     };
   }
@@ -69,16 +76,23 @@ export function createDuplicates({ onOpen, onCompare, onChange }) {
   function controls() {
     return h('div', { class: 'vzd-controls' },
       h('div', { class: 'vzd-seg', role: 'group', 'aria-label': 'Exigencia' }, LEVEL_NAMES.map(([v, text]) =>
-        h('button', { type: 'button', 'aria-pressed': String(dupLevel() === v), text, onclick: async () => { if (dupLevel() === v) return; marks.clear(); setDupLevel(v); onChange(); await computeDuplicates(); } }))),
+        h('button', { type: 'button', 'aria-pressed': String(dupLevel() === v), text: groupCount(v) == null ? text : `${text} (${groupCount(v)})`, onclick: async () => { if (dupLevel() === v) return; setDupLevel(v); await computeDuplicates(); } }))),
       h('p', { class: 'vzd-help', text: { strict: 'Solo casi idénticos.', normal: 'Copias y versiones recomprimidas.', loose: 'Más resultados; revisa antes de quitar.' }[dupLevel()] + ' Las copias idénticas salen siempre.' }),
-      dismissedCount() ? btn('Recuperar descartados', async () => { marks.clear(); restoreDismissed(); await computeDuplicates(); }) : null);
+      dismissedCount() ? btn('Recuperar descartados', async () => { restoreDismissed(); await computeDuplicates(); }) : null);
   }
 
   return {
     bar, controls,
     hide() { bar.hidden = true; },
-    reset() { marks.clear(); },
+    reset() { byLevel.clear(); edits++; },
+    /* cambia solo si cambia lo que se ve: así la lista no se reconstruye con cada avance del análisis */
+    key(pass, order) {
+      const view = dupView();
+      return [view.from, view.serial, dupLevel(), ORDER.map(groupCount), dismissedCount(), edits,
+        liveGroups().flatMap(x => x.g.filter(pass).sort(order).map(i => i.id + ':' + i.thumb?.length))].join('|');
+    },
     render(pass, order) {
+      use(dupView().from);
       const groups = liveGroups().map(x => ({ ...x, g: x.g.filter(pass) })).filter(x => x.g.length > 1);
       groups.forEach(prepare);
       const waste = ({ g }) => g.reduce((t, i) => t + i.file.size, 0) - best(g).file.size;
@@ -88,7 +102,7 @@ export function createDuplicates({ onOpen, onCompare, onChange }) {
       bar.hidden = !out.length;
       bar.replaceChildren(
         h('strong', { text: `${out.length} para quitar, ${fmt.size(size)}` }),
-        btn(`Quitar ${out.length}`, async () => { if (await removeItems(out, out.length + ' duplicados marcados')) marks.clear(); onChange(); }, 'primary'),
+        btn(`Quitar ${out.length}`, async () => { if (await removeItems(out, out.length + ' duplicados marcados')) marks.clear(); changed(); }, 'primary'),
         btn('Copiar lista', () => copy(out)));
       if (!groups.length) return [controls(), h('div', { class: 'vz-empty' }, h('p', { text: 'No encontré duplicados con esta exigencia y estos filtros.' }))];
       return [controls(),

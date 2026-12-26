@@ -43,6 +43,7 @@ export function acquire(it) {
   return entry;
 }
 const playing = new Set();
+export const isPlaying = () => playing.size > 0;
 function watch(el) {
   const update = () => { if (el.paused) playing.delete(el); else playing.add(el); window.Visor.awake('video', playing.size > 0); };
   for (const type of ['play', 'pause', 'ended', 'emptied']) el.addEventListener(type, update);

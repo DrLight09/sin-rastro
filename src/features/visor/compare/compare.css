@@ -23,9 +23,8 @@
 .cmpv-stage[data-mode=curtain] .cmpv-layer,.cmpv-stage[data-mode=flip] .cmpv-layer{position:absolute;inset:0}
 /* fuera de «Lado a lado» la imagen la pone el lienzo; los videos siguen puestos pero transparentes */
 .cmpv-screen{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.cmpv-stage[data-mode=side] .cmpv-screen{display:none}
-.cmpv-stage:not([data-mode=side]) .cmpv-layer{background:none}
-.cmpv-stage:not([data-mode=side]) .cmpv-layer :is(video,img){opacity:0}
+.cmpv-stage .cmpv-layer{background:none}
+.cmpv-stage .cmpv-layer :is(video,img){opacity:0}
 .cmpv-layer.cmpv-off>:not(video,img){visibility:hidden}
 .cmpv-stage[data-mode=curtain] .cmpv-layer.cmpv-over{z-index:1;clip-path:inset(0 0 0 var(--split))}
 .cmpv-stage[data-mode=curtain] .cmpv-over .cmpv-tag{left:auto;right:8px}
@@ -92,3 +91,4 @@
   .cmpv .cmpv-bar .cmpv-seg .cmpv-btn{min-height:44px;padding:0 2px;font-size:.78rem;line-height:1.15}
   .cmpv .cmpv-bar .cmpv-seg .cmpv-btn[aria-pressed=true]{background:#f2f4f3}
 }
+.cmpv .cmpv-step{display:inline-grid;place-items:center;min-width:44px}

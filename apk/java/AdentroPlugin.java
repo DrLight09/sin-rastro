@@ -59,6 +59,12 @@ public class AdentroPlugin extends Plugin {
             }).start();
         });
 
+        take(getActivity().getIntent());
+    }
+
+    /* Lo llama MainActivity después de crear el puente: Capacitor pone su propio WebChromeClient
+       en loadWebView(), después de cargar los plugins, y pisaría el nuestro si se pusiera en load(). */
+    public void attach() {
         getBridge().getWebView().setWebChromeClient(new BridgeWebChromeClient(getBridge()) {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, WebChromeClient.FileChooserParams params) {
@@ -77,7 +83,6 @@ public class AdentroPlugin extends Plugin {
                 return super.onShowFileChooser(view, callback, params);
             }
         });
-        take(getActivity().getIntent());
     }
 
     private void deliver(Uri[] uris) {
@@ -99,6 +104,8 @@ public class AdentroPlugin extends Plugin {
                     found.add(path + "/" + name);
                 }
             }
+        } catch (Exception e) {
+            android.util.Log.w("Adentro", "Subcarpeta ilegible: " + path, e);   // una carpeta protegida no anula el resto
         }
     }
 

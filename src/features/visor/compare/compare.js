@@ -1,5 +1,5 @@
 /* Comparador unificado: cabecera con modos, escenario, transporte y panel de datos. */
-import { h, icon } from '../../../shared/dom.js';
+import { h, icon, mount } from '../../../shared/dom.js';
 import * as fmt from '../../../shared/format.js';
 import { measureFps, waitFor } from '../analysis/probe.js';
 import { sameMoment, needsMoment } from '../analysis/moment.js';
@@ -8,6 +8,8 @@ import { measure, qualityTable } from '../quality-view.js';
 import { similarity } from '../analysis/quality/image.js';
 import { createStage, letter } from './stage.js';
 import { createPlayer } from './player.js';
+import { frameIndex } from './sync-math.js';
+import { hasAudio, frameTimes, averageFps } from '../analysis/tracks.js';
 import { fillPanel } from './panel.js';
 
 const MODES = [['side', 'Lado a lado'], ['curtain', 'Cortina'], ['flip', 'Alternar'], ['diff', 'Diferencia']];
@@ -24,10 +26,11 @@ export function createCompare({ onClose }) {
     close();
     const L = items.slice(0, 4);
     let player = null;
+    const frames = [];
     const offsetsNow = L.map(() => 0);
-    const stage = createStage(L, { offsets: offsetsNow, playing: () => !!player?.playing }), urls = stage.urls, videos = L.some(i => i.timed);
+    const stage = createStage(L, { offsets: offsetsNow, playing: () => !!player?.playing, busy: () => !!player?.busy }), urls = stage.urls, videos = L.some(i => i.timed);
     const s = session = { L, stage, alive: true, search: 0 };
-    player = s.player = createPlayer(L, stage.media, () => tick(), offsetsNow);
+    player = s.player = createPlayer(L, stage.media, () => tick(), offsetsNow, { frames, onSettled: () => stage.screen.present(true) });
 
     const btn = (text, onclick, cls = '') => h('button', { type: 'button', class: 'cmpv-btn ' + cls, text, onclick });
     const iconBtn = (name, label, onclick) => h('button', { type: 'button', class: 'vz-dark', 'aria-label': label, title: label, onclick }, icon(name));
@@ -57,8 +60,15 @@ export function createCompare({ onClose }) {
     const play = btn('Reproducir', () => player.toggle(), 'cmpv-play');
     const clock = h('span', { class: 'cmpv-clock' });
     const seek = h('input', { type: 'range', class: 'cmpv-seek', min: 0, step: .01, 'aria-label': 'Instante', oninput: () => { const t = +seek.value; player.pause(); player.seek(t); } });   // leer antes: pausar repinta la barra
-    const step = dir => { player.pause(); const f = Math.max(...L.map(i => i.fps || 0)) || 30; player.seek(player.time + dir / f); };
-    const sound = pick('Sonido', [[-1, 'Sin sonido'], ...L.flatMap((it, k) => it.timed ? [[k, 'Sonido de ' + letter(k)]] : [])], -1, k => player.listen(k));
+    const step = dir => player.step(dir);
+    const sound = pick('Sonido', [[-1, 'Sin sonido']], -1, k => player.listen(k));
+    sound.disabled = true;
+    /* solo se ofrece el sonido de lo que de verdad tiene pista de audio */
+    Promise.all(L.map(it => it.audio ? true : it.timed ? hasAudio(it.file) : false)).then(list => {
+      list.forEach((yes, k) => { if (L[k].timed && yes !== false) sound.add(new Option('Sonido de ' + letter(k), k)); });
+      sound.disabled = sound.options.length < 2;
+      if (sound.disabled) sound.options[0].text = 'Sin pista de audio';
+    });
     const zoom = h('input', { type: 'range', min: 1, max: 8, step: .1, value: 1, 'aria-label': 'Zoom', oninput: () => setZoom(+zoom.value) });
     const zoomTxt = h('span', { class: 'cmpv-clock', text: '1×' });
     function setZoom(z) {
@@ -97,9 +107,9 @@ export function createCompare({ onClose }) {
 
     function tick() {
       seek.min = player.start; seek.max = player.duration || 1; seek.value = player.time;
-      const rate = Math.max(0, ...L.map(i => i.fps || 0));
+      const numbers = frames.flatMap((times, k) => times ? [`${letter(k)} ${frameIndex(times, Math.max(0, player.time + player.offsets[k])) + 1}`] : []).join(', ');
       clock.textContent = player.playing ? `${fmt.duration(Math.floor(player.time - player.start), 'auto')} / ${fmt.duration(player.duration - player.start, 'auto')}`
-        : `${stamp(player.time)}${rate ? `, cuadro ${Math.floor(player.time * rate + .01)}` : ''}`;
+        : `${stamp(player.time)}${numbers ? `, cuadro ${numbers}` : ''}`;
       play.textContent = player.playing ? 'Pausa' : 'Reproducir';
     }
     /* medidas de calidad, y parecido SSIM/PSNR de los dos elegidos con el desfase que se esté usando */
@@ -144,7 +154,7 @@ export function createCompare({ onClose }) {
       const id = s.measure = (s.measure || 0) + 1, stale = () => !s.alive || id !== s.measure;
       const { a, b } = stage.view;
       measureBtn.disabled = true;
-      const line = text => quality.replaceChildren(h('p', { role: 'status', text }));
+      const line = text => mount(quality, h('p', { role: 'status', text }));
       try {
         line('Midiendo…');
         const reports = [];
@@ -158,7 +168,7 @@ export function createCompare({ onClose }) {
         line('Calculando el parecido…');
         const fid = await fidelity(a, b).catch(() => 'No pude comparar los fotogramas. Toca «Volver a medir» para reintentar.');
         if (stale()) return;
-        quality.replaceChildren(...[fid ? h('p', { class: 'cmpv-ssim', text: fid }) : null, fid && s.worst != null ? h('button', { type: 'button', class: 'btn', text: 'Ver el momento más distinto', onclick: () => { player.pause(); player.seek(s.worst); setMode('diff'); } }) : null, qualityTable(reports, L.map((_, i) => letter(i)))].filter(Boolean));
+        mount(quality, ...[fid ? h('p', { class: 'cmpv-ssim', text: fid }) : null, fid && s.worst != null ? h('button', { type: 'button', class: 'btn', text: 'Ver el momento más distinto', onclick: () => { player.pause(); player.seek(s.worst); setMode('diff'); } }) : null, qualityTable(reports, L.map((_, i) => letter(i)))]);
       } catch (e) { if (!stale()) line('No pude terminar la medida: ' + (e.message || e)); }
       finally { if (!stale()) { measureBtn.disabled = false; measureBtn.textContent = 'Volver a medir'; } }
     }
@@ -183,10 +193,10 @@ export function createCompare({ onClose }) {
     }
 
     /* mantener pulsado avanza cuadro tras cuadro */
-    const stepper = (text, label, dir) => {
+    const stepper = (name, label, dir) => {
       let wait, repeat;
       const stop = () => { clearTimeout(wait); clearInterval(repeat); };
-      const b = btn(text, () => step(dir), 'cmpv-step');
+      const b = h('button', { type: 'button', class: 'cmpv-btn cmpv-step', onclick: () => step(dir) }, icon(name));
       b.setAttribute('aria-label', label);
       b.addEventListener('pointerdown', () => { wait = setTimeout(() => { repeat = setInterval(() => (s.alive ? step(dir) : stop()), 120); }, 400); });
       for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, stop);
@@ -194,20 +204,20 @@ export function createCompare({ onClose }) {
     };
     const review = options.review;
     const decide = review ? h('div', { class: 'cmpv-review' },
-      h('div', { class: 'cmpv-nav' }, btn('‹', review.prev), h('strong', { text: review.title }), btn('›', review.next)),
+      h('div', { class: 'cmpv-nav' }, h('button', { type: 'button', class: 'cmpv-btn', onclick: review.prev }, icon('back')), h('strong', { text: review.title }), h('button', { type: 'button', class: 'cmpv-btn', onclick: review.next }, icon('next'))),
       h('span', { class: 'cmpv-space' }),
       h('span', { text: 'Quedarme con' }),
       ...L.map((it, k) => { const b = btn(letter(k), () => { if (!review.keep(it)) onClose(); }, 'cmpv-keep'); b.setAttribute('aria-label', 'Quedarme con ' + letter(k)); return b; }),
       btn(review.total > 2 ? 'Conservar todos' : 'Conservar ambos', () => { if (!review.keepAll()) onClose(); })) : null;
     if (decide) { const [prev, next] = decide.querySelectorAll('.cmpv-btn'); prev.disabled = !review.hasPrev; next.disabled = !review.hasNext; prev.setAttribute('aria-label', 'Grupo anterior'); next.setAttribute('aria-label', 'Grupo siguiente'); }
 
-    root.replaceChildren(
+    mount(root,
       h('header', { class: 'cmpv-bar' }, iconBtn('back', 'Volver', onClose), h('div', { class: 'cmpv-seg', role: 'group', 'aria-label': 'Modo' }, tabs), h('span', { class: 'cmpv-space' }), full, panelBtn),
-      decide || '',
+      decide,
       h('div', { class: 'cmpv-main' },
         h('div', { class: 'cmpv-center' }, pair, stage.root, status, offsets,
           h('div', { class: 'cmpv-transport' },
-            videos ? [play, stepper('‹', 'Cuadro anterior', -1), stepper('›', 'Cuadro siguiente', 1), h('div', { class: 'cmpv-time' }, seek, clock), sound, offsetBtn] : null,
+            videos ? [play, stepper('back', 'Cuadro anterior', -1), stepper('next', 'Cuadro siguiente', 1), h('div', { class: 'cmpv-time' }, seek, clock), sound, offsetBtn] : null,
             h('label', { class: 'cmpv-zoom' }, 'Zoom', zoom, zoomTxt))),
         panel));
 
@@ -218,12 +228,15 @@ export function createCompare({ onClose }) {
     else alignAll();
 
     (async () => {
-      for (const it of L) {
-        if (!it.video || it.fps != null) continue;
-        it.fps = await measureFps(it.file);
+      for (const [k, it] of L.entries()) {
+        if (!it.video) continue;
+        const times = await frameTimes(it.file);
+        if (!s.alive) return;
+        if (times) { frames[k] = times; it.fps = averageFps(times); }
+        else if (it.fps == null) it.fps = await measureFps(it.file);   // formatos que no se pueden leer: paso por frecuencia
         if (!s.alive) return;
       }
-      refill();
+      player.refresh(); refill();
     })();
   }
 
