@@ -17,6 +17,7 @@ function sharpen(v) {
 function drop(it) {
   const { el, url } = pool.get(it);
   pool.delete(it);
+  if (el.currentTime) it.at = el.currentTime;   // si hay que volver a cargarlo, sigue donde iba
   if (el.pause) { el.pause(); el.removeAttribute('src'); el.load(); }
   el.remove();
   URL.revokeObjectURL(url);
@@ -34,6 +35,7 @@ export function acquire(it) {
     } else if (el.tagName === 'IMG') { el.alt = it.file.name; el.draggable = false; }
     if (el.play) watch(el);
     el.src = url;
+    if (el.play && it.at) el.addEventListener('loadedmetadata', () => { el.currentTime = it.at; }, { once: true });
     entry = { el, url };
   }
   pool.set(it, entry);
@@ -49,5 +51,10 @@ function watch(el) {
 export function park(el) {
   if (el.pause) { el.pause(); el.playbackRate = 1; }
   el.remove();
+}
+/* suelta lo que ya no está en la biblioteca */
+export function keepMedia(items) {
+  const here = new Set(items);
+  for (const it of [...pool.keys()]) if (!here.has(it)) drop(it);
 }
 export function clearMedia() { for (const it of [...pool.keys()]) drop(it); }

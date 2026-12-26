@@ -15,18 +15,19 @@
     }
     const here = nameOf(host) || 'Inicio';
     for (const b of bar.children) {
-      const on = b.textContent === here;
+      const on = b.dataset.id === here.toLowerCase().replace('inicio', 'home').replace('ajustes', 'settings').replace('proyectos', 'projects');
       if (on !== b.hasAttribute('aria-current')) on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
     }
   }
+  /* Cambiar de sección cierra la actual y abre la otra en el mismo instante, sin pasar por Inicio:
+     la barra no llega a moverse. Solo se cierra aquí; el botón hace lo suyo a continuación. */
   bar.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b || bar.parentElement === document.body) return;
-    e.stopPropagation(); e.preventDefault();
-    if (b.hasAttribute('aria-current')) return;
-    const label = b.textContent;
-    [...document.querySelectorAll('dialog[open]')].reverse().forEach(d => d.close());
-    setTimeout(() => { sync(); if (label !== 'Inicio') [...bar.children].find(x => x.textContent === label)?.click(); }, 80);
+    if (b.hasAttribute('aria-current')) { e.stopPropagation(); e.preventDefault(); return; }
+    if (b.dataset.id === 'folder' && bar.parentElement.classList.contains('vz')) return;
+    window.Visor.router.closeFrom(5);
+    for (const d of [...document.querySelectorAll('dialog[open]')].reverse()) d.close();
   }, true);
   new MutationObserver(sync).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] });
   sync();

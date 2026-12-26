@@ -23,9 +23,11 @@ export function createCompare({ onClose }) {
   function open(items, options = {}) {
     close();
     const L = items.slice(0, 4);
-    const stage = createStage(L), urls = stage.urls, videos = L.some(i => i.timed);
+    let player = null;
+    const offsetsNow = L.map(() => 0);
+    const stage = createStage(L, { offsets: offsetsNow, playing: () => !!player?.playing }), urls = stage.urls, videos = L.some(i => i.timed);
     const s = session = { L, stage, alive: true, search: 0 };
-    const player = s.player = createPlayer(L, stage.media, () => tick());
+    player = s.player = createPlayer(L, stage.media, () => tick(), offsetsNow);
 
     const btn = (text, onclick, cls = '') => h('button', { type: 'button', class: 'cmpv-btn ' + cls, text, onclick });
     const iconBtn = (name, label, onclick) => h('button', { type: 'button', class: 'vz-dark', 'aria-label': label, title: label, onclick }, icon(name));
@@ -174,6 +176,7 @@ export function createCompare({ onClose }) {
     }
     function setMode(mode) {
       stage.set({ mode, held: false });
+      stage.screen.refresh();
       tabs.forEach((t, i) => t.setAttribute('aria-pressed', String(MODES[i][0] === mode)));
       pair.hidden = L.length === 2 || mode === 'side';
       say(HINTS[mode]);
@@ -227,7 +230,7 @@ export function createCompare({ onClose }) {
   function close() {
     if (!session) return;
     session.alive = false;
-    session.player.pause();
+    session.player.destroy();
     session.stage.destroy();
     session = null;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});

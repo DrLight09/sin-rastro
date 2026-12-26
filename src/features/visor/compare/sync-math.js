@@ -16,3 +16,9 @@ export function range(items, offsets) {
   const lo = Math.max(0, ...timed.map(([, o]) => -o)), hi = Math.min(...timed.map(([it, o]) => it.duration - o));
   return timed.length && hi - lo >= .5 ? [lo, hi] : [0, timelineEnd(items, offsets)];
 }
+
+/* De los cuadros guardados (en orden), el que se está viendo en el instante «t». */
+export function atTime(frames, t) {
+  for (let i = frames.length - 1; i >= 0; i--) if (frames[i].t <= t + .004) return frames[i];
+  return frames[0];
+}

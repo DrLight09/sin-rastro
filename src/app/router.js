@@ -35,6 +35,13 @@ export function createRouter(history, target) {
   });
 
   return {
+    /* cierra de golpe todas las pantallas y superposiciones desde ese nivel (cambio de sección) */
+    closeFrom(level) {
+      const i = stack.findIndex(l => l.level >= level);
+      if (i < 0) return;
+      stack.splice(i).reverse().forEach(l => l.onBack());
+      settle();
+    },
     /* superposición: devuelve la función que la cierra (y todo lo que tenga encima) */
     openLayer(onClose, level = 10) {
       const layer = add(onClose, level);

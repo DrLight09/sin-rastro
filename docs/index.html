@@ -1229,6 +1229,10 @@ body.mode-host #shell{animation:entra .22s ease}
 @media(max-width:700px){
   dialog .appnav,body.has-files:not(.mode-host)>.appnav{display:flex;position:fixed;z-index:40;inset:auto 0 0;padding:6px 4px calc(6px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));background:var(--surface);border-top:1px solid var(--line)}
   body.has-files:not(.mode-host){padding-bottom:76px}
+  /* las secciones con barra no se mueven ni se desvanecen enteras (la barra va dentro): solo entra su contenido */
+  dialog:is(.vz,.cfg-screen,.pj-dlg),dialog:is(.vz,.cfg-screen,.pj-dlg)[open]{transition:none;translate:none;opacity:1}
+  :is(.cfg-screen,.pj-dlg)[open]>:not(.appnav){animation:rise .22s ease-out}
+  dialog .appnav{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
   dialog.has-nav{box-sizing:border-box;padding-bottom:calc(66px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))!important}
   dialog.pj-dlg{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;padding-top:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 16px);scroll-padding-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px))}
 }
@@ -1255,6 +1259,12 @@ body.mode-host #shell{animation:entra .22s ease}
 .cmpv-stage[data-mode=side]{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:4px}
 .cmpv-stage[data-mode=side] .cmpv-tag{max-width:calc(100% - 16px)}
 .cmpv-stage[data-mode=curtain] .cmpv-layer,.cmpv-stage[data-mode=flip] .cmpv-layer{position:absolute;inset:0}
+/* fuera de «Lado a lado» la imagen la pone el lienzo; los videos siguen puestos pero transparentes */
+.cmpv-screen{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cmpv-stage[data-mode=side] .cmpv-screen{display:none}
+.cmpv-stage:not([data-mode=side]) .cmpv-layer{background:none}
+.cmpv-stage:not([data-mode=side]) .cmpv-layer :is(video,img){opacity:0}
+.cmpv-layer.cmpv-off>:not(video,img){visibility:hidden}
 .cmpv-stage[data-mode=curtain] .cmpv-layer.cmpv-over{z-index:1;clip-path:inset(0 0 0 var(--split))}
 .cmpv-stage[data-mode=curtain] .cmpv-over .cmpv-tag{left:auto;right:8px}
 .cmpv-stage[data-mode=curtain]{cursor:ew-resize}
@@ -1294,9 +1304,9 @@ body.mode-host #shell{animation:entra .22s ease}
 .cmpv-quality{margin-top:10px}
 .cmpv-ssim{font-weight:600}
 .cmpv-panel>.btn{width:100%}
-.cmpv-stage[data-mode=diff]{isolation:isolate;filter:brightness(4)}
+.cmpv-stage[data-mode=diff]{isolation:isolate}
+.cmpv-stage[data-mode=diff] .cmpv-screen{filter:brightness(4)}
 .cmpv-stage[data-mode=diff] .cmpv-layer{position:absolute;inset:0}
-.cmpv-stage[data-mode=diff] .cmpv-over{z-index:1;mix-blend-mode:difference}
 .cmpv-stage[data-mode=diff] .cmpv-tag{display:none}
 .cmpv-review{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 10px 8px}
 .cmpv .cmpv-review .cmpv-keep{background:var(--accent);color:var(--on-accent)}
@@ -1392,14 +1402,34 @@ body.mode-host #shell{animation:entra .22s ease}
 /* un archivo */
 .vz-viewer{background:#110f14;color:#f2f4f3;color-scheme:dark}
 .vz-vbar{flex:none;display:flex;align-items:center;gap:8px;position:static;margin:0;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 8px) 10px 8px;background:none}
-.vz-vtitle{flex:1;min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vz-vtitle{flex:1;min-width:0;display:flex;flex-direction:column;margin:0;line-height:1.3}
+.vz-pos{font-weight:700;font-variant-numeric:tabular-nums}
+.vz-vname{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.75rem;opacity:.7}
 .vz-dark{flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;color:#fff;background:#ffffff14;border:0;border-radius:50%;cursor:pointer}
 .vz-dark:hover,.vz-dark[aria-pressed=true]{background:#ffffff33}
 .vz-vmain{flex:1;min-height:0;display:flex}
-.vz-stagewrap{position:relative;flex:1;min-width:0;min-height:0}
-.vz-stage{position:absolute;inset:0;display:flex;overflow:auto}
+.vz-stagewrap{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;background:#110f14}
+.vz-screen{position:relative;flex:1;min-height:0}
+.vz-stage{position:absolute;inset:0;display:flex;overflow:auto;isolation:isolate}
 .vz-stage img,.vz-stage video{margin:auto;max-width:100%;max-height:100%;min-height:0}
-.vz-stage video{width:100%;height:100%;object-fit:contain}
+.vz-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none}
+.vz-stage video.vz-on{opacity:1;pointer-events:auto;z-index:1}
+.vz-stage audio{display:none}
+.vz-stage>.vz-nopreview,.vz-stage>.vz-note{position:relative;z-index:2}
+.vz-note{margin:auto;font-size:4rem;opacity:.6}
+/* barra de reproducción: alturas y anchos fijos */
+.vz-transport{flex:none;padding:4px 12px 8px}
+.vz-seekrow{display:flex;align-items:center;gap:10px;height:40px}
+.vz-time{font-size:.8125rem;font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap}
+.vz-seek{flex:1;min-width:0;height:40px;margin:0;background:none;appearance:none;-webkit-appearance:none;touch-action:none}
+.vz-seek::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(to right,var(--accent) var(--done,0%),#ffffff40 var(--done,0%))}
+.vz-seek::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6.5px;border-radius:50%;background:var(--accent)}
+.vz-btnrow{display:flex;justify-content:center;gap:16px}
+.vz-tbtn{width:48px;height:44px;padding:0;font:600 .9rem var(--font-ui);color:#f2f4f3;background:#ffffff14;border:0;border-radius:12px;cursor:pointer}
+.vz-play::before{content:'▶\FE0E'}
+.vz-play.playing::before{content:'❚❚'}
+.vz-mute::before{content:'🔊\FE0E'}
+.vz-mute.muted::before{content:'🔇\FE0E'}
 .vz-stage img{cursor:zoom-in}
 .vz-stage.actual img{max-width:none;max-height:none;cursor:zoom-out}
 .vz-prev,.vz-next{position:absolute;top:50%;translate:0 -50%;background:#000a}
@@ -1419,7 +1449,6 @@ body.mode-host #shell{animation:entra .22s ease}
 .vz-checkline{display:flex;gap:10px;align-items:flex-start;padding:6px 0}
 .vz-settings .btns{margin-top:12px}
 .vz-noimg{display:grid;place-items:center;height:100%;color:#c9d2ce;font-size:1.6rem;font-weight:700}
-.vz-stage audio{margin:auto;width:min(480px,90%)}
 .vz-nopreview{margin:auto;max-width:28rem;padding:16px;text-align:center}
 .vz-quality{margin-top:14px}
 .vz-quality>.btn[hidden]{display:none}
@@ -8016,6 +8045,13 @@ window.Visor = (() => {
       } else if (!asking) back(Math.max(0, stack.length - depth));
     });
     return {
+      /* cierra de golpe todas las pantallas y superposiciones desde ese nivel (cambio de sección) */
+      closeFrom(level) {
+        const i = stack.findIndex((l) => l.level >= level);
+        if (i < 0) return;
+        stack.splice(i).reverse().forEach((l) => l.onBack());
+        settle();
+      },
       /* superposición: devuelve la función que la cierra (y todo lo que tenga encima) */
       openLayer(onClose, level = 10) {
         const layer = add(onClose, level);
@@ -9890,21 +9926,33 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   var level = stored("ad-dup-level", "normal");
   var dismissed = new Set(stored("ad-dup-no", []));
   var dupLevel = () => level;
+  var results = /* @__PURE__ */ new Map();
+  var show = (value, r) => Object.assign(state, { groups: r.groups, level: value, checked: r.checked, failed: r.failed });
   function setDupLevel(value) {
     level = value;
     write("ad-dup-level", value);
+    const r = results.get(value);
+    if (r) show(value, r);
+    if (state.busy === "dups" && running !== value && duplicatesReady()) {
+      rerun = false;
+      stop = true;
+    }
     emit();
   }
   var dismissedCount = () => dismissed.size;
   function restoreDismissed() {
     dismissed.clear();
     write("ad-dup-no", []);
+    results.clear();
+    state.groups = null;
     emit();
   }
   function dismissGroup(g) {
     for (const a of g) for (const b of g) if (a !== b) dismissed.add(pairKey(a, b));
     write("ad-dup-no", [...dismissed].slice(-2e3));
     state.groups = state.groups.filter((x) => !x.g.some((i) => g.includes(i)));
+    results.clear();
+    results.set(state.level, { groups: state.groups, checked: state.checked, failed: state.failed });
     emit();
   }
   var duplicatesReady = () => !!state.groups && state.level === level && state.items.every((i) => state.checked.has(i));
@@ -9999,6 +10047,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   async function retry() {
     if (state.busy || syncing) return;
     for (const [id, r] of cache) if (r.unreadable) cache.delete(id);
+    results.clear();
     state.groups = null;
     await sync();
     await computeDuplicates();
@@ -10008,13 +10057,13 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   var running = "";
   function computeDuplicates() {
     if (state.busy === "dups") {
-      if (running !== level) {
-        rerun = true;
+      if (stop || running !== level) {
+        rerun = !duplicatesReady();
         stop = true;
       }
       return dupsRun;
     }
-    if (state.busy || syncing) return Promise.resolve();
+    if (state.busy || syncing || duplicatesReady()) return Promise.resolve();
     return dupsRun = runDuplicates();
   }
   async function runDuplicates() {
@@ -10041,10 +10090,9 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         }
       });
       if (groups) {
-        state.groups = groups;
-        state.level = used;
-        state.failed = groups.failed;
-        state.checked = new Set(snapshot);
+        const r = { groups, checked: new Set(snapshot), failed: groups.failed };
+        results.set(used, r);
+        show(used, r);
         prepareMoments(groups.flatMap(({ g }) => {
           const a = best(g);
           return g.filter((b) => b !== a).slice(0, 3).filter((b) => needsMoment(a, b)).map((b) => [a, b]);
@@ -10061,7 +10109,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     }
     if (rerun) {
       rerun = false;
-      await runDuplicates();
+      if (!duplicatesReady()) await runDuplicates();
     }
   }
   async function removeItems(list, what) {
@@ -10184,8 +10232,10 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         "div",
         { class: "vzd-controls" },
         h("div", { class: "vzd-seg", role: "group", "aria-label": "Exigencia" }, LEVEL_NAMES.map(([v, text]) => h("button", { type: "button", "aria-pressed": String(dupLevel() === v), text, onclick: async () => {
+          if (dupLevel() === v) return;
           marks.clear();
           setDupLevel(v);
+          onChange();
           await computeDuplicates();
         } }))),
         h("p", { class: "vzd-help", text: { strict: "Solo casi idénticos.", normal: "Copias y versiones recomprimidas.", loose: "Más resultados; revisa antes de quitar." }[dupLevel()] + " Las copias idénticas salen siempre." }),
@@ -10303,7 +10353,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   function createGallery({ onClose, onOpen, onCompare, onSettings }) {
     const ui = { tab: "", sort: "name", desc: false, onlyMarked: false, filters: emptyFilters(), note: "" };
     const selected = /* @__PURE__ */ new Set();
-    let shown = [], last = null;
+    let shown = [], last = null, live = () => [];
     const button = (cls, label, onclick, ...kids) => h("button", { type: "button", class: cls, "aria-label": label, title: label, onclick }, ...kids);
     const textBtn = (text, onclick, cls = "") => h("button", { type: "button", class: "btn " + cls, text, onclick });
     const count = h("span", { class: "vz-count" });
@@ -10456,7 +10506,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
             return;
           }
           if (selected.size || e.ctrlKey || e.metaKey || e.shiftKey) toggle(it, e.shiftKey);
-          else onOpen(list, list.indexOf(it));
+          else onOpen(list, list.indexOf(it), { source: () => live() });
         },
         onpointerdown: (e) => {
           held = false;
@@ -10522,6 +10572,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       marked.hidden = !canFilterMarked;
       marked.textContent = `Solo los marcados (${markedCount})`;
       marked.setAttribute("aria-pressed", String(ui.onlyMarked));
+      live = () => state.items.filter(pass).sort(order);
       let nodes = [];
       shown = [];
       dups.hide();
@@ -10596,17 +10647,15 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   }
 
   // src/features/visor/swipe.js
-  function onSwipe(el, { enabled, go }) {
+  function onSwipe(el, { enabled, go, target = () => el.firstElementChild }) {
     let start = null;
-    const target = () => el.firstElementChild;
     const reset = () => {
       const m = target();
       start = null;
       if (m) m.style.translate = "";
     };
     el.addEventListener("pointerdown", (e) => {
-      const bottom = el.getBoundingClientRect().bottom;
-      start = e.pointerType === "touch" && e.isPrimary && enabled() && !(e.target.tagName === "VIDEO" && e.clientY > bottom - 90) ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
+      start = e.pointerType === "touch" && e.isPrimary && enabled() ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
     });
     el.addEventListener("pointermove", (e) => {
       if (!start || !e.isPrimary) return;
@@ -10639,6 +10688,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   function drop2(it) {
     const { el, url } = pool.get(it);
     pool.delete(it);
+    if (el.currentTime) it.at = el.currentTime;
     if (el.pause) {
       el.pause();
       el.removeAttribute("src");
@@ -10665,6 +10715,9 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       }
       if (el.play) watch(el);
       el.src = url;
+      if (el.play && it.at) el.addEventListener("loadedmetadata", () => {
+        el.currentTime = it.at;
+      }, { once: true });
       entry = { el, url };
     }
     pool.set(it, entry);
@@ -10687,8 +10740,87 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     }
     el.remove();
   }
+  function keepMedia(items) {
+    const here = new Set(items);
+    for (const it of [...pool.keys()]) if (!here.has(it)) drop2(it);
+  }
   function clearMedia() {
     for (const it of [...pool.keys()]) drop2(it);
+  }
+
+  // src/features/visor/viewer/transport.js
+  var SPEEDS = [1, 1.5, 2, 0.5];
+  function createTransport(fullscreenTarget) {
+    let media = null, total = 0, off = null, dragging = false, frame = 0;
+    const btn = (cls, label, onclick, text = "") => h("button", { type: "button", class: "vz-tbtn " + cls, "aria-label": label, title: label, text, onclick });
+    const toggle = () => {
+      if (!media) return;
+      if (media.paused) media.play().catch(() => {
+      });
+      else media.pause();
+    };
+    const play = btn("vz-play", "Reproducir", toggle);
+    const now = h("span", { class: "vz-time" }), end = h("span", { class: "vz-time" });
+    const seek2 = h("input", { type: "range", class: "vz-seek", min: 0, max: 1, step: "any", value: 0, "aria-label": "Instante" });
+    const mute = btn("vz-mute", "Silenciar", () => {
+      if (media) media.muted = !media.muted;
+    });
+    const speed = btn("vz-speed", "Velocidad", () => {
+      if (media) media.playbackRate = SPEEDS[(SPEEDS.indexOf(media.playbackRate) + 1) % SPEEDS.length];
+    }, "1×");
+    const full = document.fullscreenEnabled && !window.Visor?.native ? btn("vz-fs", "Pantalla completa", () => document.fullscreenElement ? document.exitFullscreen() : fullscreenTarget.requestFullscreen().catch(() => {
+    }), "⛶") : null;
+    const root2 = h("div", { class: "vz-transport", hidden: true }, h("div", { class: "vz-seekrow" }, now, seek2, end), h("div", { class: "vz-btnrow" }, play, mute, speed, full));
+    const length = () => total || (Number.isFinite(media?.duration) ? media.duration : 0);
+    const clock = (t) => duration(Math.floor(t), "auto");
+    function paint() {
+      if (!media) return;
+      const d = length(), t = media.currentTime || 0;
+      seek2.max = d || 1;
+      if (!dragging) seek2.value = t;
+      seek2.style.setProperty("--done", (d ? +seek2.value / d * 100 : 0) + "%");
+      now.textContent = clock(dragging ? +seek2.value : t);
+      end.textContent = d ? clock(d) : "–:––";
+      play.classList.toggle("playing", !media.paused);
+      play.setAttribute("aria-label", media.paused ? "Reproducir" : "Pausa");
+      mute.classList.toggle("muted", media.muted);
+      mute.setAttribute("aria-label", media.muted ? "Activar sonido" : "Silenciar");
+      speed.textContent = media.playbackRate.toLocaleString("es-CO") + "×";
+    }
+    const loop = () => {
+      paint();
+      frame = media && !media.paused ? requestAnimationFrame(loop) : 0;
+    };
+    seek2.addEventListener("input", () => {
+      dragging = true;
+      if (media) media.currentTime = +seek2.value;
+      paint();
+    });
+    for (const ev of ["change", "pointerup", "pointercancel"]) seek2.addEventListener(ev, () => {
+      dragging = false;
+    });
+    return {
+      root: root2,
+      toggle,
+      bind(el, duration2) {
+        off?.abort();
+        cancelAnimationFrame(frame);
+        media = el;
+        total = duration2 || 0;
+        dragging = false;
+        root2.hidden = !el;
+        if (!el) return;
+        off = new AbortController();
+        for (const ev of ["play", "pause", "ended", "timeupdate", "durationchange", "volumechange", "ratechange", "seeked", "loadedmetadata"])
+          el.addEventListener(ev, () => {
+            cancelAnimationFrame(frame);
+            loop();
+          }, { signal: off.signal });
+        const chars = clock(total || 0).length;
+        now.style.minWidth = end.style.minWidth = Math.max(4, chars) + "ch";
+        loop();
+      }
+    };
   }
 
   // src/features/visor/analysis/quality/text.js
@@ -11137,14 +11269,18 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
   // src/features/visor/viewer/viewer.js
   var wide = () => matchMedia("(min-width: 800px)").matches;
   function createViewer({ onBack, onCompare }) {
-    let list = [], at = 0, shown = null, infoOpen = null;
-    const button = (name, label, onclick, cls = "") => h("button", { type: "button", class: "vz-dark " + cls, "aria-label": label, title: label, onclick }, icon(name));
-    const title = h("p", { class: "vz-vtitle" });
+    let list = [], at = 0, shown = null, infoOpen = null, source = null;
+    const button = (name2, label, onclick, cls = "") => h("button", { type: "button", class: "vz-dark " + cls, "aria-label": label, title: label, onclick }, icon(name2));
+    const position = h("span", { class: "vz-pos" }), name = h("span", { class: "vz-vname" });
+    const title = h("p", { class: "vz-vtitle", "aria-live": "polite" }, position, name);
     const stage = h("div", { class: "vz-stage" });
     const info = h("aside", { class: "vz-info", "aria-label": "Datos del archivo" });
     const prev = button("back", "Anterior", () => go(at - 1), "vz-prev");
     const next = button("next", "Siguiente", () => go(at + 1), "vz-next");
     const infoBtn = button("info", "Datos del archivo (I)", () => setInfo(info.hidden));
+    const wrap = h("div", { class: "vz-stagewrap" });
+    const transport = createTransport(wrap);
+    wrap.append(h("div", { class: "vz-screen" }, stage, prev, next), transport.root);
     const root2 = h(
       "section",
       { class: "vz-viewer", hidden: true },
@@ -11156,28 +11292,43 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         infoBtn,
         button("trash", "Quitar de Mis archivos", () => remove())
       ),
-      h("div", { class: "vz-vmain" }, h("div", { class: "vz-stagewrap" }, stage, prev, next), info)
+      h("div", { class: "vz-vmain" }, wrap, info)
     );
     onSwipe(stage, {
       enabled: () => list.length > 1 && !stage.classList.contains("actual"),
+      target: () => stage.querySelector(":scope>.vz-on"),
       go: (step) => {
         go(at + step);
-        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) stage.firstElementChild?.animate([{ translate: `${step * 35}% 0`, opacity: 0 }, { translate: "0 0", opacity: 1 }], { duration: 180, easing: "ease-out" });
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) stage.querySelector(":scope>.vz-on")?.animate([{ translate: `${step * 35}% 0`, opacity: 0 }, { translate: "0 0", opacity: 1 }], { duration: 180, easing: "ease-out" });
       }
     });
     function setInfo(open3) {
       infoOpen = open3;
       info.hidden = !open3;
       infoBtn.setAttribute("aria-pressed", String(open3));
+      if (open3) needFps();
+    }
+    function needFps() {
+      const it = list[at];
+      if (!it?.video || it.fps != null || it.measuring || info.hidden) return;
+      it.measuring = measureFps(it.file).then((f) => {
+        it.fps = f;
+        if (list[at] === it && !root2.hidden) fill(it);
+      });
     }
     function release() {
-      if (shown) {
-        shown.gone.abort();
-        park(shown.el);
-        shown = null;
-      }
-      stage.replaceChildren();
+      if (!shown) return;
+      shown.gone.abort();
+      shown.el.pause?.();
+      shown.el.classList.remove("vz-on");
+      shown = null;
+      transport.bind(null);
     }
+    const header = () => {
+      position.textContent = `${at + 1} de ${list.length}`;
+      name.textContent = list[at].file.name;
+      prev.hidden = next.hidden = list.length < 2;
+    };
     function fill(it) {
       const rows = [
         ["Formato", (it.file.name.split(".").pop() || "?").toUpperCase()],
@@ -11222,17 +11373,27 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       const it = list[at];
       const { el: media } = acquire(it), gone = new AbortController();
       shown = { el: media, gone };
-      if (media.tagName === "IMG") media.onclick = () => stage.classList.toggle("actual");
-      else {
-        media.controls = true;
-        media.muted = false;
-      }
-      media.addEventListener("error", () => {
-        if (media.isConnected) media.replaceWith(h("p", { class: "vz-nopreview", text: "No se puede mostrar este archivo aquí. Aun así puedes ver sus datos y medir su contenedor." }));
-      }, { once: true, signal: gone.signal });
+      const playable = media.tagName !== "IMG";
       stage.classList.remove("actual");
-      stage.append(media);
-      stage.querySelector(".vz-again")?.remove();
+      for (const el of [...stage.children]) if (el.tagName !== "VIDEO" && el.tagName !== "AUDIO") el.remove();
+      if (media.parentElement !== stage) stage.append(media);
+      media.classList.add("vz-on");
+      const fail = () => {
+        if (!media.classList.contains("vz-on")) return;
+        media.classList.remove("vz-on");
+        transport.bind(null);
+        stage.append(h("p", { class: "vz-nopreview", text: "No se puede mostrar este archivo aquí. Aun así puedes ver sus datos y medir su contenedor." }));
+      };
+      media.addEventListener("error", fail, { once: true, signal: gone.signal });
+      if (!playable) media.onclick = () => stage.classList.toggle("actual");
+      else {
+        media.controls = false;
+        media.muted = false;
+        transport.bind(media, it.duration);
+        media.addEventListener("click", transport.toggle, { signal: gone.signal });
+        if (media.tagName === "AUDIO") stage.append(h("p", { class: "vz-note", text: "♪" }));
+      }
+      if (media.error) fail();
       if (it.unreadable) {
         const again2 = h("button", { type: "button", class: "btn", text: "Reintentar el análisis", onclick: async () => {
           again2.disabled = true;
@@ -11242,17 +11403,29 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
         } });
         stage.append(h("div", { class: "vz-again vz-nopreview" }, h("p", { text: "No pude analizar este archivo la primera vez." }), again2));
       }
-      title.textContent = `${at + 1} de ${list.length}: ${it.file.name}`;
-      prev.hidden = next.hidden = list.length < 2;
+      header();
       fill(it);
       if (list.length > 1) {
-        for (const d of [1, -1]) acquire(list[(at + d + list.length) % list.length]);
+        for (const d of [1, -1]) {
+          const near = acquire(list[(at + d + list.length) % list.length]).el;
+          if (near.tagName === "VIDEO" && near.parentElement !== stage) {
+            near.controls = false;
+            stage.append(near);
+          }
+        }
         acquire(it);
       }
-      if (it.video && it.fps == null) measureFps(it.file).then((f) => {
-        it.fps = f;
-        if (list[at] === it && !root2.hidden) fill(it);
-      });
+      needFps();
+    }
+    function update() {
+      if (root2.hidden || !source) return;
+      const it = list[at], fresh = source();
+      if (!fresh.length) return;
+      const i = fresh.indexOf(it);
+      list = fresh;
+      if (i < 0) return go(Math.min(at, fresh.length - 1));
+      at = i;
+      header();
     }
     async function remove() {
       const it = list[at];
@@ -11263,7 +11436,9 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     }
     return {
       root: root2,
+      update,
       open(items, i, options = {}) {
+        source = options.source || null;
         list = items.slice();
         root2.hidden = false;
         setInfo(!!options.measure || (infoOpen ?? wide()));
@@ -11275,6 +11450,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       },
       close() {
         release();
+        source = null;
         root2.hidden = true;
       },
       refresh() {
@@ -11282,12 +11458,11 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       },
       key(e) {
         if (e.target.matches("input,select,textarea,video,audio")) return;
-        const video = stage.querySelector("video,audio");
         if (e.key === "ArrowLeft") go(at - 1);
         else if (e.key === "ArrowRight") go(at + 1);
         else if (e.key.toLowerCase() === "i") setInfo(info.hidden);
         else if (e.key === "Delete") remove();
-        else if (e.key === " " && video && !e.target.matches("button")) video.paused ? video.play() : video.pause();
+        else if (e.key === " " && shown && shown.el.tagName !== "IMG" && !e.target.matches("button")) transport.toggle();
         else return;
         e.preventDefault();
       }
@@ -11396,14 +11571,178 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     });
   }
 
+  // src/features/visor/compare/sync-math.js
+  var timelineEnd = (items, offsets) => Math.max(0, ...items.map((it, k) => it.timed ? it.duration - offsets[k] : 0));
+  var localTime = (it, offset, t) => Math.max(0, Math.min(t + offset, it.duration - 0.05));
+  var covers = (it, offset, t) => it.timed && t + offset >= 0 && t + offset < it.duration - 0.05;
+  function correction(drift) {
+    if (Math.abs(drift) > 0.3) return { seek: true, rate: 1 };
+    if (Math.abs(drift) > 0.04) return { seek: false, rate: drift > 0 ? 0.94 : 1.06 };
+    return { seek: false, rate: 1 };
+  }
+  function range(items, offsets) {
+    const timed = items.map((it, k) => [it, offsets[k]]).filter(([it]) => it.timed);
+    const lo = Math.max(0, ...timed.map(([, o]) => -o)), hi = Math.min(...timed.map(([it, o]) => it.duration - o));
+    return timed.length && hi - lo >= 0.5 ? [lo, hi] : [0, timelineEnd(items, offsets)];
+  }
+  function atTime(frames, t) {
+    for (let i = frames.length - 1; i >= 0; i--) if (frames[i].t <= t + 4e-3) return frames[i];
+    return frames[0];
+  }
+
+  // src/features/visor/compare/screen.js
+  var KEEP_S = 0.4;
+  var KEEP_MAX = 24;
+  function createScreen(items, media, view, { offsets, playing: playing2 }) {
+    const canvas2 = h("canvas", { class: "cmpv-screen", "aria-hidden": "true" }), ctx2 = canvas2.getContext("2d");
+    const gone = new AbortController(), shown = [], stills = [], rings = items.map(() => []), handles = [];
+    let dpr = 1, queued = 0;
+    const isVideo = (k) => items[k].video;
+    const size2 = (m) => [m.videoWidth || m.naturalWidth || 0, m.videoHeight || m.naturalHeight || 0];
+    const active = () => view.mode !== "side";
+    const used = () => view.mode === "side" ? [] : [view.a, view.b];
+    const ready = (k) => !isVideo(k) || media[k].error || !media[k].seeking && media[k].readyState >= 2;
+    function capture(k, slot, max) {
+      const [w, ht] = size2(media[k]);
+      if (!w) return null;
+      const s = Math.min(1, max / Math.max(w, ht));
+      const c = slot.c || (slot.c = document.createElement("canvas"));
+      const cw = Math.round(w * s), ch = Math.round(ht * s);
+      if (c.width !== cw || c.height !== ch) {
+        c.width = cw;
+        c.height = ch;
+      }
+      c.getContext("2d").drawImage(media[k], 0, 0, cw, ch);
+      return c;
+    }
+    function present() {
+      if (!active() || playing2() || !used().every(ready)) return;
+      for (const k of used()) {
+        if (!isVideo(k)) continue;
+        shown[k] = capture(k, stills[k] ||= {}, 1920) || shown[k];
+        rings[k].length = 0;
+      }
+      draw();
+    }
+    function compose() {
+      queued = 0;
+      const vids = used().filter(isVideo);
+      if (vids.some((k) => !media[k].paused && !media[k].error && !rings[k].length)) return;
+      const live = vids.filter((k) => rings[k].length);
+      if (!live.length) return;
+      const moving = live.filter((k) => !media[k].paused);
+      const t = Math.min(...(moving.length ? moving : live).map((k) => rings[k][rings[k].length - 1].t));
+      if (live.some((k) => rings[k][0].t > t + 4e-3)) return;
+      for (const k of live) shown[k] = atTime(rings[k], t).c;
+      draw();
+    }
+    function frame(k, mediaTime) {
+      if (!playing2()) return present();
+      if (!used().includes(k)) return;
+      const ring = rings[k], t = mediaTime - offsets[k];
+      const slot = ring.length && (ring.length >= KEEP_MAX || ring[0].t < t - KEEP_S) ? ring.shift() : {};
+      if (!capture(k, slot, Math.min(800, Math.max(canvas2.width, canvas2.height) || 800))) return;
+      slot.t = t;
+      if (ring.length && slot.t < ring[ring.length - 1].t) ring.length = 0;
+      ring.push(slot);
+      queued ||= requestAnimationFrame(compose);
+    }
+    media.forEach((m, k) => {
+      for (const ev of ["loadeddata", "load", "seeked"]) m.addEventListener(ev, present, { signal: gone.signal });
+      if (!isVideo(k) || !m.requestVideoFrameCallback) return;
+      const next = () => {
+        handles[k] = m.requestVideoFrameCallback((_, meta) => {
+          if (gone.signal.aborted) return;
+          frame(k, meta.mediaTime);
+          next();
+        });
+      };
+      next();
+    });
+    function draw() {
+      const W = canvas2.width, H = canvas2.height;
+      if (!active() || !W || !H) return;
+      ctx2.globalCompositeOperation = "source-over";
+      ctx2.fillStyle = "#000";
+      ctx2.fillRect(0, 0, W, H);
+      const paint = (k) => {
+        const src = isVideo(k) ? shown[k] : media[k];
+        const [w, ht] = src ? isVideo(k) ? [src.width, src.height] : size2(src) : [0, 0];
+        if (!w) return;
+        const s = Math.min(W / w, H / ht), ox = view.x / 100 * W, oy = view.y / 100 * H;
+        ctx2.save();
+        ctx2.translate(ox, oy);
+        ctx2.scale(view.zoom, view.zoom);
+        ctx2.translate(-ox, -oy);
+        ctx2.drawImage(src, (W - w * s) / 2, (H - ht * s) / 2, w * s, ht * s);
+        ctx2.restore();
+      };
+      if (view.mode === "flip") return paint(view.held ? view.b : view.a);
+      paint(view.a);
+      ctx2.save();
+      if (view.mode === "curtain") {
+        const x = Math.round(view.split / 100 * W);
+        ctx2.beginPath();
+        ctx2.rect(x, 0, W - x, H);
+        ctx2.clip();
+        ctx2.fillRect(x, 0, W - x, H);
+      } else ctx2.globalCompositeOperation = "difference";
+      paint(view.b);
+      ctx2.restore();
+    }
+    const fit = () => {
+      const r = canvas2.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = Math.round(r.width * dpr), ht = Math.round(r.height * dpr);
+      if (canvas2.width !== w || canvas2.height !== ht) {
+        canvas2.width = w;
+        canvas2.height = ht;
+        draw();
+      }
+    };
+    const sizes = new ResizeObserver(fit);
+    sizes.observe(canvas2);
+    return {
+      canvas: canvas2,
+      /* tras cambiar modo, pareja, divisor o zoom */
+      update() {
+        if (!active()) return;
+        fit();
+        for (const k of used()) if (isVideo(k) && !shown[k] && ready(k)) shown[k] = capture(k, stills[k] ||= {}, 1920);
+        draw();
+      },
+      refresh() {
+        if (!active()) return;
+        fit();
+        if (playing2()) draw();
+        else present();
+      },
+      present,
+      destroy() {
+        gone.abort();
+        sizes.disconnect();
+        cancelAnimationFrame(queued);
+        media.forEach((m, k) => {
+          if (handles[k]) m.cancelVideoFrameCallback(handles[k]);
+        });
+      }
+    };
+  }
+
   // src/features/visor/compare/stage.js
   var letter = (k) => String.fromCharCode(65 + k);
-  function createStage(items) {
+  function createStage(items, sync2) {
     const held = items.map(acquire), media = held.map((x) => x.el), gone = new AbortController();
-    for (const m of media) if (m.play) {
-      m.muted = true;
-      m.controls = false;
-      if (m.currentTime) m.currentTime = 0;
+    const times2 = media.map((m) => m.currentTime || 0);
+    for (const m of media) {
+      m.className = "";
+      m.onclick = null;
+      if (m.play) {
+        m.muted = true;
+        m.controls = false;
+        if (m.currentTime) m.currentTime = 0;
+      }
     }
     const layers = media.map((m, k) => {
       const layer = h("div", { class: "cmpv-layer" }, m, h("span", { class: "cmpv-tag", text: `${letter(k)} · ${items[k].file.name}` }));
@@ -11423,7 +11762,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       root2.classList.toggle("zoomed", view.zoom > 1);
       layers.forEach((layer, k) => {
         const top = view.mode === "flip" && view.held ? view.b : view.a;
-        layer.hidden = view.mode === "flip" ? k !== top : view.mode === "curtain" || view.mode === "diff" ? k !== view.a && k !== view.b : false;
+        layer.classList.toggle("cmpv-off", view.mode === "flip" ? k !== top : view.mode === "curtain" || view.mode === "diff" ? k !== view.a && k !== view.b : false);
         layer.classList.toggle("cmpv-over", (view.mode === "curtain" || view.mode === "diff") && k === view.b);
       });
       handle.hidden = view.mode !== "curtain";
@@ -11434,9 +11773,12 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       root2.style.setProperty("--oy", view.y + "%");
       root2.style.setProperty("--cols", items.length > 2 ? 2 : items.length);
     }
+    const screen = createScreen(items, media, view, sync2);
+    root2.prepend(screen.canvas);
     const set = (changes) => {
       Object.assign(view, changes);
       paint();
+      screen.update();
     };
     let drag = null;
     root2.addEventListener("pointerdown", (e) => {
@@ -11481,42 +11823,38 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       media,
       view,
       set,
+      screen,
       urls: held.map((x) => x.url),
       onZoom: (z) => set({ zoom: z }),
       destroy() {
         gone.abort();
-        media.forEach(park);
+        screen.destroy();
+        media.forEach((m, k) => {
+          if (m.play && Math.abs(m.currentTime - times2[k]) > 0.01) m.currentTime = times2[k];
+          park(m);
+        });
       }
     };
     paint();
     return api;
   }
 
-  // src/features/visor/compare/sync-math.js
-  var timelineEnd = (items, offsets) => Math.max(0, ...items.map((it, k) => it.timed ? it.duration - offsets[k] : 0));
-  var localTime = (it, offset, t) => Math.max(0, Math.min(t + offset, it.duration - 0.05));
-  var covers = (it, offset, t) => it.timed && t + offset >= 0 && t + offset < it.duration - 0.05;
-  function correction(drift) {
-    if (Math.abs(drift) > 0.3) return { seek: true, rate: 1 };
-    if (Math.abs(drift) > 0.04) return { seek: false, rate: drift > 0 ? 0.94 : 1.06 };
-    return { seek: false, rate: 1 };
-  }
-  function range(items, offsets) {
-    const timed = items.map((it, k) => [it, offsets[k]]).filter(([it]) => it.timed);
-    const lo = Math.max(0, ...timed.map(([, o]) => -o)), hi = Math.min(...timed.map(([it, o]) => it.duration - o));
-    return timed.length && hi - lo >= 0.5 ? [lo, hi] : [0, timelineEnd(items, offsets)];
-  }
-
   // src/features/visor/compare/player.js
-  function createPlayer(items, media, onTick) {
-    const offsets = items.map(() => 0);
+  function createPlayer(items, media, onTick, offsets = items.map(() => 0)) {
     let waited = 0, t = 0, playing2 = false, frame = 0, previous = 0, audible = -1;
     const videos = () => items.map((it, k) => [it, media[k], k]).filter(([it]) => it.timed);
     const start = () => range(items, offsets)[0], end = () => range(items, offsets)[1];
     const fit = (v) => Math.max(start(), Math.min(v, end()));
+    let pending = false;
+    const gone = new AbortController();
     function place() {
-      for (const [it, v, k] of videos()) v.currentTime = localTime(it, offsets[k], t);
+      const list = videos();
+      pending = list.some(([, v]) => v.seeking && !v.error);
+      if (!pending) for (const [it, v, k] of list) v.currentTime = localTime(it, offsets[k], t);
     }
+    for (const [, v] of videos()) v.addEventListener("seeked", () => {
+      if (pending && !playing2) place();
+    }, { signal: gone.signal });
     function loop(now) {
       if (!playing2) return;
       const active = videos().filter(([it, v, k]) => !v.error && covers(it, offsets[k], t));
@@ -11559,12 +11897,14 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       if (playing2) frame = requestAnimationFrame(loop);
     }
     function pause() {
+      const was = playing2;
       playing2 = false;
       cancelAnimationFrame(frame);
       for (const [, v] of videos()) {
         v.pause();
         v.playbackRate = 1;
       }
+      if (was) place();
       onTick();
     }
     function play() {
@@ -11573,7 +11913,8 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       t = fit(t);
       playing2 = true;
       previous = performance.now();
-      place();
+      pending = false;
+      for (const [it, v, k] of videos()) v.currentTime = localTime(it, offsets[k], t);
       for (const [it, v, k] of videos()) if (covers(it, offsets[k], t)) v.play().catch(() => {
       });
       frame = requestAnimationFrame(loop);
@@ -11583,6 +11924,11 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       offsets,
       play,
       pause,
+      destroy() {
+        pause();
+        pending = false;
+        gone.abort();
+      },
       get time() {
         return t;
       },
@@ -11717,9 +12063,11 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     function open3(items, options = {}) {
       close();
       const L = items.slice(0, 4);
-      const stage = createStage(L), urls = stage.urls, videos = L.some((i) => i.timed);
+      let player = null;
+      const offsetsNow = L.map(() => 0);
+      const stage = createStage(L, { offsets: offsetsNow, playing: () => !!player?.playing }), urls = stage.urls, videos = L.some((i) => i.timed);
       const s = session = { L, stage, alive: true, search: 0 };
-      const player = s.player = createPlayer(L, stage.media, () => tick2());
+      player = s.player = createPlayer(L, stage.media, () => tick2(), offsetsNow);
       const btn = (text, onclick, cls = "") => h("button", { type: "button", class: "cmpv-btn " + cls, text, onclick });
       const iconBtn = (name, label, onclick) => h("button", { type: "button", class: "vz-dark", "aria-label": label, title: label, onclick }, icon(name));
       const pick = (label, list, value, onchange) => {
@@ -11918,6 +12266,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       }
       function setMode(mode) {
         stage.set({ mode, held: false });
+        stage.screen.refresh();
         tabs.forEach((t, i) => t.setAttribute("aria-pressed", String(MODES[i][0] === mode)));
         pair.hidden = L.length === 2 || mode === "side";
         say(HINTS[mode]);
@@ -12008,7 +12357,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     function close() {
       if (!session) return;
       session.alive = false;
-      session.player.pause();
+      session.player.destroy();
       session.stage.destroy();
       session = null;
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {
@@ -12075,9 +12424,13 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
       gallery.render();
     });
   }
-  function openViewer(list, i, options) {
+  function openViewer(list, i, options = {}) {
     gallery.root.hidden = true;
-    viewer.open(list, i, options);
+    const source = options.source || (() => {
+      const here = new Set(state.items);
+      return list.filter((x) => here.has(x));
+    });
+    viewer.open(list, i, { ...options, source });
     closeViewer = openLayer(() => {
       viewer.close();
       closeViewer = null;
@@ -12111,14 +12464,13 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     closeGallery = openLayer(() => {
       places = [...gallery.root.querySelectorAll("*"), gallery.root].filter((el) => el.scrollTop).map((el) => [el, el.scrollTop]);
       dialog.close();
-      clearMedia();
       closeGallery = null;
       clearTimeout(idle);
     });
     gallery.render();
     sync().then(findNow);
   }
-  async function show(files) {
+  async function show2(files) {
     if (dialog.open) return;
     const ids = V3.workspace.add(files, { quiet: true }).map((e) => e.id);
     open2();
@@ -12130,7 +12482,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     else if (picked.length && picked.length <= 4) compare(picked, { measure: true });
     else if (picked.length) gallery.choose(picked);
   }
-  V3.visor = { show };
+  V3.visor = { show: show2 };
   V3.actions.register({
     id: "quality",
     order: 30,
@@ -12139,7 +12491,7 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     accepts: (es) => V3.all(es, "image", "video", "audio"),
     isActive: () => false,
     run: (files) => {
-      show(files);
+      show2(files);
     }
   });
   function findNow() {
@@ -12178,6 +12530,11 @@ new MutationObserver(list => { for (const m of list) { queue(m.target.closest?.(
     closeGallery?.();
   });
   var painting = 0;
+  subscribe(() => {
+    if (state.busy === "scan" && !dialog.open) clearMedia();
+    else if (!state.busy) keepMedia(state.items);
+    viewer.update();
+  });
   subscribe(() => {
     painting ||= setTimeout(() => {
       painting = 0;
@@ -12344,6 +12701,7 @@ window.Visor.nav.add({ id: 'direct', order: 50, label: 'Edición directa', icon:
   menu.popover = 'auto';
   V.nav.onChange(() => bar.replaceChildren(...V.nav.list('bar').map(it => {
     const b = button('', () => it.run());
+    b.dataset.id = it.id;
     b.append(V.svgIcon(it.icon), el('span', '', it.label));
     if (it.current) b.setAttribute('aria-current', 'page');
     return b;
@@ -12375,18 +12733,19 @@ window.Visor.nav.add({ id: 'direct', order: 50, label: 'Edición directa', icon:
     }
     const here = nameOf(host) || 'Inicio';
     for (const b of bar.children) {
-      const on = b.textContent === here;
+      const on = b.dataset.id === here.toLowerCase().replace('inicio', 'home').replace('ajustes', 'settings').replace('proyectos', 'projects');
       if (on !== b.hasAttribute('aria-current')) on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
     }
   }
+  /* Cambiar de sección cierra la actual y abre la otra en el mismo instante, sin pasar por Inicio:
+     la barra no llega a moverse. Solo se cierra aquí; el botón hace lo suyo a continuación. */
   bar.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b || bar.parentElement === document.body) return;
-    e.stopPropagation(); e.preventDefault();
-    if (b.hasAttribute('aria-current')) return;
-    const label = b.textContent;
-    [...document.querySelectorAll('dialog[open]')].reverse().forEach(d => d.close());
-    setTimeout(() => { sync(); if (label !== 'Inicio') [...bar.children].find(x => x.textContent === label)?.click(); }, 80);
+    if (b.hasAttribute('aria-current')) { e.stopPropagation(); e.preventDefault(); return; }
+    if (b.dataset.id === 'folder' && bar.parentElement.classList.contains('vz')) return;
+    window.Visor.router.closeFrom(5);
+    for (const d of [...document.querySelectorAll('dialog[open]')].reverse()) d.close();
   }, true);
   new MutationObserver(sync).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] });
   sync();

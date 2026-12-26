@@ -37,6 +37,7 @@
   menu.popover = 'auto';
   V.nav.onChange(() => bar.replaceChildren(...V.nav.list('bar').map(it => {
     const b = button('', () => it.run());
+    b.dataset.id = it.id;
     b.append(V.svgIcon(it.icon), el('span', '', it.label));
     if (it.current) b.setAttribute('aria-current', 'page');
     return b;

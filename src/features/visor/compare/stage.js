@@ -2,12 +2,15 @@
 import { h } from '../../../shared/dom.js';
 
 import { acquire, park } from '../media.js';
+import { createScreen } from './screen.js';
 
 export const letter = k => String.fromCharCode(65 + k);
 
-export function createStage(items) {
+export function createStage(items, sync) {
   const held = items.map(acquire), media = held.map(x => x.el), gone = new AbortController();
-  for (const m of media) if (m.play) { m.muted = true; m.controls = false; if (m.currentTime) m.currentTime = 0; }
+  /* el comparador empieza en cero; al salir se devuelve cada video adonde iba en el visor */
+  const times = media.map(m => m.currentTime || 0);
+  for (const m of media) { m.className = ''; m.onclick = null; if (m.play) { m.muted = true; m.controls = false; if (m.currentTime) m.currentTime = 0; } }
   const layers = media.map((m, k) => {
     const layer = h('div', { class: 'cmpv-layer' }, m, h('span', { class: 'cmpv-tag', text: `${letter(k)} · ${items[k].file.name}` }));
     if (items[k].audio) layer.append(h('p', { class: 'cmpv-fail', text: '♪ Audio: elige su sonido abajo para escucharlo.' }));
@@ -26,7 +29,8 @@ export function createStage(items) {
     root.classList.toggle('zoomed', view.zoom > 1);
     layers.forEach((layer, k) => {
       const top = view.mode === 'flip' && view.held ? view.b : view.a;
-      layer.hidden = view.mode === 'flip' ? k !== top : view.mode === 'curtain' || view.mode === 'diff' ? k !== view.a && k !== view.b : false;
+      /* nunca «display: none»: el video perdería su superficie y parpadearía al volver */
+      layer.classList.toggle('cmpv-off', view.mode === 'flip' ? k !== top : view.mode === 'curtain' || view.mode === 'diff' ? k !== view.a && k !== view.b : false);
       layer.classList.toggle('cmpv-over', (view.mode === 'curtain' || view.mode === 'diff') && k === view.b);
     });
     handle.hidden = view.mode !== 'curtain';
@@ -37,7 +41,9 @@ export function createStage(items) {
     root.style.setProperty('--oy', view.y + '%');
     root.style.setProperty('--cols', items.length > 2 ? 2 : items.length);
   }
-  const set = changes => { Object.assign(view, changes); paint(); };
+  const screen = createScreen(items, media, view, sync);
+  root.prepend(screen.canvas);
+  const set = changes => { Object.assign(view, changes); paint(); screen.update(); };
 
   /* arrastrar: en cortina mueve el divisor; con zoom desplaza; en «alternar», mantener pulsado enseña B */
   let drag = null;
@@ -76,9 +82,12 @@ export function createStage(items) {
   });
 
   const api = {
-    root, media, view, set, urls: held.map(x => x.url),
+    root, media, view, set, screen, urls: held.map(x => x.url),
     onZoom: z => set({ zoom: z }),
-    destroy() { gone.abort(); media.forEach(park); },
+    destroy() {
+      gone.abort(); screen.destroy();
+      media.forEach((m, k) => { if (m.play && Math.abs(m.currentTime - times[k]) > .01) m.currentTime = times[k]; park(m); });
+    },
   };
   paint();
   return api;

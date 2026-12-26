@@ -21,6 +21,12 @@
 .cmpv-stage[data-mode=side]{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:4px}
 .cmpv-stage[data-mode=side] .cmpv-tag{max-width:calc(100% - 16px)}
 .cmpv-stage[data-mode=curtain] .cmpv-layer,.cmpv-stage[data-mode=flip] .cmpv-layer{position:absolute;inset:0}
+/* fuera de «Lado a lado» la imagen la pone el lienzo; los videos siguen puestos pero transparentes */
+.cmpv-screen{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cmpv-stage[data-mode=side] .cmpv-screen{display:none}
+.cmpv-stage:not([data-mode=side]) .cmpv-layer{background:none}
+.cmpv-stage:not([data-mode=side]) .cmpv-layer :is(video,img){opacity:0}
+.cmpv-layer.cmpv-off>:not(video,img){visibility:hidden}
 .cmpv-stage[data-mode=curtain] .cmpv-layer.cmpv-over{z-index:1;clip-path:inset(0 0 0 var(--split))}
 .cmpv-stage[data-mode=curtain] .cmpv-over .cmpv-tag{left:auto;right:8px}
 .cmpv-stage[data-mode=curtain]{cursor:ew-resize}
@@ -60,9 +66,9 @@
 .cmpv-quality{margin-top:10px}
 .cmpv-ssim{font-weight:600}
 .cmpv-panel>.btn{width:100%}
-.cmpv-stage[data-mode=diff]{isolation:isolate;filter:brightness(4)}
+.cmpv-stage[data-mode=diff]{isolation:isolate}
+.cmpv-stage[data-mode=diff] .cmpv-screen{filter:brightness(4)}
 .cmpv-stage[data-mode=diff] .cmpv-layer{position:absolute;inset:0}
-.cmpv-stage[data-mode=diff] .cmpv-over{z-index:1;mix-blend-mode:difference}
 .cmpv-stage[data-mode=diff] .cmpv-tag{display:none}
 .cmpv-review{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 10px 8px}
 .cmpv .cmpv-review .cmpv-keep{background:var(--accent);color:var(--on-accent)}

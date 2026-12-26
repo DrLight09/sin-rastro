@@ -26,7 +26,7 @@ document.addEventListener('click', e => {
 export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
   const ui = { tab: '', sort: 'name', desc: false, onlyMarked: false, filters: emptyFilters(), note: '' };
   const selected = new Set();
-  let shown = [], last = null;
+  let shown = [], last = null, live = () => [];
 
   const button = (cls, label, onclick, ...kids) => h('button', { type: 'button', class: cls, 'aria-label': label, title: label, onclick }, ...kids);
   const textBtn = (text, onclick, cls = '') => h('button', { type: 'button', class: 'btn ' + cls, text, onclick });
@@ -119,7 +119,7 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
     const open = h('button', { type: 'button', class: 'vz-thumb', 'aria-label': 'Abrir ' + it.file.name,
       onclick: e => {
         if (held) { held = false; return; }
-        if (selected.size || e.ctrlKey || e.metaKey || e.shiftKey) toggle(it, e.shiftKey); else onOpen(list, list.indexOf(it));
+        if (selected.size || e.ctrlKey || e.metaKey || e.shiftKey) toggle(it, e.shiftKey); else onOpen(list, list.indexOf(it), { source: () => live() });
       },
       onpointerdown: e => {
         held = false; clearTimeout(timer);
@@ -172,6 +172,7 @@ export function createGallery({ onClose, onOpen, onCompare, onSettings }) {
     marked.textContent = `Solo los marcados (${markedCount})`;
     marked.setAttribute('aria-pressed', String(ui.onlyMarked));
 
+    live = () => state.items.filter(pass).sort(order);
     let nodes = [];
     shown = [];
     dups.hide();

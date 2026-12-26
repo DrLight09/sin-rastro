@@ -2,7 +2,7 @@
 import { h } from '../../shared/dom.js';
 import { createGallery } from './gallery/gallery.js';
 import { createViewer } from './viewer/viewer.js';
-import { clearMedia } from './media.js';
+import { clearMedia, keepMedia } from './media.js';
 import { openSettings } from './settings.js';
 import { startNotices } from './notify.js';
 import { createCompare } from './compare/compare.js';
@@ -24,9 +24,10 @@ function compare(list, options) {
   comparator.open(list, options);
   closeCompare = openLayer(() => { comparator.close(); closeCompare = null; gallery.root.hidden = false; gallery.render(); });
 }
-function openViewer(list, i, options) {
+function openViewer(list, i, options = {}) {
   gallery.root.hidden = true;
-  viewer.open(list, i, options);
+  const source = options.source || (() => { const here = new Set(state.items); return list.filter(x => here.has(x)); });
+  viewer.open(list, i, { ...options, source });
   closeViewer = openLayer(() => { viewer.close(); closeViewer = null; gallery.root.hidden = false; gallery.render(); });
 }
 const gallery = createGallery({
@@ -46,7 +47,7 @@ function open() {
   dialog.showModal();
   requestAnimationFrame(() => places.forEach(([el, y]) => { el.scrollTop = y; }));
   closeGallery = openLayer(() => { places = [...gallery.root.querySelectorAll('*'), gallery.root].filter(el => el.scrollTop).map(el => [el, el.scrollTop]);
-    dialog.close(); clearMedia(); closeGallery = null; clearTimeout(idle); });   // el análisis sigue: solo «Detener» lo para
+    dialog.close(); closeGallery = null; clearTimeout(idle); });   // los reproductores se conservan y el análisis sigue: solo «Detener» lo para
   gallery.render();
   sync().then(findNow);
 }
@@ -105,6 +106,12 @@ dialog.addEventListener('cancel', e => { e.preventDefault(); back(); });
 dialog.addEventListener('close', () => { closeCompare?.(); closeViewer?.(); closeGallery?.(); });   // por si el navegador lo cierra por su cuenta
 
 let painting = 0;   // repintar la cuadrícula en cada avance la hacía parpadear y frenaba el análisis
+/* el «Y de X» y los reproductores siguen a la biblioteca al momento, sin esperar al repintado */
+subscribe(() => {
+  if (state.busy === 'scan' && !dialog.open) clearMedia();   // el análisis necesita los decodificadores
+  else if (!state.busy) keepMedia(state.items);
+  viewer.update();
+});
 subscribe(() => { painting ||= setTimeout(() => { painting = 0; if (dialog.open && !gallery.root.hidden) gallery.render(); }, 150); });
 V.on('change', () => { if (dialog.open || state.busy || flag('ad-mm-bg')) sync().then(findNow); });
 V.on('rename', () => { if (dialog.open) gallery.render(); });

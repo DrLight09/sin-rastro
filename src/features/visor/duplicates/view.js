@@ -69,7 +69,7 @@ export function createDuplicates({ onOpen, onCompare, onChange }) {
   function controls() {
     return h('div', { class: 'vzd-controls' },
       h('div', { class: 'vzd-seg', role: 'group', 'aria-label': 'Exigencia' }, LEVEL_NAMES.map(([v, text]) =>
-        h('button', { type: 'button', 'aria-pressed': String(dupLevel() === v), text, onclick: async () => { marks.clear(); setDupLevel(v); await computeDuplicates(); } }))),
+        h('button', { type: 'button', 'aria-pressed': String(dupLevel() === v), text, onclick: async () => { if (dupLevel() === v) return; marks.clear(); setDupLevel(v); onChange(); await computeDuplicates(); } }))),
       h('p', { class: 'vzd-help', text: { strict: 'Solo casi idénticos.', normal: 'Copias y versiones recomprimidas.', loose: 'Más resultados; revisa antes de quitar.' }[dupLevel()] + ' Las copias idénticas salen siempre.' }),
       dismissedCount() ? btn('Recuperar descartados', async () => { marks.clear(); restoreDismissed(); await computeDuplicates(); }) : null);
   }

@@ -1,12 +1,9 @@
 /* Deslizar de lado con el dedo: la imagen acompaña y, al soltar, pasa a la siguiente o vuelve. */
-export function onSwipe(el, { enabled, go }) {
+export function onSwipe(el, { enabled, go, target = () => el.firstElementChild }) {
   let start = null;
-  const target = () => el.firstElementChild;
   const reset = () => { const m = target(); start = null; if (m) m.style.translate = ''; };
   el.addEventListener('pointerdown', e => {
-    const bottom = el.getBoundingClientRect().bottom;
-    // la franja inferior es de los controles del video (barra de tiempo)
-    start = e.pointerType === 'touch' && e.isPrimary && enabled() && !(e.target.tagName === 'VIDEO' && e.clientY > bottom - 90)
+    start = e.pointerType === 'touch' && e.isPrimary && enabled()
       ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
   });
   el.addEventListener('pointermove', e => {

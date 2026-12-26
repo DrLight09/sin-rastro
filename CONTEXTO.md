@@ -190,3 +190,11 @@ Sin comprobar: en el teléfono con la carpeta real.
 - `apk/java/AdentroPlugin.java`: selector de carpetas, recibir «Compartir», pantalla encendida. Entrega archivos por el selector del WebView (File reales, sin copiar). Sin compilar ni probar en Android.
 - `Visor.folderPicker` es el único camino para carpetas; `Visor.awake(motivo, sí/no)` el único para la pantalla.
 - `features/visor/swipe.js`: deslizar en el visor; transiciones en `visor.css`.
+
+## 16. Fluidez del visor y del comparador (25 dic 2026)
+- El visor tiene barra de reproducción propia (`viewer/transport.js`); no se usan los controles nativos.
+- Los videos no se sacan del escenario ni se sueltan al cerrar el Visor (máximo 4, `media.js`); se sueltan si se analizan archivos con el Visor cerrado.
+- Cortina, Alternar y Diferencia se dibujan en un lienzo (`compare/screen.js`); las búsquedas van a la par (`player.js`).
+- Duplicados: un resultado por exigencia en memoria (`library.js`); se anulan al descartar, recuperar o reintentar.
+- Cambio de sección: `router.closeFrom(5)` y apertura en el mismo instante; las secciones no se animan enteras.
+- Comprobado: `npm test` y Chromium móvil (también con CPU x4). Sin comprobar: en el APK ni en el teléfono.

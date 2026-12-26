@@ -59,14 +59,25 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 let level = stored('ad-dup-level', 'normal');
 const dismissed = new Set(stored('ad-dup-no', []));
 export const dupLevel = () => level;
-export function setDupLevel(value) { level = value; write('ad-dup-level', value); emit(); }
+/* un resultado por exigencia: volver a una ya calculada no repite el análisis */
+const results = new Map();
+const show = (value, r) => Object.assign(state, { groups: r.groups, level: value, checked: r.checked, failed: r.failed });
+export function setDupLevel(value) {
+  level = value; write('ad-dup-level', value);
+  const r = results.get(value);
+  if (r) show(value, r);
+  if (state.busy === 'dups' && running !== value && duplicatesReady()) { rerun = false; stop = true; }   // ya no hace falta el otro
+  emit();
+}
 export const dismissedCount = () => dismissed.size;
-export function restoreDismissed() { dismissed.clear(); write('ad-dup-no', []); emit(); }
+export function restoreDismissed() { dismissed.clear(); write('ad-dup-no', []); results.clear(); state.groups = null; emit(); }
 /* «no son duplicados»: se recuerda por nombre y tamaño */
 export function dismissGroup(g) {
   for (const a of g) for (const b of g) if (a !== b) dismissed.add(pairKey(a, b));
   write('ad-dup-no', [...dismissed].slice(-2000));
   state.groups = state.groups.filter(x => !x.g.some(i => g.includes(i)));
+  results.clear();   // las otras exigencias se calcularon sin saber de este descarte
+  results.set(state.level, { groups: state.groups, checked: state.checked, failed: state.failed });
   emit();
 }
 
@@ -144,7 +155,7 @@ const visible = () => document.hidden ? new Promise(ok => document.addEventListe
 export async function retry() {
   if (state.busy || syncing) return;
   for (const [id, r] of cache) if (r.unreadable) cache.delete(id);
-  state.groups = null;
+  results.clear(); state.groups = null;
   await sync();
   await computeDuplicates();
 }
@@ -152,10 +163,10 @@ export async function retry() {
 let rerun = false, dupsRun = null, running = '';
 export function computeDuplicates() {
   if (state.busy === 'dups') {   // tocar la pestaña no reinicia; solo cambiar la exigencia
-    if (running !== level) { rerun = true; stop = true; }
+    if (stop || running !== level) { rerun = !duplicatesReady(); stop = true; }
     return dupsRun;
   }
-  if (state.busy || syncing) return Promise.resolve();
+  if (state.busy || syncing || duplicatesReady()) return Promise.resolve();
   return dupsRun = runDuplicates();
 }
 async function runDuplicates() {
@@ -172,12 +183,12 @@ async function runDuplicates() {
         emit();
       },
     });
-    if (groups) { state.groups = groups; state.level = used; state.failed = groups.failed; state.checked = new Set(snapshot);
+    if (groups) { const r = { groups, checked: new Set(snapshot), failed: groups.failed }; results.set(used, r); show(used, r);
       prepareMoments(groups.flatMap(({ g }) => { const a = best(g); return g.filter(b => b !== a).slice(0, 3).filter(b => needsMoment(a, b)).map(b => [a, b]); }), () => !!state.busy);
     }
   } catch (e) { console.error('[Visor] duplicados', e); state.error = 'La búsqueda de duplicados falló: ' + (e.message || e);
   } finally { keepAwake(false); state.busy = ''; state.progress = ''; emit(); }
-  if (rerun) { rerun = false; await runDuplicates(); }
+  if (rerun) { rerun = false; if (!duplicatesReady()) await runDuplicates(); }
 }
 
 /* Quita de «Mis archivos» (nunca borra del disco). Devuelve true si quitó algo. */

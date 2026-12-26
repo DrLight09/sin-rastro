@@ -19,6 +19,10 @@ body.mode-host #shell{animation:entra .22s ease}
 @media(max-width:700px){
   dialog .appnav,body.has-files:not(.mode-host)>.appnav{display:flex;position:fixed;z-index:40;inset:auto 0 0;padding:6px 4px calc(6px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));background:var(--surface);border-top:1px solid var(--line)}
   body.has-files:not(.mode-host){padding-bottom:76px}
+  /* las secciones con barra no se mueven ni se desvanecen enteras (la barra va dentro): solo entra su contenido */
+  dialog:is(.vz,.cfg-screen,.pj-dlg),dialog:is(.vz,.cfg-screen,.pj-dlg)[open]{transition:none;translate:none;opacity:1}
+  :is(.cfg-screen,.pj-dlg)[open]>:not(.appnav){animation:rise .22s ease-out}
+  dialog .appnav{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
   dialog.has-nav{box-sizing:border-box;padding-bottom:calc(66px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))!important}
   dialog.pj-dlg{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;padding-top:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 16px);scroll-padding-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px))}
 }

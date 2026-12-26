@@ -35,3 +35,11 @@ test('avisa si la imagen es lisa y prefiere 0 si no cambia', async () => {
   assert.equal((await findOffset({ ...base, sampleA: async () => null, sampleB: async () => null })).error, 'liso');
   assert.equal((await findOffset({ ...base, sampleA: async () => frame(1), sampleB: async () => frame(1) })).offset, 0);
 });
+
+test('cortina: se elige el cuadro que se ve en ese instante', async () => {
+  const { atTime } = await import('../src/features/visor/compare/sync-math.js');
+  const frames = [{ t: 0 }, { t: .0333 }, { t: .0667 }];
+  assert.equal(atTime(frames, .05).t, .0333);
+  assert.equal(atTime(frames, .0665).t, .0667);
+  assert.equal(atTime(frames, -1).t, 0);
+});

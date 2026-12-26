@@ -1,16 +1,21 @@
 /* Un solo reproductor para todos los videos comparados: mismo instante, desfase y sonido en cualquier modo. */
 import { range, localTime, covers, correction } from './sync-math.js';
 
-export function createPlayer(items, media, onTick) {
-  const offsets = items.map(() => 0);
+export function createPlayer(items, media, onTick, offsets = items.map(() => 0)) {
   let waited = 0, t = 0, playing = false, frame = 0, previous = 0, audible = -1;
   const videos = () => items.map((it, k) => [it, media[k], k]).filter(([it]) => it.timed);
   const start = () => range(items, offsets)[0], end = () => range(items, offsets)[1];
   const fit = v => Math.max(start(), Math.min(v, end()));
 
+  /* las búsquedas van a la par: la siguiente sale cuando todos terminaron la anterior (arrastrar no los desfasa) */
+  let pending = false;
+  const gone = new AbortController();
   function place() {
-    for (const [it, v, k] of videos()) v.currentTime = localTime(it, offsets[k], t);
+    const list = videos();
+    pending = list.some(([, v]) => v.seeking && !v.error);
+    if (!pending) for (const [it, v, k] of list) v.currentTime = localTime(it, offsets[k], t);
   }
+  for (const [, v] of videos()) v.addEventListener('seeked', () => { if (pending && !playing) place(); }, { signal: gone.signal });
   function loop(now) {
     if (!playing) return;
     /* si alguno está cargando, el reloj y los demás esperan (máximo 5 s) */
@@ -39,9 +44,11 @@ export function createPlayer(items, media, onTick) {
     if (playing) frame = requestAnimationFrame(loop);
   }
   function pause() {
+    const was = playing;
     playing = false;
     cancelAnimationFrame(frame);
     for (const [, v] of videos()) { v.pause(); v.playbackRate = 1; }
+    if (was) place();   // cada uno se detuvo en un cuadro distinto: se llevan al mismo instante
     onTick();
   }
   function play() {
@@ -49,13 +56,15 @@ export function createPlayer(items, media, onTick) {
     if (t >= end() - .1) t = start();
     t = fit(t);
     playing = true; previous = performance.now();
-    place();
+    pending = false;
+    for (const [it, v, k] of videos()) v.currentTime = localTime(it, offsets[k], t);
     for (const [it, v, k] of videos()) if (covers(it, offsets[k], t)) v.play().catch(() => {});
     frame = requestAnimationFrame(loop);
     onTick();
   }
   return {
     offsets, play, pause,
+    destroy() { pause(); pending = false; gone.abort(); },
     get time() { return t; },
     get playing() { return playing; },
     get audible() { return audible; },
